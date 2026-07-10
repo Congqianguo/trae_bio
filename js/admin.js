@@ -890,18 +890,36 @@ async function sha256(str) {
 }
 
 async function adminLogin(key) {
-  if (!key) return false;
+  if (!key) return { ok: false, error: 'Please enter the administrator key' };
   const hash = await sha256(key);
-  if (hash === ADMIN_KEY_HASH) {
-    _adminSecretKey = key;
-    _adminAuthenticated = true;
-    sessionStorage.setItem('bioquest_admin_auth', '1');
-    return true;
+  if (hash !== ADMIN_KEY_HASH) {
+    return { ok: false, error: 'Invalid administrator key' };
   }
-  return false;
+  const currentUser = typeof window.getCurrentUser === 'function' ? window.getCurrentUser() : null;
+  if (!currentUser || currentUser.user_group !== 'admin') {
+    return { ok: false, error: 'Please sign in with a Supabase admin account first' };
+  }
+  _adminSecretKey = key;
+  _adminAuthenticated = true;
+  sessionStorage.setItem('bioquest_admin_auth', '1');
+  return { ok: true };
 }
 
 // 检查会话中是否已认证
+// Restore admin access from the authenticated Supabase profile.
+function tryRestoreSupabaseAdminAuth() {
+  if (_adminAuthenticated || typeof window.getCurrentUser !== 'function') {
+    return _adminAuthenticated;
+  }
+  const user = window.getCurrentUser();
+  if (user && user.user_group === 'admin') {
+    _adminAuthenticated = true;
+    _adminSecretKey = 'supabase_admin';
+    sessionStorage.setItem('bioquest_admin_auth', '1');
+    console.log('[Admin] Supabase admin session restored');
+  }
+  return _adminAuthenticated;
+}
 (function() {
   if (sessionStorage.getItem('bioquest_admin_auth') === '1') {
     _adminAuthenticated = true;
@@ -1474,11 +1492,11 @@ function renderAdminLoginPage(target) {
     btn.textContent = '验证中...';
     btn.disabled = true;
 
-    const success = await adminLogin(key);
-    if (success) {
+    const result = await adminLogin(key);
+    if (result.ok) {
       renderAdminDashboard(target);
     } else {
-      errorEl.textContent = '密钥错误，请检查后重试';
+      errorEl.textContent = result.error || 'Admin authentication failed';
       errorEl.style.display = 'block';
       btn.textContent = '验证并登录';
       btn.disabled = false;
@@ -1491,15 +1509,7 @@ function renderAdminLoginPage(target) {
 /* ===== 仪表盘渲染 ===== */
 function renderAdminDashboard(target) {
   // 如果通过 Supabase 登录且 user_group 是 admin，自动认证
-  if (!_adminAuthenticated && typeof window.getCurrentUser === 'function') {
-    var user = window.getCurrentUser();
-    if (user && user.user_group === 'admin') {
-      _adminAuthenticated = true;
-      _adminSecretKey = 'supabase_admin';
-      sessionStorage.setItem('bioquest_admin_auth', '1');
-      console.log('[Admin] 已通过 Supabase 管理员身份自动认证');
-    }
-  }
+  tryRestoreSupabaseAdminAuth();
 
   target.innerHTML = `
     <div class="admin-dash">
@@ -2946,7 +2956,7 @@ window.handleResetPassword = async function(userId) {
 window.handleDeleteQuestion = async function(id) {
   if (confirm('确定要删除这个题目吗？')) {
     const success = await deleteQuestion(id);
-    if (success) {
+    if (result.ok) {
       const data = await getQuestions({ search: _adminQuestionSearch, module: _adminQuestionModule, page: _adminQuestionPage });
       const container = document.getElementById('admin-tab-content');
       if (data && container) renderQuestionsTab(container, data);
@@ -3167,7 +3177,7 @@ window.handleEditCard = function(cardData) {
 window.handleDeleteCard = async function(id) {
   if (confirm(`确定要删除该知识卡片吗？（ID: ${id.slice(0, 12)}...）此操作不可恢复。`)) {
     const success = await deleteCard(id);
-    if (success) {
+    if (result.ok) {
       showAdminToast('卡片已删除', 'success');
       const data = await getCards({ search: _adminCardSearch, category: _adminCardCategory, page: _adminCardPage });
       const container = document.getElementById('admin-tab-content');
@@ -3190,7 +3200,7 @@ window.adminGoCardPage = async function(page) {
 window.handleDeleteCommunityPost = async function(id) {
   if (confirm('确定要删除该帖子吗？')) {
     const success = await deleteCommunityPost(id);
-    if (success) {
+    if (result.ok) {
       showAdminToast('帖子已删除', 'success');
       const container = document.getElementById('admin-tab-content');
       if (container) await renderCommunityTab(container);
@@ -3418,7 +3428,7 @@ window.handleManagePostComments = async function(postId) {
 window.handleDeleteComment = async function(commentId, postId) {
   if (!confirm('确定要删除该评论吗？')) return;
   var success = await deleteCommunityComment(commentId);
-  if (success) {
+  if (result.ok) {
     showAdminToast('评论已删除', 'success');
     // 更新评论数
     var comments = await getCommunityPostComments(postId);
@@ -3441,7 +3451,7 @@ window.closeCommentsModal = function() {
 window.handleUnmuteUser = async function(userId) {
   if (confirm(`确定要解除用户 "${userId}" 的禁言吗？`)) {
     const success = await unmuteCommunityUser(userId);
-    if (success) {
+    if (result.ok) {
       showAdminToast('已解除禁言', 'success');
       const container = document.getElementById('admin-tab-content');
       if (container) await renderCommunityTab(container);
@@ -4577,7 +4587,7 @@ function showAnnouncementEditor(container, announcement) {
     var errorEl = document.getElementById('announce-editor-error');
 
     if (!title || !content) {
-      errorEl.textContent = '标题和内容不能为空';
+      errorEl.textContent = result.error || 'Admin authentication failed';
       errorEl.style.display = 'block';
       return;
     }
@@ -4615,6 +4625,7 @@ function showAnnouncementEditor(container, announcement) {
 /* ===== 入口函数 ===== */
 function renderAdminPage(target) {
   injectAdminStyles();
+  tryRestoreSupabaseAdminAuth();
   if (_adminAuthenticated) {
     renderAdminDashboard(target);
   } else {

@@ -2118,6 +2118,7 @@ function showAuthModal(mode) {
           <svg class="auth-field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
           <input type="password" class="auth-input" id="auth-login-password" placeholder="密码" autocomplete="current-password">
         </div>
+        <div id="turnstile-login" style="display:flex;justify-content:center;margin:12px 0;"></div>
         <div class="auth-form-extra">
           <a href="javascript:void(0)" onclick="authSwitchToForgot()">忘记密码？</a>
         </div>
@@ -2157,6 +2158,7 @@ function showAuthModal(mode) {
           <svg class="auth-field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
           <input type="password" class="auth-input" id="auth-register-password" placeholder="密码（至少6位）" autocomplete="new-password">
         </div>
+        <div id="turnstile-register" style="display:flex;justify-content:center;margin:12px 0;"></div>
         <button type="button" class="auth-btn" onclick="handleRegister();return false">注 册</button>
         <p class="auth-error" id="auth-register-error"></p>
         <p id="auth-register-debug" style="font-size:0.65rem;color:#889;text-align:center;margin:4px 0;line-height:1.5;word-break:break-all;display:none;"></p>
@@ -2185,6 +2187,11 @@ function showAuthModal(mode) {
   setTimeout(function() { overlay.classList.add('visible'); }, 10);
   if (mode === 'register') setTimeout(authSwitchToRegister, 20);
   else setTimeout(updateAuthTabIndicator, 20);
+
+  // 延迟渲染 Turnstile（等 DOM 就绪 + API 脚本加载）
+  setTimeout(function () {
+    _renderTurnstileWidgets();
+  }, 300);
 }
 
 /**
@@ -2193,6 +2200,70 @@ function showAuthModal(mode) {
 function closeAuthModal() {
   var modal = document.getElementById('auth-modal');
   if (modal) modal.classList.remove('visible');
+}
+
+// ===== Cloudflare Turnstile 人机验证 =====
+// 免费注册: https://dash.cloudflare.com/ → Turnstile → Add site
+// 把下面 YOUR_TURNSTILE_SITE_KEY 替换为你的实际 site key
+var TURNSTILE_SITE_KEY = '0x4AAAAAADz021fVwiyqJRJY';
+var _turnstileWidgets = {};
+
+/**
+ * 渲染 Turnstile 验证组件（两个表单各一个）
+ */
+function _renderTurnstileWidgets() {
+  if (typeof turnstile === 'undefined') {
+    console.warn('[Turnstile] API 未加载，跳过渲染');
+    return;
+  }
+  try {
+    // 注册表单
+    var regEl = document.getElementById('turnstile-register');
+    if (regEl && !_turnstileWidgets.register) {
+      _turnstileWidgets.register = turnstile.render(regEl, {
+        sitekey: TURNSTILE_SITE_KEY,
+        theme: 'dark',
+        size: 'compact',
+        action: 'register',
+        appearance: 'always'
+      });
+    }
+    // 登录表单
+    var loginEl = document.getElementById('turnstile-login');
+    if (loginEl && !_turnstileWidgets.login) {
+      _turnstileWidgets.login = turnstile.render(loginEl, {
+        sitekey: TURNSTILE_SITE_KEY,
+        theme: 'dark',
+        size: 'compact',
+        action: 'login',
+        appearance: 'always'
+      });
+    }
+  } catch (e) {
+    console.warn('[Turnstile] 渲染失败:', e);
+  }
+}
+
+/**
+ * 获取 Turnstile token（注册用）
+ */
+function _getTurnstileToken(type) {
+  if (typeof turnstile === 'undefined') return null;
+  var widgetId = _turnstileWidgets[type];
+  if (widgetId == null) return null;
+  try {
+    return turnstile.getResponse(widgetId);
+  } catch (e) { return null; }
+}
+
+/**
+ * 重置 Turnstile（失败后重新挑战）
+ */
+function _resetTurnstile(type) {
+  var widgetId = _turnstileWidgets[type];
+  if (widgetId != null && typeof turnstile !== 'undefined') {
+    try { turnstile.reset(widgetId); } catch (e) {}
+  }
 }
 
 /**
@@ -2323,6 +2394,13 @@ async function handleLogin() {
     }
   }
 
+  // Turnstile 人机验证
+  var turnstileToken = _getTurnstileToken('login');
+  if (!turnstileToken) {
+    errorEl.textContent = '请完成人机验证';
+    return;
+  }
+
   var btn = document.querySelector('#auth-form-login .auth-btn');
   if (btn) {
     if (btn.disabled) return;
@@ -2345,10 +2423,12 @@ async function handleLogin() {
       console.log('[BioQuest] 登录成功:', uname);
     } else {
       errorEl.textContent = (result && result.error) || '登录失败';
+      _resetTurnstile('login');
     }
   } catch (e) {
     console.error('[BioQuest] handleLogin 异常:', e);
     errorEl.textContent = '登录异常: ' + (e.message || String(e));
+    _resetTurnstile('login');
   }
   if (btn) { btn.disabled = false; btn.textContent = '登 录'; }
 }
@@ -2466,6 +2546,13 @@ async function handleRegister() {
     return;
   }
 
+  // Turnstile 人机验证
+  var turnstileToken = _getTurnstileToken('register');
+  if (!turnstileToken) {
+    errorEl.textContent = '请完成人机验证';
+    return;
+  }
+
   if (typeof registerUser !== 'function') {
     errorEl.textContent = '系统未就绪，请刷新页面后重试';
     console.error('[BioQuest] registerUser 函数未定义！');
@@ -2532,6 +2619,7 @@ async function handleRegister() {
     } else {
       errorEl.textContent = rawError;
     }
+    _resetTurnstile('register');
   }
 }
 
@@ -2706,7 +2794,7 @@ function renderLbItems(items, tabName) {
     if (tabName === 'practice') {
       displayScore = String(item.total_answered || item.practice_count || 0);
     } else if (tabName === 'checkin') {
-      displayScore = String(item.total_checkins || item.current_streak || 0);
+      displayScore = String(item.current_streak || 0);
     } else {
       displayScore = String(item.bio_score || 0);
     }

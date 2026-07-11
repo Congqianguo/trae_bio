@@ -9,23 +9,23 @@
 --    适用：Supabase 邮件服务不稳定/被屏蔽的地区（如韩国区）
 --    效果：用户注册后立即登录，无需点邮件链接
 --    注意：auth.users.confirmed_at 是 GENERATED 列（由 email_confirmed_at 派生）
---          只能写 email_confirmed_at，confirmed_at 会自动同步
+--    关键：必须用 AFTER INSERT + UPDATE，不能用 BEFORE INSERT
+--          BEFORE INSERT 改 NEW 字段会与 Supabase 内部 auth hook 冲突
 -- ============================================================
 CREATE OR REPLACE FUNCTION public.auto_confirm_email()
 RETURNS TRIGGER AS $$
 BEGIN
-  IF NEW.email_confirmed_at IS NULL THEN
-    NEW.email_confirmed_at = NOW();
-  END IF;
-  -- confirmed_at 是生成列（GENERATED ALWAYS AS (LEAST(email_confirmed_at, phone_confirmed_at)) STORED）
-  -- 不能写，由 email_confirmed_at 自动派生
+  -- AFTER INSERT：先让 Supabase 正常写入，再 UPDATE 确认
+  UPDATE auth.users
+  SET email_confirmed_at = NOW()
+  WHERE id = NEW.id AND email_confirmed_at IS NULL;
   RETURN NEW;
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
 DROP TRIGGER IF EXISTS on_auth_user_auto_confirm ON auth.users;
 CREATE TRIGGER on_auth_user_auto_confirm
-  BEFORE INSERT ON auth.users
+  AFTER INSERT ON auth.users
   FOR EACH ROW
   EXECUTE FUNCTION public.auto_confirm_email();
 

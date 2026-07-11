@@ -356,9 +356,15 @@ async function registerUser(username, password, displayName, email) {
     var error = signUpResult && signUpResult.error;
 
     if (error) {
-      var msg = error.message || '未知错误';
+      var msg = error.message || '';
       if (typeof msg !== 'string') msg = String(msg);
-      console.error('[BioQuest] 注册失败 - Supabase 错误消息:', msg, '完整 error:', error);
+      // 处理空对象/空字符串错误（Supabase 内部异常时返回 {}）
+      if (!msg || msg === '{}' || msg === '[]' || msg === '[object Object]') {
+        msg = '服务器繁忙，请稍后重试';
+        console.error('[BioQuest] 注册失败 - 错误对象为空:', JSON.stringify(error), '完整 error:', error);
+      } else {
+        console.error('[BioQuest] 注册失败 - Supabase 错误消息:', msg, '完整 error:', error);
+      }
       if (msg.includes('already registered') || msg.includes('already been registered') || msg.includes('unique')) {
         msg = '该邮箱已被注册';
       } else if (msg.includes('Password') || msg.includes('password')) {
@@ -1033,7 +1039,7 @@ async function getLeaderboard(tab, limit) {
     var orderCol = tab === 'practice' ? 'total_answered' : (tab === 'checkin' ? 'current_streak' : 'bio_score');
     // 优先用 Supabase JS 客户端查询
     var query = sb.from('profiles')
-      .select('id, username, display_name, bio_score, practice_count, total_answered, total_correct, accuracy, current_streak, total_checkins')
+      .select('id, username, display_name, bio_score, practice_count, total_answered, total_correct, accuracy, current_streak')
       .order(orderCol, { ascending: false, nullsFirst: false })
       .limit(limit || 20);
     var { data, error } = await query;
@@ -1042,7 +1048,7 @@ async function getLeaderboard(tab, limit) {
     if (error || !data) {
       console.warn('[leaderboard] JS 客户端查询失败，尝试 REST API:', error);
       try {
-        var restParams = 'select=id,username,display_name,bio_score,practice_count,total_answered,total_correct,accuracy,current_streak,total_checkins' +
+        var restParams = 'select=id,username,display_name,bio_score,practice_count,total_answered,total_correct,accuracy,current_streak' +
           '&order=' + orderCol + '.desc.nullslast&limit=' + (limit || 20);
         var restRes = await fetch(SUPABASE_URL + '/rest/v1/profiles?' + restParams, {
           headers: {
@@ -1082,7 +1088,6 @@ async function getLeaderboard(tab, limit) {
         total_correct: p.total_correct || 0,
         accuracy: p.accuracy || 0,
         current_streak: p.current_streak || 0,
-        total_checkins: p.total_checkins || 0,
         grade: grade
       };
     });
@@ -1092,7 +1097,7 @@ async function getLeaderboard(tab, limit) {
     if (_currentUser && _currentUser.id) {
       try {
         var myProfile = await sb.from('profiles')
-          .select('bio_score, total_answered, accuracy, current_streak, total_checkins')
+          .select('bio_score, total_answered, accuracy, current_streak')
           .eq('id', _currentUser.id)
           .single();
         if (myProfile.data) {

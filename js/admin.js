@@ -21,6 +21,32 @@ var escapeHtml = (typeof window !== 'undefined' && typeof window.escapeHtml === 
         .replace(/'/g, '&#39;');
     };
 
+// 修复：当 Supabase auth 状态变化时，admin 模块同步更新认证状态
+window._onAuthUserLoaded = function(user) {
+  if (user && user.user_group === 'admin') {
+    if (!_adminAuthenticated) {
+      _adminAuthenticated = true;
+      _adminSecretKey = 'supabase_admin';
+      sessionStorage.setItem('bioquest_admin_auth', '1');
+      console.log('[Admin] _onAuthUserLoaded: 检测到管理员用户，自动认证');
+    }
+  } else if (user) {
+    // 普通用户登录时，如果当前 _adminAuthenticated 是从 sessionStorage 恢复的但用户不是 admin，
+    // 清除 admin 认证
+    if (_adminAuthenticated && _adminSecretKey === 'session_restored') {
+      _adminAuthenticated = false;
+      _adminSecretKey = null;
+      sessionStorage.removeItem('bioquest_admin_auth');
+      console.log('[Admin] _onAuthUserLoaded: 当前用户不是 admin，已清除 admin 认证');
+    }
+  } else {
+    // 用户登出时
+    _adminAuthenticated = false;
+    _adminSecretKey = null;
+    sessionStorage.removeItem('bioquest_admin_auth');
+  }
+};
+
 // showToast 本地 fallback
 function showToast(message) {
   if (typeof window.showToast === 'function' && window.showToast !== showToast) {
@@ -1499,6 +1525,30 @@ function renderAdminDashboard(target) {
       sessionStorage.setItem('bioquest_admin_auth', '1');
       console.log('[Admin] 已通过 Supabase 管理员身份自动认证');
     }
+  }
+
+  // 修复：如果 _adminAuthenticated 是从 sessionStorage 恢复的，但 _currentUser 还是 null，
+  // 等待 _currentUser 加载完成（最多等 2 秒）
+  if (_adminAuthenticated && !window.getCurrentUser()) {
+    // 显示加载中
+    target.innerHTML = '<div style="padding:80px 20px;text-align:center;color:#666;">正在恢复登录状态...</div>';
+    var waitCount = 0;
+    var waitTimer = setInterval(function() {
+      waitCount++;
+      var u = window.getCurrentUser();
+      if (u) {
+        clearInterval(waitTimer);
+        renderAdminDashboard(target);
+      } else if (waitCount > 20) {
+        // 2 秒后仍无用户，可能是 session 真的过期
+        clearInterval(waitTimer);
+        sessionStorage.removeItem('bioquest_admin_auth');
+        _adminAuthenticated = false;
+        _adminSecretKey = null;
+        renderAdminLoginPage(target);
+      }
+    }, 100);
+    return;
   }
 
   target.innerHTML = `

@@ -171,7 +171,7 @@
       var dataUri = safeSrc.indexOf('data:') === 0;
       // data: 直接渲染（本地上传的小图），http(s) 走点击加载
       if (dataUri) {
-        return '<img src="' + safeSrc + '" alt="' + safeAlt + '" style="max-width:100%;border-radius:8px;margin:8px 0;cursor:pointer;" loading="lazy">';
+        return '<img src="' + safeSrc + '" alt="' + safeAlt + '" style="max-width:100%;max-height:480px;object-fit:contain;border-radius:8px;margin:8px 0;cursor:pointer;" loading="lazy" onclick="window.open(this.src,\'_blank\')">';
       }
       return '<div class="community-img-placeholder" data-src="' + safeSrc + '" data-alt="' + safeAlt + '" ' +
         'style="display:flex;align-items:center;justify-content:center;gap:8px;padding:24px;margin:8px 0;border:1px dashed var(--border-light,#ddd);border-radius:8px;cursor:pointer;color:var(--text-muted,#8a8a8a);font-size:0.85rem;background:var(--color-cream-dark,#f9fafb);transition:all 0.2s;" ' +
@@ -265,23 +265,102 @@
     var style = document.createElement('style');
     style.id = styleId;
     style.textContent = '\
-      /* ===== 社区页面 ===== */\
+      /* ===== 社区页面布局（双栏） ===== */\
       .community-page {\
-        max-width: 720px;\
+        max-width: 1040px;\
         margin: 0 auto;\
         padding: 32px 20px 60px;\
+        display: flex;\
+        gap: 28px;\
+        align-items: flex-start;\
       }\
 \
+      .community-main {\
+        flex: 1;\
+        min-width: 0;\
+      }\
+\
+      .community-sidebar {\
+        width: 280px;\
+        flex-shrink: 0;\
+        display: flex;\
+        flex-direction: column;\
+        gap: 16px;\
+        position: sticky;\
+        top: 88px;\
+      }\
+\
+      .community-sidebar-card {\
+        background: var(--surface-primary);\
+        border: 1px solid var(--border-light);\
+        border-radius: var(--radius-md);\
+        padding: 18px;\
+      }\
+\
+      .community-sidebar-card-title {\
+        font-size: 0.88rem;\
+        font-weight: 600;\
+        color: var(--text-primary);\
+        margin: 0 0 12px 0;\
+        padding-bottom: 10px;\
+        border-bottom: 1px solid var(--border-light);\
+        display: flex;\
+        align-items: center;\
+        gap: 6px;\
+      }\
+\
+      .community-hot-tag {\
+        display: inline-flex;\
+        align-items: center;\
+        gap: 4px;\
+        padding: 5px 12px;\
+        border-radius: var(--radius-full);\
+        font-size: 0.78rem;\
+        cursor: pointer;\
+        border: 1px solid transparent;\
+        transition: all 0.15s ease;\
+        margin: 3px;\
+      }\
+\
+      .community-hot-tag:hover {\
+        transform: translateY(-1px);\
+      }\
+\
+      .community-sidebar-stat {\
+        display: flex;\
+        justify-content: space-between;\
+        align-items: center;\
+        padding: 8px 0;\
+        font-size: 0.82rem;\
+        color: var(--text-secondary);\
+      }\
+\
+      .community-sidebar-stat-value {\
+        font-weight: 600;\
+        color: var(--text-primary);\
+      }\
+\
+      .community-sidebar-guide {\
+        font-size: 0.8rem;\
+        color: var(--text-muted);\
+        line-height: 1.6;\
+      }\
+\
+      .community-sidebar-guide li {\
+        margin-bottom: 4px;\
+      }\
+\
+      /* ===== 顶部栏 ===== */\
       .community-header {\
         display: flex;\
         align-items: center;\
         justify-content: space-between;\
-        margin-bottom: 24px;\
+        margin-bottom: 20px;\
       }\
 \
       .community-title {\
         font-family: var(--font-serif, "Noto Serif SC", serif);\
-        font-size: 1.75rem;\
+        font-size: 1.6rem;\
         font-weight: 700;\
         color: var(--text-primary);\
         margin: 0;\
@@ -291,25 +370,28 @@
         background: var(--color-sage);\
         color: #fff;\
         border: none;\
-        padding: 10px 24px;\
+        padding: 9px 22px;\
         border-radius: var(--radius-full);\
-        font-size: 0.9rem;\
+        font-size: 0.88rem;\
         font-weight: 500;\
         cursor: pointer;\
         transition: all 0.2s ease;\
+        display: flex;\
+        align-items: center;\
+        gap: 6px;\
       }\
 \
       .community-post-btn:hover {\
         transform: translateY(-1px);\
-        box-shadow: 0 4px 12px rgba(90, 125, 92, 0.3);\
+        box-shadow: 0 4px 14px rgba(90, 125, 92, 0.35);\
       }\
 \
       .community-login-banner {\
-        background: var(--surface-secondary);\
-        border: 1px solid var(--border-light);\
+        background: linear-gradient(135deg, rgba(90,125,92,0.06), rgba(90,125,92,0.02));\
+        border: 1px solid rgba(90,125,92,0.15);\
         border-radius: var(--radius-md);\
-        padding: 16px 20px;\
-        margin-bottom: 20px;\
+        padding: 14px 18px;\
+        margin-bottom: 18px;\
         display: flex;\
         align-items: center;\
         justify-content: space-between;\
@@ -317,7 +399,7 @@
       }\
 \
       .community-login-banner-text {\
-        font-size: 0.88rem;\
+        font-size: 0.85rem;\
         color: var(--text-secondary);\
       }\
 \
@@ -325,9 +407,9 @@
         background: var(--color-sage);\
         color: #fff;\
         border: none;\
-        padding: 8px 20px;\
+        padding: 7px 18px;\
         border-radius: var(--radius-full);\
-        font-size: 0.82rem;\
+        font-size: 0.8rem;\
         font-weight: 500;\
         cursor: pointer;\
         white-space: nowrap;\
@@ -338,10 +420,11 @@
         box-shadow: 0 2px 8px rgba(90, 125, 92, 0.3);\
       }\
 \
+      /* ===== 标签筛选 ===== */\
       .community-tags {\
         display: flex;\
         gap: 8px;\
-        margin-bottom: 24px;\
+        margin-bottom: 20px;\
         overflow-x: auto;\
         padding-bottom: 4px;\
         -webkit-overflow-scrolling: touch;\
@@ -376,35 +459,42 @@
         border-color: var(--color-sage);\
       }\
 \
+      /* ===== 帖子列表 ===== */\
       .community-feed {\
         display: flex;\
         flex-direction: column;\
-        gap: 16px;\
+        gap: 14px;\
       }\
 \
       .community-post-card {\
         background: var(--surface-primary);\
         border: 1px solid var(--border-light);\
         border-radius: var(--radius-md);\
-        padding: 20px;\
+        padding: 20px 22px;\
         transition: all 0.2s ease;\
+        cursor: default;\
       }\
 \
       .community-post-card:hover {\
-        box-shadow: var(--shadow-md);\
+        box-shadow: 0 2px 16px rgba(0,0,0,0.06);\
         border-color: var(--border-default);\
+      }\
+\
+      .community-post-card.pinned {\
+        border-left: 3px solid var(--color-amber, #c4956a);\
+        background: linear-gradient(135deg, rgba(196,149,106,0.04), var(--surface-primary));\
       }\
 \
       .community-post-header {\
         display: flex;\
         align-items: center;\
-        gap: 12px;\
-        margin-bottom: 12px;\
+        gap: 10px;\
+        margin-bottom: 10px;\
       }\
 \
       .community-avatar {\
-        width: 36px;\
-        height: 36px;\
+        width: 38px;\
+        height: 38px;\
         border-radius: 50%;\
         display: flex;\
         align-items: center;\
@@ -421,18 +511,36 @@
         color: var(--text-primary);\
       }\
 \
+      .community-post-badge {\
+        font-size: 0.68rem;\
+        padding: 2px 8px;\
+        border-radius: var(--radius-full);\
+        font-weight: 500;\
+        white-space: nowrap;\
+      }\
+\
+      .community-post-badge.pin-badge {\
+        background: rgba(196,149,106,0.12);\
+        color: var(--color-amber, #c4956a);\
+      }\
+\
+      .community-post-badge.hot-badge {\
+        background: rgba(232,168,48,0.12);\
+        color: #e8a830;\
+      }\
+\
       .community-post-time {\
-        font-size: 0.78rem;\
+        font-size: 0.76rem;\
         color: var(--text-muted);\
         margin-left: auto;\
         white-space: nowrap;\
       }\
 \
       .community-post-content {\
-        font-size: 0.92rem;\
-        line-height: 1.7;\
+        font-size: 0.9rem;\
+        line-height: 1.75;\
         color: var(--text-primary);\
-        margin-bottom: 12px;\
+        margin-bottom: 10px;\
         word-break: break-word;\
       }\
 \
@@ -444,16 +552,21 @@
       }\
 \
       .community-post-tag {\
-        font-size: 0.75rem;\
-        padding: 2px 10px;\
+        font-size: 0.73rem;\
+        padding: 3px 10px;\
         border-radius: var(--radius-full);\
-        background: rgba(90, 125, 92, 0.1);\
-        color: var(--color-sage);\
+        font-weight: 500;\
+        transition: all 0.15s ease;\
+        cursor: pointer;\
+      }\
+\
+      .community-post-tag:hover {\
+        filter: brightness(0.95);\
       }\
 \
       .community-post-actions {\
         display: flex;\
-        gap: 20px;\
+        gap: 24px;\
         align-items: center;\
       }\
 \
@@ -485,8 +598,8 @@
 \
       /* 评论区域 */\
       .community-comments-section {\
-        margin-top: 16px;\
-        padding-top: 16px;\
+        margin-top: 14px;\
+        padding-top: 14px;\
         border-top: 1px solid var(--border-light);\
         animation: communitySlideDown 0.25s ease;\
       }\
@@ -521,7 +634,7 @@
       }\
 \
       .community-comment-author {\
-        font-size: 0.82rem;\
+        font-size: 0.8rem;\
         font-weight: 600;\
         color: var(--text-primary);\
       }\
@@ -529,12 +642,12 @@
       .community-comment-text {\
         font-size: 0.85rem;\
         color: var(--text-secondary);\
-        line-height: 1.5;\
+        line-height: 1.55;\
         word-break: break-word;\
       }\
 \
       .community-comment-time {\
-        font-size: 0.72rem;\
+        font-size: 0.7rem;\
         color: var(--text-muted);\
         margin-top: 2px;\
       }\
@@ -550,8 +663,8 @@
         padding: 8px 14px;\
         border: 1.5px solid var(--border-default);\
         border-radius: var(--radius-full);\
-        font-size: 0.85rem;\
-        background: var(--surface-primary);\
+        font-size: 0.84rem;\
+        background: var(--surface-secondary, #fafaf8);\
         color: var(--text-primary);\
         outline: none;\
         transition: border-color 0.2s ease;\
@@ -559,6 +672,7 @@
 \
       .community-comment-input:focus {\
         border-color: var(--color-sage);\
+        background: var(--surface-primary);\
       }\
 \
       .community-comment-submit {\
@@ -637,66 +751,64 @@
         width: 32px;\
         height: 32px;\
         border: none;\
-        background: transparent;\
-        color: var(--text-muted);\
-        font-size: 1.3rem;\
-        cursor: pointer;\
+        background: var(--surface-secondary);\
         border-radius: 50%;\
+        font-size: 1.2rem;\
+        cursor: pointer;\
         display: flex;\
         align-items: center;\
         justify-content: center;\
+        color: var(--text-muted);\
         transition: all 0.15s ease;\
       }\
 \
       .community-compose-close:hover {\
-        background: var(--surface-tertiary);\
+        background: var(--border-light);\
         color: var(--text-primary);\
       }\
 \
       .community-compose-textarea {\
         width: 100%;\
-        min-height: 120px;\
-        padding: 12px 14px;\
+        min-height: 140px;\
+        padding: 12px;\
         border: 1.5px solid var(--border-default);\
-        border-radius: var(--radius-md);\
-        font-size: 0.92rem;\
-        line-height: 1.6;\
+        border-radius: var(--radius-sm);\
+        font-size: 0.9rem;\
+        font-family: inherit;\
         resize: vertical;\
-        background: var(--surface-primary);\
+        background: var(--surface-secondary);\
         color: var(--text-primary);\
         outline: none;\
+        box-sizing: border-box;\
         transition: border-color 0.2s ease;\
-        font-family: var(--font-sans);\
       }\
 \
       .community-compose-textarea:focus {\
         border-color: var(--color-sage);\
+        background: var(--surface-primary);\
       }\
 \
-      .community-compose-tags {\
+      .community-compose-tags-area {\
+        margin-top: 12px;\
         display: flex;\
-        gap: 8px;\
         flex-wrap: wrap;\
-        margin: 14px 0;\
+        gap: 6px;\
+        align-items: center;\
       }\
 \
-      .community-compose-tag {\
-        padding: 5px 14px;\
+      .community-compose-tag-option {\
+        padding: 4px 12px;\
         border-radius: var(--radius-full);\
-        font-size: 0.8rem;\
+        font-size: 0.78rem;\
         cursor: pointer;\
         border: 1.5px solid var(--border-default);\
         background: var(--surface-primary);\
         color: var(--text-secondary);\
-        transition: all 0.2s ease;\
+        transition: all 0.15s ease;\
         user-select: none;\
       }\
 \
-      .community-compose-tag:hover {\
-        border-color: var(--color-sage);\
-      }\
-\
-      .community-compose-tag.selected {\
+      .community-compose-tag-option.selected {\
         background: var(--color-sage);\
         color: #fff;\
         border-color: var(--color-sage);\
@@ -705,31 +817,70 @@
       .community-compose-footer {\
         display: flex;\
         justify-content: flex-end;\
+        gap: 10px;\
         margin-top: 16px;\
       }\
 \
-      .community-compose-submit {\
+      .community-compose-cancel {\
+        padding: 8px 18px;\
+        border: 1.5px solid var(--border-default);\
+        background: transparent;\
+        color: var(--text-secondary);\
+        border-radius: var(--radius-full);\
+        font-size: 0.85rem;\
+        cursor: pointer;\
+      }\
+\
+      .community-compose-submit-btn {\
+        padding: 8px 22px;\
+        border: none;\
         background: var(--color-sage);\
         color: #fff;\
-        border: none;\
-        padding: 10px 28px;\
         border-radius: var(--radius-full);\
-        font-size: 0.9rem;\
+        font-size: 0.85rem;\
         font-weight: 500;\
         cursor: pointer;\
         transition: all 0.2s ease;\
       }\
 \
-      .community-compose-submit:hover {\
-        box-shadow: 0 4px 12px rgba(90, 125, 92, 0.3);\
-        transform: translateY(-1px);\
+      .community-compose-submit-btn:hover {\
+        box-shadow: 0 2px 10px rgba(90,125,92,0.3);\
       }\
 \
-      .community-compose-submit:disabled {\
+      .community-compose-submit-btn:disabled {\
         opacity: 0.5;\
         cursor: not-allowed;\
-        transform: none;\
-        box-shadow: none;\
+      }\
+\
+      /* 空状态 */\
+      .community-empty {\
+        text-align: center;\
+        padding: 50px 20px;\
+        color: var(--text-muted);\
+      }\
+\
+      .community-empty-icon {\
+        width: 64px;\
+        height: 64px;\
+        margin: 0 auto 16px;\
+        border-radius: 50%;\
+        background: var(--surface-secondary);\
+        display: flex;\
+        align-items: center;\
+        justify-content: center;\
+        font-size: 28px;\
+      }\
+\
+      .community-empty-title {\
+        font-size: 1rem;\
+        font-weight: 600;\
+        color: var(--text-secondary);\
+        margin-bottom: 6px;\
+      }\
+\
+      .community-empty-desc {\
+        font-size: 0.85rem;\
+        color: var(--text-muted);\
       }\
 \
       /* 骨架屏 */\
@@ -737,20 +888,38 @@
         background: var(--surface-primary);\
         border: 1px solid var(--border-light);\
         border-radius: var(--radius-md);\
-        padding: 20px;\
-        animation: communityPulse 1.5s ease-in-out infinite;\
+        padding: 20px 22px;\
       }\
 \
-      @keyframes communityPulse {\
-        0%, 100% { opacity: 1; }\
-        50% { opacity: 0.5; }\
+      .community-skeleton-header {\
+        display: flex;\
+        align-items: center;\
+        gap: 10px;\
+        margin-bottom: 12px;\
+      }\
+\
+      .community-skeleton-avatar {\
+        width: 38px;\
+        height: 38px;\
+        border-radius: 50%;\
+        background: var(--surface-secondary);\
+        animation: communityShimmer 1.5s infinite;\
+      }\
+\
+      .community-skeleton-name {\
+        width: 80px;\
+        height: 14px;\
+        border-radius: 4px;\
+        background: var(--surface-secondary);\
+        animation: communityShimmer 1.5s infinite;\
       }\
 \
       .community-skeleton-line {\
-        height: 12px;\
-        background: var(--surface-tertiary);\
-        border-radius: 6px;\
-        margin-bottom: 10px;\
+        height: 13px;\
+        border-radius: 4px;\
+        background: var(--surface-secondary);\
+        animation: communityShimmer 1.5s infinite;\
+        margin-bottom: 8px;\
       }\
 \
       .community-skeleton-line:last-child {\
@@ -758,48 +927,21 @@
         margin-bottom: 0;\
       }\
 \
-      .community-skeleton-avatar {\
-        width: 36px;\
-        height: 36px;\
-        border-radius: 50%;\
-        background: var(--surface-tertiary);\
-        margin-bottom: 12px;\
-      }\
-\
-      /* 空状态 */\
-      .community-empty {\
-        text-align: center;\
-        padding: 60px 20px;\
-      }\
-\
-      .community-empty-icon {\
-        font-size: 48px;\
-        margin-bottom: 16px;\
-        opacity: 0.3;\
-      }\
-\
-      .community-empty-title {\
-        font-size: 1.1rem;\
-        font-weight: 600;\
-        color: var(--text-primary);\
-        margin-bottom: 8px;\
-      }\
-\
-      .community-empty-desc {\
-        font-size: 0.88rem;\
-        color: var(--text-muted);\
-        line-height: 1.6;\
+      @keyframes communityShimmer {\
+        0% { opacity: 0.5; }\
+        50% { opacity: 0.8; }\
+        100% { opacity: 0.5; }\
       }\
 \
       /* 加载更多 */\
       .community-load-more {\
         text-align: center;\
-        padding: 20px 0;\
+        margin-top: 20px;\
       }\
 \
       .community-load-more-btn {\
         background: var(--surface-secondary);\
-        border: 1px solid var(--border-light);\
+        border: 1px solid var(--border-default);\
         color: var(--text-secondary);\
         padding: 10px 32px;\
         border-radius: var(--radius-full);\
@@ -809,59 +951,29 @@
       }\
 \
       .community-load-more-btn:hover {\
+        background: var(--surface-primary);\
         border-color: var(--color-sage);\
         color: var(--color-sage);\
       }\
 \
-      /* Markdown rendered content */\
-      .community-post-content h2, .community-post-content h3, .community-post-content h4 { margin: 12px 0 6px; font-weight: 600; }\
-      .community-post-content h2 { font-size: 1.2em; }\
-      .community-post-content h3 { font-size: 1.1em; }\
-      .community-post-content h4 { font-size: 1em; }\
-      .community-post-content code { background: rgba(90,125,92,0.1); padding: 2px 6px; border-radius: 4px; font-family: var(--font-mono); font-size: 0.9em; }\
-      .community-post-content blockquote { border-left: 3px solid var(--color-sage); padding-left: 12px; margin: 8px 0; color: var(--text-secondary); }\
-      .community-post-content ul { padding-left: 20px; margin: 8px 0; }\
-      .community-post-content li { margin: 4px 0; }\
-      .community-post-content a { color: var(--color-sage); text-decoration: underline; }\
-      .community-post-content img { max-width: 100%; border-radius: 8px; margin: 8px 0; }\
-      .community-comment-text code { background: rgba(90,125,92,0.1); padding: 2px 6px; border-radius: 4px; font-family: var(--font-mono); font-size: 0.9em; }\
-      .community-comment-text blockquote { border-left: 3px solid var(--color-sage); padding-left: 12px; margin: 8px 0; color: var(--text-secondary); }\
-      .community-comment-text a { color: var(--color-sage); text-decoration: underline; }\
-      .community-comment-text img { max-width: 100%; border-radius: 8px; margin: 8px 0; }\
-      /* Image upload button */\
-      .community-compose-toolbar {\
-        display: flex;\
-        align-items: center;\
-        gap: 8px;\
-        margin-bottom: 8px;\
-      }\
-      .community-compose-img-btn {\
-        background: none;\
-        border: 1.5px solid var(--border-default);\
-        border-radius: var(--radius-full);\
-        padding: 6px 12px;\
-        font-size: 1.1rem;\
-        cursor: pointer;\
-        transition: all 0.2s ease;\
-        line-height: 1;\
-      }\
-      .community-compose-img-btn:hover {\
-        border-color: var(--color-sage);\
-        background: rgba(90,125,92,0.05);\
-      }\
-\
       /* 响应式 */\
-      @media (max-width: 640px) {\
+      @media (max-width: 860px) {\
+        .community-sidebar {\
+          display: none;\
+        }\
+\
         .community-page {\
           padding: 24px 16px 48px;\
         }\
 \
-        .community-title {\
-          font-size: 1.4rem;\
-        }\
-\
         .community-post-card {\
           padding: 16px;\
+        }\
+      }\
+\
+      @media (max-width: 640px) {\
+        .community-title {\
+          font-size: 1.35rem;\
         }\
 \
         .community-comment-input-area {\
@@ -1086,7 +1198,10 @@
     var html = '';
     for (var i = 0; i < count; i++) {
       html += '<div class="community-skeleton">';
+      html += '<div class="community-skeleton-header">';
       html += '<div class="community-skeleton-avatar"></div>';
+      html += '<div class="community-skeleton-name"></div>';
+      html += '</div>';
       html += '<div class="community-skeleton-line"></div>';
       html += '<div class="community-skeleton-line"></div>';
       html += '<div class="community-skeleton-line"></div>';
@@ -1105,17 +1220,66 @@
     return html;
   }
 
+  // Tag color palette
+  var TAG_COLORS = {
+    '求助': { bg: 'rgba(232,168,48,0.1)', color: '#b8860b' },
+    '经验分享': { bg: 'rgba(58,140,92,0.1)', color: '#2d6a4f' },
+    '备考': { bg: 'rgba(90,125,92,0.1)', color: '#4a7c59' },
+    '学习笔记': { bg: 'rgba(74,124,89,0.1)', color: '#3a6b4a' },
+    '讨论': { bg: 'rgba(90,125,92,0.1)', color: '#5a7d5c' },
+    '真题讨论': { bg: 'rgba(196,149,106,0.1)', color: '#a0784a' },
+    '科普': { bg: 'rgba(100,140,180,0.1)', color: '#4a7a9e' },
+    '体验': { bg: 'rgba(140,120,180,0.1)', color: '#6b5b8a' },
+    '计划': { bg: 'rgba(180,130,100,0.1)', color: '#9e6b4a' },
+    '植物学': { bg: 'rgba(100,160,100,0.1)', color: '#4a8a4a' },
+    '遗传学': { bg: 'rgba(140,120,160,0.1)', color: '#6b5a8a' },
+    '生物化学': { bg: 'rgba(180,140,100,0.1)', color: '#9e7a4a' },
+    '免疫学': { bg: 'rgba(180,100,100,0.1)', color: '#9e4a4a' },
+    '细胞生物学': { bg: 'rgba(100,140,140,0.1)', color: '#4a7a7a' },
+    '分子生物学': { bg: 'rgba(120,140,160,0.1)', color: '#5a6a8a' },
+    '神经系统': { bg: 'rgba(160,120,140,0.1)', color: '#8a5a7a' },
+    '微生物学': { bg: 'rgba(140,160,120,0.1)', color: '#6a8a5a' },
+    '生态学': { bg: 'rgba(100,160,140,0.1)', color: '#4a8a6a' },
+    '实验': { bg: 'rgba(160,140,180,0.1)', color: '#8a6a9e' },
+    'FSRS': { bg: 'rgba(180,160,120,0.1)', color: '#9e8a4a' },
+    'AI导师': { bg: 'rgba(120,100,180,0.1)', color: '#5a4a9e' },
+    'PCR': { bg: 'rgba(100,160,160,0.1)', color: '#4a8a8a' },
+    '光合作用': { bg: 'rgba(100,180,100,0.1)', color: '#4a9e4a' },
+    '植物激素': { bg: 'rgba(140,180,100,0.1)', color: '#6a9e4a' },
+    '减数分裂': { bg: 'rgba(160,120,160,0.1)', color: '#8a5a8a' },
+    '细胞器': { bg: 'rgba(140,140,180,0.1)', color: '#6a6a9e' },
+    '孟德尔': { bg: 'rgba(180,160,140,0.1)', color: '#9e8a6a' },
+    '群体遗传': { bg: 'rgba(160,160,140,0.1)', color: '#8a8a6a' },
+    '虚拟实验室': { bg: 'rgba(100,140,180,0.1)', color: '#4a6a9e' },
+    '糖酵解': { bg: 'rgba(180,140,120,0.1)', color: '#9e7a5a' }
+  };
+
+  function getTagStyle(tagName) {
+    var c = TAG_COLORS[tagName];
+    if (c) return 'background:' + c.bg + ';color:' + c.color + ';';
+    return 'background:rgba(90,125,92,0.08);color:var(--color-sage);';
+  }
+
   function renderPostCard(post) {
-    var authorName = post.author ? (post.author.display_name || post.author.username || '匿名用户') : '匿名用户';
+    var authorName = post.author_name || (post.author ? (post.author.display_name || post.author.username || '匿名用户') : '匿名用户');
     var authorInitial = getInitial(authorName);
     var avatarColor = getAvatarColor(authorName);
     var likedClass = post.liked_by_me ? ' liked' : '';
     var heartFill = post.liked_by_me ? 'currentColor' : 'none';
+    var isPinned = post.is_pinned || post.pinned;
+    var likeCount = post.like_count || post.likes || 0;
+    var isHot = likeCount >= 15;
 
-    var html = '<div class="community-post-card" data-post-id="' + escapeHtml(post.id) + '">';
+    var html = '<div class="community-post-card' + (isPinned ? ' pinned' : '') + '" data-post-id="' + escapeHtml(post.id) + '">';
     html += '<div class="community-post-header">';
     html += '<div class="community-avatar" style="background:' + avatarColor + '">' + escapeHtml(authorInitial) + '</div>';
     html += '<span class="community-post-author">' + escapeHtml(authorName) + '</span>';
+    if (isPinned) {
+      html += '<span class="community-post-badge pin-badge">置顶</span>';
+    }
+    if (isHot && !isPinned) {
+      html += '<span class="community-post-badge hot-badge">热门</span>';
+    }
     html += '<span class="community-post-time">' + relativeTime(post.created_at) + '</span>';
     html += '</div>';
 
@@ -1124,7 +1288,7 @@
     if (post.tags && post.tags.length > 0) {
       html += '<div class="community-post-tags">';
       for (var i = 0; i < post.tags.length; i++) {
-        html += '<span class="community-post-tag">#' + escapeHtml(post.tags[i]) + '</span>';
+        html += '<span class="community-post-tag" style="' + getTagStyle(post.tags[i]) + '">' + escapeHtml(post.tags[i]) + '</span>';
       }
       html += '</div>';
     }
@@ -1132,7 +1296,7 @@
     html += '<div class="community-post-actions">';
     html += '<button class="community-action-btn community-like-btn' + likedClass + '" data-post-id="' + escapeHtml(post.id) + '">';
     html += '<svg viewBox="0 0 24 24" fill="' + heartFill + '" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>';
-    html += '<span class="community-like-count">' + (post.likes || 0) + '</span>';
+    html += '<span class="community-like-count">' + likeCount + '</span>';
     html += '</button>';
 
     html += '<button class="community-action-btn community-comment-toggle-btn" data-post-id="' + escapeHtml(post.id) + '">';
@@ -1141,7 +1305,6 @@
     html += '</button>';
     html += '</div>';
 
-    // 展开的评论区域
     if (_communityState.expandedPostId === post.id) {
       html += renderCommentsSection(post);
     }
@@ -1205,6 +1368,55 @@
       '</div></div>';
   }
 
+  function renderSidebar() {
+    var html = '';
+
+    // 热门话题
+    html += '<div class="community-sidebar-card">';
+    html += '<div class="community-sidebar-card-title">' +
+      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>' +
+      '热门话题</div>';
+    var hotTags = ['备考', '求助', '经验分享', '遗传学', '生物化学', '细胞生物学', '免疫学', '真题讨论'];
+    for (var i = 0; i < hotTags.length; i++) {
+      var tag = hotTags[i];
+      var tagStyle = getTagStyle(tag);
+      html += '<span class="community-hot-tag" style="' + tagStyle + 'border-color:' + (TAG_COLORS[tag] ? TAG_COLORS[tag].color + '30' : 'var(--border-light)') + ';" data-community-tag="' + tag + '">' + tag + '</span>';
+    }
+    html += '</div>';
+
+    // 社区统计
+    var totalPosts = _communityState.posts ? _communityState.posts.length : 0;
+    var totalLikes = 0;
+    if (_communityState.posts) {
+      for (var j = 0; j < _communityState.posts.length; j++) {
+        totalLikes += (_communityState.posts[j].like_count || _communityState.posts[j].likes || 0);
+      }
+    }
+    html += '<div class="community-sidebar-card">';
+    html += '<div class="community-sidebar-card-title">' +
+      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>' +
+      '社区动态</div>';
+    html += '<div class="community-sidebar-stat"><span>帖子总数</span><span class="community-sidebar-stat-value">' + totalPosts + '</span></div>';
+    html += '<div class="community-sidebar-stat"><span>累计点赞</span><span class="community-sidebar-stat-value">' + totalLikes + '</span></div>';
+    html += '<div class="community-sidebar-stat"><span>在线用户</span><span class="community-sidebar-stat-value">--</span></div>';
+    html += '</div>';
+
+    // 发帖指南
+    html += '<div class="community-sidebar-card">';
+    html += '<div class="community-sidebar-card-title">' +
+      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>' +
+      '发帖指南</div>';
+    html += '<ul class="community-sidebar-guide" style="margin:0;padding-left:16px;">';
+    html += '<li>求助帖请描述清楚问题</li>';
+    html += '<li>经验分享建议带上具体方法</li>';
+    html += '<li>禁止发布无关广告内容</li>';
+    html += '<li>友善交流，尊重他人</li>';
+    html += '</ul>';
+    html += '</div>';
+
+    return html;
+  }
+
   // ===== 主渲染函数 =====
 
   function renderCommunityPage(target) {
@@ -1213,7 +1425,6 @@
     try {
       injectCommunityStyles();
 
-      // 重置状态
       _communityState = {
         posts: [],
         currentPage: 1,
@@ -1227,44 +1438,50 @@
       var loggedIn = isUserLoggedIn();
 
       var html = '<div class="community-page">';
+
+      // 主内容区
+      html += '<div class="community-main">';
+
       html += '<div class="community-header">';
-      html += '<h1 class="community-title">社区</h1>';
+      html += '<h1 class="community-title">学习社区</h1>';
       if (loggedIn) {
-        html += '<button class="community-post-btn" id="community-compose-btn">发帖</button>';
+        html += '<button class="community-post-btn" id="community-compose-btn">' +
+          '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>' +
+          '发帖</button>';
       }
       html += '</div>';
 
-      // 未登录提示横幅
       if (!loggedIn) {
         html += '<div class="community-login-banner">';
         html += '<span class="community-login-banner-text">登录后参与讨论、发帖和评论</span>';
-        html += '<button class="community-login-banner-btn" onclick="window.showAuthModal && window.showAuthModal()">登录</button>';
+        html += '<button class="community-login-banner-btn" onclick="window.showAuthModal && window.showAuthModal()">立即登录</button>';
         html += '</div>';
       }
 
-      // 标签筛选
       html += '<div class="community-tags" id="community-tags">';
       html += renderTagChips();
       html += '</div>';
 
-      // 帖子列表
       html += '<div class="community-feed" id="community-feed">';
       html += renderSkeletons(3);
       html += '</div>';
 
-      // 加载更多
       html += '<div class="community-load-more" id="community-load-more" style="display:none;">';
       html += '<button class="community-load-more-btn" id="community-load-more-btn">加载更多</button>';
       html += '</div>';
 
+      html += '</div>'; // .community-main
+
+      // 侧边栏
+      html += '<div class="community-sidebar" id="community-sidebar">';
+      html += renderSidebar();
       html += '</div>';
+
+      html += '</div>'; // .community-page
 
       target.innerHTML = html;
 
-      // 绑定事件
       bindCommunityEvents(target);
-
-      // 加载帖子
       loadPosts();
     } catch (err) {
       console.error('[BioQuest Community] renderCommunityPage 异常:', err);
@@ -1304,6 +1521,30 @@
         tagsContainer.querySelectorAll('.community-tag-chip').forEach(function (c) {
           c.classList.toggle('active', c.getAttribute('data-community-tag') === tag);
         });
+
+        loadPosts();
+      });
+    }
+
+    // 侧边栏热门标签点击
+    var sidebar = document.getElementById('community-sidebar');
+    if (sidebar) {
+      sidebar.addEventListener('click', function (e) {
+        var hotTag = e.target.closest('.community-hot-tag');
+        if (!hotTag) return;
+        var tag = hotTag.getAttribute('data-community-tag') || '';
+        _communityState.currentTag = tag;
+        _communityState.currentPage = 1;
+        _communityState.posts = [];
+        _communityState.hasMore = true;
+        _communityState.expandedPostId = null;
+
+        var tagsContainer = document.getElementById('community-tags');
+        if (tagsContainer) {
+          tagsContainer.querySelectorAll('.community-tag-chip').forEach(function (c) {
+            c.classList.toggle('active', c.getAttribute('data-community-tag') === tag);
+          });
+        }
 
         loadPosts();
       });
@@ -1493,7 +1734,13 @@
 
     refreshFeed();
 
-    if (loadMore) {
+      // 更新侧边栏统计
+      var sidebarEl = document.getElementById('community-sidebar');
+      if (sidebarEl) {
+        sidebarEl.innerHTML = renderSidebar();
+      }
+
+      if (loadMore) {
       loadMore.style.display = _communityState.hasMore ? 'block' : 'none';
     }
   }

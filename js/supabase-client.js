@@ -140,18 +140,23 @@ function _setupAuthListener() {
 
   try {
     _supabase.auth.onAuthStateChange(function(event, session) {
-      if (event === 'SIGNED_IN' && session && session.user) {
-        // 邮箱确认后自动登录，检测验证状态
+      // 修复：监听 INITIAL_SESSION 事件，确保刷新时能恢复用户状态
+      if ((event === 'SIGNED_IN' || event === 'INITIAL_SESSION' || event === 'TOKEN_REFRESHED') && session && session.user) {
         var authUser = session.user;
         var isRealEmail = authUser.email && !authUser.email.endsWith('@bioquest.local');
         var isVerified = isRealEmail && authUser.email_confirmed_at;
 
-        if (isVerified) {
-          // 防抖：避免短时间内多次触发 DOM 更新
+        // 修复：INITIAL_SESSION 总是恢复，SIGNED_IN 仅在未验证时跳过
+        if (event === 'INITIAL_SESSION' || event === 'TOKEN_REFRESHED' || isVerified) {
           if (_authUpdateDebounce) clearTimeout(_authUpdateDebounce);
           _authUpdateDebounce = setTimeout(function() {
-            // 如果 restoreSession 已经设置了 _currentUser，跳过重复更新
-            if (_currentUser && _currentUser.id === authUser.id && _currentUser.email_verified) {
+            // 如果当前用户已是同一用户，跳过
+            if (_currentUser && _currentUser.id === authUser.id && (event === 'INITIAL_SESSION' || _currentUser.email_verified)) {
+              // 但如果是 INITIAL_SESSION，仍要确保 email_verified 状态正确
+              if (event === 'INITIAL_SESSION' && isVerified && !_currentUser.email_verified) {
+                _currentUser.email_verified = true;
+                if (typeof window.updateAuthUI === 'function') window.updateAuthUI();
+              }
               return;
             }
 
@@ -160,29 +165,37 @@ function _setupAuthListener() {
               .eq('id', authUser.id)
               .maybeSingle()
               .then(function(result) {
-                var profile = result?.data;
+                var profile = result && result.data;
                 _currentUser = {
                   id: authUser.id,
-                  username: profile?.username || authUser.email.split('@')[0],
-                  display_name: profile?.display_name || authUser.email.split('@')[0],
+                  username: (profile && profile.username) || authUser.email.split('@')[0],
+                  display_name: (profile && profile.display_name) || authUser.email.split('@')[0],
                   email: authUser.email,
-                  bio_score: profile?.bio_score || 0,
-                  cr: profile?.cr || CR_DEFAULT,
-                  user_group: profile?.user_group || 'member',
-                  email_verified: true
+                  bio_score: (profile && profile.bio_score) || 0,
+                  cr: (profile && profile.cr) || CR_DEFAULT,
+                  user_group: (profile && profile.user_group) || 'member',
+                  email_verified: !!isVerified
                 };
-                // 自动升级
-                checkEmailVerification(_currentUser, authUser).then(function(updated) {
-                  _currentUser = updated;
-                  if (typeof window.updateAuthUI === 'function') window.updateAuthUI();
-                  // 登录成功后自动保存 user_key 到 profiles（供教师按密钥添加学生）
-                  if (typeof window.saveUserKeyIfNeeded === 'function') {
-                    window.saveUserKeyIfNeeded();
-                  }
-                });
+                // 触发 UI 更新
+                if (typeof window.updateAuthUI === 'function') window.updateAuthUI();
+                // 触发 admin 自动认证
+                if (typeof window._onAuthUserLoaded === 'function') {
+                  window._onAuthUserLoaded(_currentUser);
+                }
+                // 保存 user_key
+                if (typeof window.saveUserKeyIfNeeded === 'function') {
+                  window.saveUserKeyIfNeeded();
+                }
+              })
+              .catch(function(e) {
+                console.warn('[BioQuest] onAuthStateChange 获取 profile 失败:', e);
               });
-          }, 1000); // 1秒防抖
+          }, 200); // 缩短到 200ms
         }
+      } else if (event === 'SIGNED_OUT') {
+        // 登出事件
+        _currentUser = null;
+        if (typeof window.updateAuthUI === 'function') window.updateAuthUI();
       }
     });
   } catch (e) {
@@ -856,6 +869,14 @@ async function _doRestoreSession() {
       // 启动在线时长跟踪
       startOnlineTimeTracking();
 
+      // 修复：restoreSession 成功后，通知 admin 模块同步认证状态
+      if (_currentUser && _currentUser.user_group === 'admin') {
+        sessionStorage.setItem('bioquest_admin_auth', '1');
+        if (typeof window._onAuthUserLoaded === 'function') {
+          window._onAuthUserLoaded(_currentUser);
+        }
+      }
+
       return true;
     }
   } catch (e) {
@@ -1446,8 +1467,9 @@ async function getCommunityPosts(page, tag) {
     var data = mainRes.data || [];
     var total = mainRes.count || data.length;
 
+    // 过滤掉 null author_id（孤儿帖），避免后续 .in('id', null) 查询失败
+    var authorIds = data.map(function(p) { return p.author_id; }).filter(function(id) { return id != null; });
     var postIds = data.map(function(p) { return p.id; });
-    var authorIds = data.map(function(p) { return p.author_id; });
 
     // 并行执行：作者信息 + 当前用户点赞 + 所有点赞计数
     var tasks = [];

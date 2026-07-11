@@ -418,29 +418,6 @@ function renderUserPage(target) {
 }
 
 /**
- * 管理员后台页面渲染
- * @param {HTMLElement} target - 渲染目标元素
- */
-function renderAdminPage(target) {
-  console.log('渲染管理员后台页面');
-  if (typeof window.initAdmin === 'function') {
-    window.initAdmin(target);
-  } else {
-    target.innerHTML = `
-      <div style="text-align:center;padding:64px 24px;">
-        <div style="font-size:2rem;margin-bottom:12px;"></div>
-        <p style="color:var(--text-muted);">管理员模块加载中...</p>
-      </div>
-    `;
-    setTimeout(() => {
-      if (typeof window.initAdmin === 'function') {
-        window.initAdmin(target);
-      }
-    }, 200);
-  }
-}
-
-/**
  * 知识卡片页面渲染 — Anki 风格间隔重复
  */
 function renderCardsPage() {
@@ -1609,27 +1586,41 @@ function _renderModuleError(target, route, err) {
 
 /**
  * 安全调用模块初始化函数
+ * 修复：增加 try-catch + 栈深度检测，防止模块初始化内部同步重入导致栈溢出
  */
 function _safeInit(initFnName, route, target) {
-  if (typeof window[initFnName] === 'function') {
-    try {
-      window[initFnName](target);
-    } catch (err) {
-      console.error('[BioQuest] 模块初始化失败:', route, initFnName, err);
-      _renderModuleError(target, route, err);
+  // 同一 init 函数在同一调用栈中只允许执行一次，避免同步递归
+  var _initDepthKey = '_initDepth_' + initFnName;
+  var _depth = window[_initDepthKey] || 0;
+  if (_depth > 3) {
+    console.error('[BioQuest] 模块初始化递归检测 (depth=' + _depth + '):', route, initFnName);
+    _renderModuleError(target, route, new Error('模块初始化递归过深: ' + initFnName));
+    return;
+  }
+  window[_initDepthKey] = _depth + 1;
+  try {
+    if (typeof window[initFnName] === 'function') {
+      try {
+        window[initFnName](target);
+      } catch (err) {
+        console.error('[BioQuest] 模块初始化失败:', route, initFnName, err);
+        _renderModuleError(target, route, err);
+      }
+    } else {
+      console.error('[BioQuest] 模块初始化函数未找到:', route, initFnName);
+      _renderModuleError(target, route, new Error('模块初始化函数未找到: ' + initFnName));
     }
-  } else {
-    console.error('[BioQuest] 模块初始化函数未找到:', route, initFnName);
-    _renderModuleError(target, route, new Error('模块初始化函数未找到: ' + initFnName));
+  } finally {
+    window[_initDepthKey] = _depth;
   }
 }
 
 function doRouteRender(route, target) {
   _doRouteRenderCount++;
-  if (_doRouteRenderCount > 2) {
+  if (_doRouteRenderCount > 5) {
     var recErr = new Error('[BioQuest] doRouteRender 递归检测! count=' + _doRouteRenderCount + ' route=' + route);
     console.error(recErr.stack);
-    _doRouteRenderCount--;
+    _doRouteRenderCount = 0;
     return;
   }
   try {
@@ -2829,28 +2820,16 @@ function renderClassroomPage(target) {
     var presetMap = { outline: 'outline-6', omaic: 'omaic', dsl: 'dsl' };
     var preset = presetMap[mode] || 'outline-6';
 
-    // 6 段式：显示 6 段进度，结束后进 BioQuest 6 段式课堂
+    // 6 段式：直接调用 ClassroomPlayer 进行真实生成，不再显示假进度
     if (mode === 'outline') {
-      if (!window.OpenMAICGenProgress) {
-        hint.textContent = '进度组件未加载，降级为普通模式';
+      if (!window.ClassroomPlayer) {
+        hint.textContent = '课堂模块加载中，请稍后重试';
         hint.style.color = '#d44';
-        window.ClassroomPlayer.open({ topic: topic, kgNodeId: kgNodeId || '', sourceType: 'manual' });
         return;
       }
-      hint.textContent = '6 段式课堂准备中（生成中可最小化窗口）...';
+      hint.textContent = '正在调用 AI 生成 6 段式课堂，请稍候...';
       hint.style.color = '#4a7c59';
-      window.OpenMAICGenProgress.open({
-        topic: topic,
-        preset: 'outline-6',
-        hooks: {
-          // 6 段式：直接预热（生成在 ClassroomPlayer.open 内完成）
-          onStepStart: async () => { await sleep(300 + Math.random() * 200); },
-          onStepEnd: async () => {}
-        },
-        onComplete: function () {
-          window.ClassroomPlayer.open({ topic: topic, kgNodeId: kgNodeId || '', sourceType: 'outline' });
-        }
-      });
+      window.ClassroomPlayer.open({ topic: topic, kgNodeId: kgNodeId || '', sourceType: 'outline' });
       return;
     }
 

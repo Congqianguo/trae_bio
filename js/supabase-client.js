@@ -1467,8 +1467,9 @@ async function getCommunityPosts(page, tag) {
     var data = mainRes.data || [];
     var total = mainRes.count || data.length;
 
+    // 过滤掉 null author_id（孤儿帖），避免后续 .in('id', null) 查询失败
+    var authorIds = data.map(function(p) { return p.author_id; }).filter(function(id) { return id != null; });
     var postIds = data.map(function(p) { return p.id; });
-    var authorIds = data.map(function(p) { return p.author_id; });
 
     // 并行执行：作者信息 + 当前用户点赞 + 所有点赞计数
     var tasks = [];

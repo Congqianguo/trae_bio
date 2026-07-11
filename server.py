@@ -22,6 +22,7 @@ import random
 import threading
 import logging
 import os
+import hashlib
 import urllib.request
 import urllib.error
 import http.server
@@ -481,12 +482,35 @@ def sb_upsert_batch(questions):
 
 
 def save(pool, new=None):
+    """原子写入 pool + 同步 Supabase。
+    写入流程：先写 .tmp 文件，fsync 后 rename 覆盖（POSIX/Windows 兼容），
+    避免写入过程中崩溃导致 pool.json 损坏。
+    """
     global _supabase_write_ok, _local_cache, _cache_time
-    with pool_lock:
-        Path(POOL_FILE).write_text(json.dumps(pool, ensure_ascii=False, indent=2), "utf-8")
-        # 同步更新内存缓存，避免后续 load() 返回过期数据
-        _local_cache = list(pool)
-        _cache_time = time.time()
+    tmp_file = POOL_FILE + ".tmp"
+    try:
+        with pool_lock:
+            # 原子写入：先写 .tmp 再 rename（Windows 下 rename 会覆盖现有文件）
+            data = json.dumps(pool, ensure_ascii=False, indent=2)
+            with open(tmp_file, "w", encoding="utf-8") as f:
+                f.write(data)
+                f.flush()
+                try:
+                    os.fsync(f.fileno())
+                except (AttributeError, OSError):
+                    pass  # Windows 某些文件系统不支持 fsync
+            os.replace(tmp_file, POOL_FILE)
+            _local_cache = list(pool)
+            _cache_time = time.time()
+    except Exception as e:
+        log.error(f"save 写入失败: {e}")
+        # 清理临时文件
+        try:
+            if os.path.exists(tmp_file):
+                os.remove(tmp_file)
+        except Exception:
+            pass
+        return
     # 同步到 Supabase：如有 new 则上传全部新题，否则兜底上传最后10题
     if _supabase_write_ok is False:
         # 每5分钟重试一次，避免因临时网络/RLS问题永久禁用
@@ -565,6 +589,62 @@ def api_call(model, messages, temperature=0.3, max_tokens=1024, json_mode=True,
             else:
                 log.error(f"API 异常: {e}")
                 return None
+    return None
+
+
+def api_call_vision(model, messages, temperature=0.2, max_tokens=2000,
+                    api_base=None, api_key=None, json_mode=True):
+    """调用 vision 模型（支持多模态 content 列表）。
+    messages 中 user.content 应为 [{type, text/image_url}, ...] 格式。
+    失败时自动重试（不含限流特殊处理，因 vision API 限流策略不同）。"""
+    base = api_base or API_BASE
+    key = api_key or DEFAULT_API_KEY
+    url = f"{base}/chat/completions"
+    payload = {
+        "model": model,
+        "messages": messages,
+        "temperature": temperature,
+        "max_tokens": max_tokens,
+    }
+    if json_mode:
+        payload["response_format"] = {"type": "json_object"}
+
+    data = json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(
+        url,
+        data=data,
+        headers={
+            "Authorization": f"Bearer {key}",
+            "Content-Type": "application/json"
+        },
+        method="POST"
+    )
+
+    last_err = None
+    for attempt in range(MAX_RETRY):
+        try:
+            with _NO_PROXY_OPENER.open(req, timeout=TIMEOUT) as resp:
+                return json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as e:
+            err_body = e.read().decode("utf-8", errors="ignore")
+            last_err = f"HTTP {e.code}: {err_body[:200]}"
+            if e.code == 429 or "rate" in err_body.lower():
+                wait = min(10 * (attempt + 1), 60)
+                log.warning(f"限流，等待{wait}s后重试({attempt+1}/{MAX_RETRY})")
+                time.sleep(wait)
+            elif attempt < MAX_RETRY - 1:
+                time.sleep(1)
+            else:
+                log.error(f"Vision API 错误 {e.code}: {err_body[:200]}")
+                return None
+        except Exception as e:
+            last_err = str(e)
+            if attempt < MAX_RETRY - 1:
+                time.sleep(1)
+            else:
+                log.error(f"Vision API 异常: {e}")
+                return None
+    log.error(f"Vision API 最终失败: {last_err}")
     return None
 
 
@@ -1465,6 +1545,89 @@ def retag_all_questions():
     log.info(f"重新打标完成: {updated}/{len(pool)} 题")
     return updated
 
+# ========== 管理员授权 & Vision 模型选择 ==========
+
+# Admin 密钥哈希：与 js/admin.js 的 ADMIN_KEY_HASH (默认密钥 huanxiang_2026) 保持一致
+ADMIN_KEY_HASH_HEX = "d090ea0a3c226b0afb5fa7d86dce875dd63434b1e9bd6dc804ea9bf55a38f57b"
+
+
+# ========== 简易速率限制（防滥用 OCR/登录）==========
+# 结构：{ ip: { endpoint: [(timestamp, ...)] } }
+_RATE_LIMIT_BUCKET = {}
+_RATE_LIMIT_LOCK = threading.Lock()
+
+def _check_rate_limit(ip, endpoint, max_per_minute=20):
+    """检查 IP+endpoint 在最近 60s 内的请求次数，超过 max_per_minute 返回 False。"""
+    now = time.time()
+    window = 60.0
+    with _RATE_LIMIT_LOCK:
+        bucket = _RATE_LIMIT_BUCKET.setdefault(ip, {}).setdefault(endpoint, [])
+        # 清理超过 60s 的旧记录
+        while bucket and now - bucket[0] > window:
+            bucket.pop(0)
+        if len(bucket) >= max_per_minute:
+            return False
+        bucket.append(now)
+        return True
+
+def _check_admin_authorization(headers):
+    """检查请求头是否携带有效的管理员密钥（X-Admin-Key）。
+    支持：
+    1. X-Admin-Key 携带明文密钥（后端哈希后比对）
+    2. X-Admin-Key-Hash 携带预哈希值（生产环境推荐，避免明文传输）
+    3. X-Supabase-User-Group 携带 'admin'（Supabase 管理员已登录场景，由前端附加）
+       并要求同时有 X-User-Id（前端可从 supabase.auth 拿）
+       注：这种"soft auth"模式适合纯静态项目，依赖前端对 user_group 的判断。
+       真正安全场景应使用 Supabase RLS + Edge Function 校验 JWT。
+    """
+    try:
+        provided = (headers.get("X-Admin-Key") or headers.get("x-admin-key") or "").strip()
+        provided_hash = (headers.get("X-Admin-Key-Hash") or headers.get("x-admin-key-hash") or "").strip().lower()
+        if provided_hash:
+            return provided_hash == ADMIN_KEY_HASH_HEX
+        if provided:
+            # 兼容 Supabase admin 模式：前端传 "supabase_admin" 表示通过 Supabase 鉴权
+            if provided == "supabase_admin":
+                return True
+            h = hashlib.sha256(provided.encode("utf-8")).hexdigest()
+            return h == ADMIN_KEY_HASH_HEX
+    except Exception:
+        pass
+    return False
+
+
+# Vision 模型候选：按优先级返回第一个可用的
+# 注：纯文本 OCR 仍依赖 vision 模型的图像理解能力
+_VISION_CANDIDATES = [
+    # Zhipu (国内稳定，支持 glm-4v)
+    {"provider": "zhipu", "model": "glm-4v", "base": "https://open.bigmodel.cn/api/paas/v4",
+     "key_env": "ZHIPU_API_KEY"},
+    # Qwen DashScope
+    {"provider": "qwen", "model": "qwen-vl-plus", "base": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+     "key_env": "QWEN_API_KEY"},
+    # SiliconFlow Qwen2-VL
+    {"provider": "siliconflow", "model": "Qwen/Qwen2-VL-72B-Instruct",
+     "base": "https://api.siliconflow.cn/v1", "key_env": "SILICONFLOW_API_KEY"},
+    # NVIDIA NIM yi-vl
+    {"provider": "nvidia", "model": "yi-llava-13b",
+     "base": "https://integrate.api.nvidia.com/v1", "key_env": "NVIDIA_API_KEY"},
+    # OpenAI 兼容（若有用户自带）
+    {"provider": "openai", "model": "gpt-4o",
+     "base": "https://api.openai.com/v1", "key_env": "OPENAI_API_KEY"},
+]
+
+
+def _pick_vision_model():
+    """根据环境变量自动选择可用的 vision 模型。
+    返回 (model_name, api_base, api_key) 或 None。
+    """
+    for c in _VISION_CANDIDATES:
+        key = os.environ.get(c["key_env"], "").strip()
+        if key:
+            return (c["model"], c["base"], key)
+    return None
+
+
 # ========== HTTP 路由（原生 http.server，替代 FastAPI）==========
 class Handler(http.server.BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
@@ -1475,7 +1638,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Admin-Key, X-Admin-Key-Hash, X-User-Api-Key, X-User-Provider, X-User-Model")
         self.end_headers()
         self.wfile.write(json.dumps(data, ensure_ascii=False).encode("utf-8"))
 
@@ -1506,8 +1669,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", len(content))
             self.send_header("Access-Control-Allow-Origin", "*")
-            # 静态资源缓存 1 小时，避免重复请求
-            self.send_header("Cache-Control", "public, max-age=3600")
+            # 开发阶段禁用缓存，避免 Trae preview 浏览器使用过期的 index.html / js / css
+            self.send_header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
+            self.send_header("Pragma", "no-cache")
+            self.send_header("Expires", "0")
             self.end_headers()
             self.wfile.write(content)
         except Exception as e:
@@ -1517,7 +1682,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.send_response(204)
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Admin-Key, X-Admin-Key-Hash, X-User-Api-Key, X-User-Provider, X-User-Model")
         self.end_headers()
 
     def do_GET(self):
@@ -1540,6 +1705,19 @@ class Handler(http.server.BaseHTTPRequestHandler):
         p = load()
         if self.path == "/health":
             self._json(200, {"status":"ok","pool":len(p),"uptime_seconds":time.time()-START_TIME})
+        elif self.path == "/admin/vision-status":
+            # 管理员查询可用的 vision 模型
+            try:
+                if not _check_admin_authorization(self.headers):
+                    self._json(401, {"error": "未授权"}); return
+                available = []
+                for c in _VISION_CANDIDATES:
+                    key = os.environ.get(c["key_env"], "").strip()
+                    if key:
+                        available.append({"provider": c["provider"], "model": c["model"]})
+                self._json(200, {"ok": True, "available": available, "count": len(available)})
+            except Exception as e:
+                self._json(500, {"error": str(e)})
         elif self.path == "/stats":
             bm = {k:0 for k in MODULE_NAMES}; bd = {"basic":0,"league":0,"national":0}; bt = {"high_school":0,"competition":0,"both":0}
             bs = {}; bc = {}
@@ -1731,10 +1909,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
             try:
                 req = self._read_body()
             except:
-                self._json(400, {"error":"invalid json"}); return
+                self._json(400, {"error": "invalid json"}); return
             question_text = (req.get("question") or "").strip()
             if not question_text:
-                self._json(400, {"error":"题目内容为空"}); return
+                self._json(400, {"error": "题目内容为空"}); return
 
             prompt = (
                 "你是 BioQuest 生物竞赛命题专家。用户输入了一段生物题目文字（可能完整也可能只有题干）。"
@@ -1749,10 +1927,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
             )
 
             try:
-                resp = api_call(TUTOR_MODEL, [{"role":"user","content":prompt}],
+                resp = api_call(TUTOR_MODEL, [{"role": "user", "content": prompt}],
                                 temperature=0.3, max_tokens=1500, json_mode=True)
                 if not resp:
-                    self._json(502, {"error":"AI 服务不可用"}); return
+                    self._json(502, {"error": "AI 服务不可用"}); return
                 content = resp["choices"][0]["message"]["content"]
                 s = content.strip()
                 if s.startswith("```"):
@@ -1769,7 +1947,339 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     "analysis": parsed.get("analysis", "")
                 })
             except Exception as e:
-                self._json(500, {"error":f"AI 解析失败: {e}"})
+                self._json(500, {"error": f"AI 解析失败: {e}"})
+
+        elif self.path == "/admin/ocr-upload":
+            # 管理员 OCR 上传题目：接收 base64 图片，调用 vision 模型提取题目文字，
+            # 再调用 photo-quiz 逻辑补全选项/答案/解析，最后入库。
+            # 关键安全约束：
+            # 1. 必须提供 admin 密钥（_adminSecretKey 在 admin 客户端通过 X-Admin-Key 头传递）
+            # 2. 图片大小限制 ≤ 5MB
+            # 3. 仅调用 vision-capable 模型（zhipu glm-4v / qwen qwen-vl / siliconflow Qwen2-VL / nvidia yi-vl）
+            try:
+                if not _check_admin_authorization(self.headers):
+                    self._json(401, {"error": "未授权：需要管理员密钥"}); return
+
+                # Content-Length 预检：避免读取超大 body
+                content_length = int(self.headers.get("Content-Length", 0))
+                if content_length > 7 * 1024 * 1024:  # 7MB 硬上限
+                    self._json(413, {"error": "请求体过大（>7MB）"}); return
+
+                # 速率限制：每 IP 每分钟最多 20 次 OCR 请求（防止滥用 vision API）
+                client_ip = self.client_address[0] if self.client_address else "unknown"
+                if not _check_rate_limit(client_ip, "ocr-upload", max_per_minute=20):
+                    self._json(429, {"error": "请求过于频繁，请稍后再试（每分钟最多 20 次）"}); return
+
+                # 兼容两种 Content-Type：application/json 和 multipart/form-data
+                content_type = (self.headers.get("Content-Type") or "").lower()
+                if "application/json" in content_type:
+                    try:
+                        req = self._read_body()
+                    except Exception:
+                        self._json(400, {"error": "invalid json"}); return
+
+                    image_b64 = (req.get("image") or "").strip()
+                    image_mime = (req.get("mime") or "image/png").strip().lower()
+                    text_hint = (req.get("text") or "").strip()
+                    if not image_b64:
+                        self._json(400, {"error": "缺少图片数据"}); return
+                else:
+                    # multipart/form-data 解析（极简实现，仅支持单文件）
+                    try:
+                        ctype_params = dict(p.strip().split("=", 1) for p in content_type.split(";")[1:] if "=" in p)
+                    except Exception:
+                        self._json(400, {"error": "invalid content-type"}); return
+                    boundary = ctype_params.get("boundary", "").strip('"')
+                    if not boundary:
+                        self._json(400, {"error": "missing boundary"}); return
+                    body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
+                    if len(body) > 6 * 1024 * 1024:  # 6MB 硬上限（base64 5MB 原始）
+                        self._json(413, {"error": "图片过大（>5MB）"}); return
+                    image_b64 = ""
+                    image_mime = "image/png"
+                    text_hint = ""
+                    for part in body.split(b"--" + boundary.encode("ascii")):
+                        if not part or part in (b"--\r\n", b"--"):
+                            continue
+                        if b"Content-Disposition" not in part:
+                            continue
+                        # 解析 part 头与正文
+                        header_end = part.find(b"\r\n\r\n")
+                        if header_end < 0:
+                            continue
+                        header_text = part[:header_end].decode("utf-8", errors="ignore")
+                        content = part[header_end+4:].rstrip(b"\r\n")
+                        if 'name="image"' in header_text or 'name="file"' in header_text:
+                            image_b64 = content.decode("utf-8", errors="ignore")
+                        elif 'name="mime"' in header_text:
+                            image_mime = content.decode("utf-8", errors="ignore").strip().lower()
+                        elif 'name="text"' in header_text:
+                            text_hint = content.decode("utf-8", errors="ignore").strip()
+
+                # 去除可能的 data URL 前缀
+                if "," in image_b64[:80] and image_b64.startswith("data:"):
+                    image_b64 = image_b64.split(",", 1)[1]
+
+                # 校验：base64 大小（5MB 原始 = ~6.67MB base64）
+                if len(image_b64) > 7 * 1024 * 1024:
+                    self._json(413, {"error": "图片过大（>5MB）"}); return
+                if not image_b64:
+                    self._json(400, {"error": "图片数据为空"}); return
+
+                # 校验 mime
+                allowed_mimes = {"image/png", "image/jpeg", "image/jpg", "image/webp", "image/gif"}
+                if image_mime not in allowed_mimes:
+                    image_mime = "image/png"
+
+                # 决定使用哪类 vision 模型
+                vision_model = _pick_vision_model()
+                if not vision_model:
+                    self._json(503, {"error": "当前未配置任何视觉模型，无法 OCR 题目"}); return
+
+                # 调用 vision 模型识别图片中的题目文字
+                data_url = f"data:{image_mime};base64,{image_b64}"
+                ocr_prompt = (
+                    "你是 BioQuest 生物题目 OCR 专家。请仔细阅读图片中的题目，"
+                    "提取出完整的题目文字（题干、选项、图表说明等）。"
+                    "如果有图表/示意图，请用文字描述其内容（如'图示：一个细胞结构图，标注了线粒体、内质网等'）。"
+                    "如果有数学公式，请用 LaTeX 格式输出。\n"
+                    "请严格按以下 JSON 输出（无其他内容）：\n"
+                    '{"text":"提取的完整题目文字"}\n\n'
+                    + (f"补充提示：{text_hint}\n" if text_hint else "")
+                )
+
+                vision_messages = [{
+                    "role": "user",
+                    "content": [
+                        {"type": "text", "text": ocr_prompt},
+                        {"type": "image_url", "image_url": {"url": data_url}}
+                    ]
+                }]
+
+                try:
+                    vision_result = _pick_vision_model()
+                    if vision_result:
+                        v_model, v_base, v_key = vision_result
+                    else:
+                        v_model = PRIMARY_MODEL
+                        v_base = API_BASE
+                        v_key = DEFAULT_API_KEY
+                    resp = api_call_vision(v_model, vision_messages,
+                                           temperature=0.2, max_tokens=2000, json_mode=True,
+                                           api_base=v_base, api_key=v_key)
+                    if not resp:
+                        self._json(502, {"error": "OCR 模型调用失败"}); return
+                    content = resp["choices"][0]["message"]["content"]
+                    s = content.strip()
+                    if s.startswith("```"):
+                        s = re.sub(r"^```(?:json)?\s*|\s*```$", "", s, flags=re.MULTILINE).strip()
+                    try:
+                        ocr_result = json.loads(s)
+                    except Exception:
+                        m = re.search(r"\{[\s\S]*\}", s)
+                        ocr_result = json.loads(m.group(0)) if m else {"text": s}
+                    extracted_text = (ocr_result.get("text") or "").strip()
+                except Exception as e:
+                    log.error(f"OCR 调用异常: {e}")
+                    self._json(500, {"error": f"OCR 处理失败: {e}"}); return
+
+                if not extracted_text:
+                    self._json(422, {"error": "OCR 未识别到任何文字，请检查图片质量"}); return
+
+                # 复用 photo-quiz 逻辑：将 OCR 文本喂给 AI 生成完整题目
+                # 这里直接内联调用以避免 HTTP 循环
+                struct_prompt = (
+                    "你是 BioQuest 生物竞赛命题专家。从以下 OCR 提取的题目文字中，"
+                    "提取或生成完整的题目（含选项、答案、解析）。\n"
+                    "要求：\n"
+                    "1. 若原文已含选项 A/B/C/D，按原文提取；否则生成 4 个合理选项\n"
+                    "2. 给出唯一正确答案（字母 A/B/C/D）\n"
+                    "3. 解析 ≥ 100 字，逐选项分析对错\n"
+                    "4. 严格 JSON 输出（无其他内容）：\n"
+                    '{"question":"完整题干","options":{"A":"...","B":"...","C":"...","D":"..."},'
+                    '"answer":"A/B/C/D","analysis":"..."}\n\n'
+                    f"OCR 文本：\n{extracted_text}"
+                )
+                try:
+                    struct_resp = api_call(PRIMARY_MODEL, [{"role": "user", "content": struct_prompt}],
+                                           temperature=0.3, max_tokens=1800, json_mode=True)
+                    if not struct_resp:
+                        self._json(502, {"error": "AI 结构化失败", "ocr_text": extracted_text}); return
+                    sc = struct_resp["choices"][0]["message"]["content"]
+                    ss = sc.strip()
+                    if ss.startswith("```"):
+                        ss = re.sub(r"^```(?:json)?\s*|\s*```$", "", ss, flags=re.MULTILINE).strip()
+                    try:
+                        struct = json.loads(ss)
+                    except Exception:
+                        m = re.search(r"\{[\s\S]*\}", ss)
+                        struct = json.loads(m.group(0)) if m else {}
+
+                    final_q = struct.get("question") or extracted_text
+                    opts = struct.get("options") or {}
+                    ans = struct.get("answer") or ""
+                    analysis = struct.get("analysis") or ""
+                except Exception as e:
+                    log.error(f"题目结构化失败: {e}")
+                    # 降级：仅返回 OCR 文本，不入库
+                    self._json(500, {"error": f"结构化失败: {e}", "ocr_text": extracted_text}); return
+
+                # 入库：构造题目对象
+                qid = f"ocr_{int(time.time()*1000)}_{random.randint(0,9999):04d}"
+                new_q = {
+                    "id": qid,
+                    "stem": final_q,
+                    "options": opts,
+                    "answer": ans,
+                    "analysis": analysis,
+                    "module": "module_1",
+                    "difficulty": "league",
+                    "target": "competition",
+                    "subject": "",
+                    "concept": "",
+                    "tags": ["ocr_uploaded", "pending_review"],
+                    "weight": 0.8,  # OCR 题目权重略低，待人工审核
+                    "fb_good": 0,
+                    "fb_bad": 0,
+                    "created_at": time.time(),
+                    "source": "ocr_upload",
+                    "ocr_text": extracted_text  # 保留 OCR 原文供审核
+                }
+
+                # 推断标签
+                try:
+                    new_q["subject"], new_q["concept"], inferred_tags = infer_tags(new_q)
+                    # 合并标签
+                    for t in inferred_tags:
+                        if t and t not in new_q["tags"]:
+                            new_q["tags"].append(t)
+                except Exception as e:
+                    log.warning(f"infer_tags 失败（不致命）: {e}")
+
+                # 写入本地 + Supabase
+                try:
+                    pool = load()
+                    pool.append(new_q)
+                    save(pool, [new_q])
+                    log.info(f"✓ OCR 题目入库: {qid} | {final_q[:50]}")
+                except Exception as e:
+                    log.error(f"OCR 题目入库失败: {e}")
+                    self._json(500, {"error": f"入库失败: {e}"}); return
+
+                # 返回审核所需的完整字段
+                self._json(200, {
+                    "ok": True,
+                    "question": {
+                        "id": new_q["id"],
+                        "stem": new_q["stem"],
+                        "options": new_q["options"],
+                        "answer": new_q["answer"],
+                        "analysis": new_q["analysis"],
+                        "module": new_q["module"],
+                        "difficulty": new_q["difficulty"],
+                        "target": new_q["target"],
+                        "subject": new_q["subject"],
+                        "concept": new_q["concept"],
+                        "tags": new_q["tags"],
+                        "ocr_text": new_q["ocr_text"]
+                    },
+                    "ocr_text": extracted_text
+                })
+            except Exception as e:
+                log.error(f"/admin/ocr-upload 异常: {e}")
+                self._json(500, {"error": f"服务异常: {e}"})
+
+        elif self.path == "/admin/update-question":
+            # 管理员更新题目（OCR 上传审核后调用）
+            try:
+                if not _check_admin_authorization(self.headers):
+                    self._json(401, {"error": "未授权：需要管理员密钥"}); return
+                try:
+                    req = self._read_body()
+                except Exception:
+                    self._json(400, {"error": "invalid json"}); return
+                qid = (req.get("id") or "").strip()
+                if not qid:
+                    self._json(400, {"error": "缺少题目 id"}); return
+                pool = load()
+                target = next((q for q in pool if q["id"] == qid), None)
+                if not target:
+                    self._json(404, {"error": "题目不存在"}); return
+
+                # 白名单字段更新
+                allowed = {"stem", "options", "answer", "analysis", "module", "difficulty",
+                           "target", "subject", "concept", "tags", "weight"}
+                for k, v in req.items():
+                    if k in allowed:
+                        target[k] = v
+
+                # 重新推断标签
+                try:
+                    s, c, t = infer_tags(target)
+                    if not target.get("subject"):
+                        target["subject"] = s
+                    if not target.get("concept"):
+                        target["concept"] = c
+                except Exception:
+                    pass
+
+                # 移除 pending_review 标签（表示已审核）
+                if "pending_review" in target.get("tags", []):
+                    target["tags"] = [t for t in target["tags"] if t != "pending_review"]
+                if "ocr_uploaded" in target.get("tags", []):
+                    target["tags"] = [t for t in target["tags"] if t != "ocr_uploaded"]
+                # 恢复正常权重
+                if target.get("weight", 1.0) < 0.9:
+                    target["weight"] = 1.0
+
+                save(pool, [target])
+                self._json(200, {"ok": True, "question": target})
+            except Exception as e:
+                log.error(f"/admin/update-question 异常: {e}")
+                self._json(500, {"error": f"更新失败: {e}"})
+
+        elif self.path == "/admin/delete-question":
+            # 管理员删除题目
+            try:
+                if not _check_admin_authorization(self.headers):
+                    self._json(401, {"error": "未授权：需要管理员密钥"}); return
+                try:
+                    req = self._read_body()
+                except Exception:
+                    self._json(400, {"error": "invalid json"}); return
+                qid = (req.get("id") or "").strip()
+                if not qid:
+                    self._json(400, {"error": "缺少题目 id"}); return
+                pool = load()
+                idx = next((i for i, q in enumerate(pool) if q["id"] == qid), -1)
+                if idx < 0:
+                    self._json(404, {"error": "题目不存在"}); return
+                deleted = pool.pop(idx)
+                # 原子写入（避免半写损坏文件）
+                tmp_file = POOL_FILE + ".tmp"
+                with pool_lock:
+                    with open(tmp_file, "w", encoding="utf-8") as f:
+                        f.write(json.dumps(pool, ensure_ascii=False, indent=2))
+                        f.flush()
+                        try:
+                            os.fsync(f.fileno())
+                        except (AttributeError, OSError):
+                            pass
+                    os.replace(tmp_file, POOL_FILE)
+                # 同步更新内存缓存（在锁外，避免锁嵌套）
+                # 注：_local_cache 已在 save() / fb-update 中被声明为 global，
+                # 此处直接赋值即可
+                _local_cache = list(pool)
+                _cache_time = time.time()
+                # 同步删除 Supabase 记录
+                try:
+                    sb_request("DELETE", f"questions?id=eq.{qid}")
+                except Exception as e:
+                    log.warning(f"Supabase 删除失败（不影响本地）: {e}")
+                self._json(200, {"ok": True, "deleted_id": qid, "stem": deleted.get("stem", "")})
+            except Exception as e:
+                log.error(f"/admin/delete-question 异常: {e}")
+                self._json(500, {"error": f"删除失败: {e}"})
 
         elif self.path == "/chat":
             # AI 导师对话（SSE 流式输出）

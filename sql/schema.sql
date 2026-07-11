@@ -161,6 +161,7 @@ CREATE TABLE IF NOT EXISTS announcements (
 CREATE TABLE IF NOT EXISTS community_posts (
   id TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
   author_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  author_name TEXT,
   content TEXT NOT NULL,
   tags JSONB DEFAULT '[]'::jsonb,
   like_count INTEGER DEFAULT 0,

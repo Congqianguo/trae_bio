@@ -1224,6 +1224,7 @@
 
   /**
    * 初始化知识图谱（挂载到指定容器）
+   * 修复：先异步加载数据再渲染，避免 GRAPH_NODES 为空时画布空白
    * @param {HTMLElement} target - 目标容器元素
    */
   function initKnowledgeGraph(target) {
@@ -1235,6 +1236,29 @@
     // 注入样式
     injectKnowledgeGraphStyles();
 
+    // 先异步加载数据，加载完成后再渲染图谱
+    if (!_graphDataLoaded) {
+      target.innerHTML = '<div style="text-align:center;padding:60px 20px;color:var(--text-secondary,#6b7f74);">正在加载知识图谱数据...</div>';
+      _loadGraphData(function () {
+        // 数据加载完成（无论成功失败）后重新进入渲染
+        if (GRAPH_NODES.length === 0) {
+          target.innerHTML = '<div style="text-align:center;padding:60px 20px;color:var(--text-secondary,#6b7f74);">知识图谱数据加载失败<br><span style="font-size:0.85rem;">请检查 data/knowledge-graph.json 是否存在</span></div>';
+          return;
+        }
+        _renderKnowledgeGraphContent(target);
+      });
+      return;
+    }
+
+    // 数据已加载，直接渲染
+    _renderKnowledgeGraphContent(target);
+  }
+
+  /**
+   * 实际渲染知识图谱内容（数据已加载完毕后调用）
+   */
+  function _renderKnowledgeGraphContent(target) {
+    if (!target) return;
     // 停止之前的动画
     stopAnimation();
 

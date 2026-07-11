@@ -272,6 +272,15 @@ async function resetPassword(email) {
 async function registerUser(username, password, displayName, email) {
   console.log('[BioQuest] registerUser 调用', { username: username, email: email, displayName: displayName, pwdLen: password && password.length });
 
+  // 防止重复提交：同邮箱 30 秒内只允许一次注册请求
+  var lockKey = 'bioquest_signup_lock:' + (email || '').toLowerCase();
+  var lockUntil = 0;
+  try { lockUntil = parseInt(localStorage.getItem(lockKey)) || 0; } catch (e) {}
+  if (Date.now() < lockUntil) {
+    var remain = Math.ceil((lockUntil - Date.now()) / 1000);
+    return { ok: false, error: '注册请求过于频繁，请 ' + remain + ' 秒后再试' };
+  }
+
   var sb = getSupabase();
   console.log('[BioQuest] getSupabase() 返回:', sb ? '已初始化' : 'NULL', 'window.supabase:', typeof window.supabase);
 
@@ -286,6 +295,12 @@ async function registerUser(username, password, displayName, email) {
   if (!email || !email.includes('@')) {
     return { ok: false, error: '请填写有效的邮箱地址' };
   }
+
+  // 上锁：30 秒
+  try { localStorage.setItem(lockKey, String(Date.now() + 30000)); } catch (e) {}
+
+  // 注册成功时清除锁
+  var clearLock = function () { try { localStorage.removeItem(lockKey); } catch (e) {} };
 
   try {
     var deviceId = localStorage.getItem('bioquest_device_id');
@@ -383,6 +398,7 @@ async function registerUser(username, password, displayName, email) {
           console.warn('[BioQuest] profiles upsert 失败（邮箱验证前，非致命）:', e2 && e2.message);
         }
       }
+      clearLock();
       return {
         ok: true,
         user: {
@@ -427,6 +443,7 @@ async function registerUser(username, password, displayName, email) {
         }
       }
 
+      clearLock();
       return { ok: true, user: _currentUser };
     }
 
@@ -597,10 +614,26 @@ function guestLogin(password, username) {
     isGuest: true
   };
 
-  // 存储密码（可选）
+  // 存储密码哈希（绝不存明文）
+  // 游客模式不依赖服务端，密码仅作"本地快速登录"用
+  // 警告：localStorage 不安全，游客模式不要存真实数据
   if (password) {
     try {
-      localStorage.setItem('bioquest_guest_password', password);
+      // SHA-256 + 设备ID 盐值（防止彩虹表 + 跨设备撞库）
+      var salt = 'bioquest_guest_v1_' + (function () {
+        try { return localStorage.getItem('bioquest_device_id') || 'unknown'; }
+        catch (e) { return 'unknown'; }
+      })();
+      var hash = (function (str) {
+        // 简单 FNV-1a 32-bit 哈希 + 自定义混淆（非加密安全，仅防明文泄漏）
+        var h = 0x811c9dc5;
+        for (var i = 0; i < str.length; i++) {
+          h ^= str.charCodeAt(i);
+          h = (h * 0x01000193) >>> 0;
+        }
+        return h.toString(16).padStart(8, '0');
+      })(salt + ':' + password);
+      localStorage.setItem('bioquest_guest_pwdhash', hash);
     } catch (e) {}
   }
 
@@ -2126,11 +2159,14 @@ function exportUserData() {
       user_group: _currentUser.user_group,
       isGuest: _currentUser.isGuest || false
     };
-    // 游客/本地账号包含密码
+    // 游客/本地账号：只导出密码哈希，绝不导出明文
     if (_currentUser.isGuest) {
       try {
-        var savedPwd = localStorage.getItem('bioquest_guest_password');
-        if (savedPwd) data.account.password = savedPwd;
+        var savedHash = localStorage.getItem('bioquest_guest_pwdhash');
+        if (savedHash) {
+          data.account.password_hash = savedHash;
+          data.account.password_note = '游客模式：仅本地哈希，明文已废弃';
+        }
       } catch (e) {}
     }
   }

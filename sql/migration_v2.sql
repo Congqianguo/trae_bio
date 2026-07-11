@@ -5,6 +5,32 @@
 -- ============================================================
 
 -- ============================================================
+-- 0. 注册即生效：自动确认邮箱（绕开 Supabase 邮件验证）
+--    适用：Supabase 邮件服务不稳定/被屏蔽的地区（如韩国区）
+--    效果：用户注册后立即登录，无需点邮件链接
+--    注意：auth.users.confirmed_at 是 GENERATED 列（由 email_confirmed_at 派生）
+--          只能写 email_confirmed_at，confirmed_at 会自动同步
+-- ============================================================
+CREATE OR REPLACE FUNCTION public.auto_confirm_email()
+RETURNS TRIGGER AS $$
+BEGIN
+  IF NEW.email_confirmed_at IS NULL THEN
+    NEW.email_confirmed_at = NOW();
+  END IF;
+  -- confirmed_at 是生成列（GENERATED ALWAYS AS (LEAST(email_confirmed_at, phone_confirmed_at)) STORED）
+  -- 不能写，由 email_confirmed_at 自动派生
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+DROP TRIGGER IF EXISTS on_auth_user_auto_confirm ON auth.users;
+CREATE TRIGGER on_auth_user_auto_confirm
+  BEFORE INSERT ON auth.users
+  FOR EACH ROW
+  EXECUTE FUNCTION public.auto_confirm_email();
+
+
+-- ============================================================
 -- 1. profiles 补列
 -- ============================================================
 ALTER TABLE profiles ADD COLUMN IF NOT EXISTS user_group TEXT DEFAULT 'member';

@@ -2327,7 +2327,7 @@ async function handleLogin() {
   if (btn) {
     if (btn.disabled) return;
     btn.disabled = true;
-    btn.textContent = '登录中...';
+    btn.innerHTML = '登录中... <span style="display:block;font-size:0.7rem;font-weight:normal;opacity:0.85;margin-top:2px;">请耐心等待，数据库在韩国</span>';
   }
   errorEl.textContent = '';
   try {
@@ -2477,7 +2477,7 @@ async function handleRegister() {
   if (btn) {
     if (btn.disabled) return;
     btn.disabled = true;
-    btn.textContent = '注册中...';
+    btn.innerHTML = '注册中... <span style="display:block;font-size:0.7rem;font-weight:normal;opacity:0.85;margin-top:2px;">📧 请耐心等待，数据库在韩国</span>';
   }
   errorEl.textContent = '';
 

@@ -31,6 +31,8 @@
   var _communityState = {
     posts: [],
     currentPage: 1,
+    totalPages: 1,
+    totalPosts: 0,
     currentTag: '',
     hasMore: true,
     loading: false,
@@ -144,7 +146,7 @@
 
   function escapeHtml(str) {
     if (!str) return '';
-    return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
 
   // 暴露给 admin 等模块调用
@@ -164,20 +166,17 @@
     html = html.replace(/`(.+?)`/g, '<code>$1</code>');
     // Images: ![alt](src) — must be before links
     // 懒加载策略：不直接加载图片，显示占位符，点击后加载（避免社区进入时大量图片请求导致卡顿）
+    // 重要：占位符 div 不使用内联 onclick 字符串拼接（防止外层属性被注入的引号截断）
     html = html.replace(/!\[(.+?)\]\((.+?)\)/g, function (match, alt, src) {
       var safeSrc = src.trim();
-      if (/^\s*(javascript|vbscript)\s*:/i.test(safeSrc)) return alt;
-      var safeAlt = escapeHtml(alt);
+      if (/^\s*(javascript|vbscript)\s*:/i.test(safeSrc)) return escapeHtml(alt);
       var dataUri = safeSrc.indexOf('data:') === 0;
       // data: 直接渲染（本地上传的小图），http(s) 走点击加载
       if (dataUri) {
-        return '<img src="' + safeSrc + '" alt="' + safeAlt + '" style="max-width:100%;max-height:480px;object-fit:contain;border-radius:8px;margin:8px 0;cursor:pointer;" loading="lazy" onclick="window.open(this.src,\'_blank\')">';
+        return '<img src="' + escapeHtml(safeSrc) + '" alt="' + escapeHtml(alt) + '" style="max-width:100%;max-height:480px;object-fit:contain;border-radius:8px;margin:8px 0;cursor:pointer;loading:lazy;" class="community-img-clickable">';
       }
-      return '<div class="community-img-placeholder" data-src="' + safeSrc + '" data-alt="' + safeAlt + '" ' +
-        'style="display:flex;align-items:center;justify-content:center;gap:8px;padding:24px;margin:8px 0;border:1px dashed var(--border-light,#ddd);border-radius:8px;cursor:pointer;color:var(--text-muted,#8a8a8a);font-size:0.85rem;background:var(--color-cream-dark,#f9fafb);transition:all 0.2s;" ' +
-        'onmouseover="this.style.borderColor=\'var(--color-sage,#5a7d5c)\';this.style.color=\'var(--color-sage,#5a7d5c)\'" ' +
-        'onmouseout="this.style.borderColor=\'var(--border-light,#ddd)\';this.style.color=\'var(--text-muted,#8a8a8a)\'" ' +
-        'onclick="this.outerHTML=\'<img src=\\\'' + safeSrc + '\\\' alt=\\\'' + safeAlt + '\\\' style=\\\'max-width:100%;border-radius:8px;margin:8px 0;\\\' loading=\\\'lazy\\\'>\'">' +
+      return '<div class="community-img-placeholder" data-img-src="' + escapeHtml(safeSrc) + '" data-img-alt="' + escapeHtml(alt) + '" ' +
+        'style="display:flex;align-items:center;justify-content:center;gap:8px;padding:24px;margin:8px 0;border:1px dashed var(--border-light,#ddd);border-radius:8px;cursor:pointer;color:var(--text-muted,#8a8a8a);font-size:0.85rem;background:var(--color-cream-dark,#f9fafb);transition:all 0.2s;">' +
         '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>' +
         '<span>点击加载图片</span></div>';
     });
@@ -933,7 +932,7 @@
         100% { opacity: 0.5; }\
       }\
 \
-      /* 加载更多 */\
+      /* 加载更多（保留兼容） */\
       .community-load-more {\
         text-align: center;\
         margin-top: 20px;\
@@ -954,6 +953,50 @@
         background: var(--surface-primary);\
         border-color: var(--color-sage);\
         color: var(--color-sage);\
+      }\
+\
+      /* 分页器 */\
+      .community-pagination {\
+        display: flex;\
+        justify-content: center;\
+        align-items: center;\
+        gap: 6px;\
+        margin-top: 24px;\
+        padding: 16px 0;\
+        flex-wrap: wrap;\
+      }\
+      .community-page-btn {\
+        padding: 6px 12px;\
+        border: 1px solid var(--border-light, #ddd);\
+        background: var(--surface-primary, #fff);\
+        color: var(--text-secondary, #4a4a4a);\
+        border-radius: 8px;\
+        font-size: 0.82rem;\
+        cursor: pointer;\
+        transition: all 0.15s ease;\
+        min-width: 36px;\
+      }\
+      .community-page-btn:hover:not(.disabled):not(:disabled) {\
+        border-color: var(--color-sage, #5a7d5c);\
+        color: var(--color-sage, #5a7d5c);\
+      }\
+      .community-page-btn.active {\
+        background: var(--color-sage, #5a7d5c);\
+        color: #fff;\
+        border-color: var(--color-sage, #5a7d5c);\
+      }\
+      .community-page-btn.disabled, .community-page-btn:disabled {\
+        opacity: 0.4;\
+        cursor: not-allowed;\
+      }\
+      .community-page-ellipsis {\
+        color: var(--text-muted, #8a8a8a);\
+        padding: 0 4px;\
+      }\
+      .community-page-info {\
+        color: var(--text-muted, #8a8a8a);\
+        font-size: 0.78rem;\
+        margin-left: 8px;\
       }\
 \
       /* 响应式 */\
@@ -1072,10 +1115,10 @@
           if (!a.is_pinned && b.is_pinned) return 1;
           return new Date(b.created_at) - new Date(a.created_at);
         });
-        var pageSize = 10;
+        var pageSize = 7;
         var start = (page - 1) * pageSize;
         var paged = posts.slice(start, start + pageSize);
-        resolve({ posts: paged, has_more: start + pageSize < posts.length });
+        resolve({ posts: paged, has_more: start + pageSize < posts.length, total: posts.length });
       }
       if (_seedCache) { applyFilter(_seedCache); return; }
       fetch('data/community.json?v=20260629a', { cache: 'force-cache' })
@@ -1303,6 +1346,15 @@
     html += '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
     html += '<span>' + (post.comment_count || 0) + '</span>';
     html += '</button>';
+
+    // 举报按钮（不显示在自己的帖子上）
+    var currentUserId = (typeof getCurrentUser === 'function' && getCurrentUser()) ? getCurrentUser().id : null;
+    if (currentUserId && post.author_id !== currentUserId) {
+      html += '<button class="community-action-btn community-report-btn" data-post-id="' + escapeHtml(post.id) + '" title="举报" style="margin-left:auto;color:var(--text-muted,#8a8a8a);">';
+      html += '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>';
+      html += '<span style="font-size:0.72rem;">举报</span>';
+      html += '</button>';
+    }
     html += '</div>';
 
     if (_communityState.expandedPostId === post.id) {
@@ -1428,6 +1480,8 @@
       _communityState = {
         posts: [],
         currentPage: 1,
+        totalPages: 1,
+        totalPosts: 0,
         currentTag: '',
         hasMore: true,
         loading: false,
@@ -1466,8 +1520,7 @@
       html += renderSkeletons(3);
       html += '</div>';
 
-      html += '<div class="community-load-more" id="community-load-more" style="display:none;">';
-      html += '<button class="community-load-more-btn" id="community-load-more-btn">加载更多</button>';
+      html += '<div class="community-pagination" id="community-pagination" style="display:none;">';
       html += '</div>';
 
       html += '</div>'; // .community-main
@@ -1514,7 +1567,7 @@
         _communityState.currentTag = tag;
         _communityState.currentPage = 1;
         _communityState.posts = [];
-        _communityState.hasMore = true;
+        _communityState.totalPages = 1;
         _communityState.expandedPostId = null;
 
         // 更新标签高亮
@@ -1536,7 +1589,7 @@
         _communityState.currentTag = tag;
         _communityState.currentPage = 1;
         _communityState.posts = [];
-        _communityState.hasMore = true;
+        _communityState.totalPages = 1;
         _communityState.expandedPostId = null;
 
         var tagsContainer = document.getElementById('community-tags');
@@ -1576,6 +1629,14 @@
           handleSubmitComment(postId);
           return;
         }
+
+        // 举报帖子
+        var reportBtn = e.target.closest('.community-report-btn');
+        if (reportBtn) {
+          var reportPostId = reportBtn.getAttribute('data-post-id');
+          showReportModal(reportPostId);
+          return;
+        }
       });
 
       // 评论输入回车
@@ -1587,12 +1648,20 @@
       });
     }
 
-    // 加载更多
-    var loadMoreBtn = document.getElementById('community-load-more-btn');
-    if (loadMoreBtn) {
-      loadMoreBtn.addEventListener('click', function () {
-        _communityState.currentPage++;
-        loadPosts(true);
+    // 分页按钮事件委托
+    var pagination = document.getElementById('community-pagination');
+    if (pagination) {
+      pagination.addEventListener('click', function (e) {
+        var btn = e.target.closest('.community-page-btn');
+        if (!btn || btn.disabled) return;
+        var page = parseInt(btn.getAttribute('data-page'));
+        if (isNaN(page) || page < 1 || page > _communityState.totalPages) return;
+        _communityState.currentPage = page;
+        _communityState.expandedPostId = null;
+        loadPosts();
+        // 滚动到顶部
+        var feedEl = document.getElementById('community-feed');
+        if (feedEl) feedEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
     }
   }
@@ -1678,6 +1747,99 @@
     }
   }
 
+  // ===== 举报功能 =====
+
+  function showReportModal(postId) {
+    if (!isUserLoggedIn()) {
+      if (typeof window.showAuthModal === 'function') window.showAuthModal();
+      return;
+    }
+    var existing = document.getElementById('community-report-overlay');
+    if (existing) existing.remove();
+
+    var overlay = document.createElement('div');
+    overlay.id = 'community-report-overlay';
+    overlay.className = 'community-compose-overlay';
+
+    var reasons = [
+      { key: 'spam', label: '垃圾广告/营销' },
+      { key: 'abuse', label: '辱骂/人身攻击' },
+      { key: 'irrelevant', label: '与生物学习无关' },
+      { key: 'incorrect', label: '错误信息/误导' },
+      { key: 'other', label: '其他' }
+    ];
+
+    var reasonsHtml = reasons.map(function(r) {
+      return '<label style="display:flex;align-items:center;gap:8px;padding:8px 0;cursor:pointer;font-size:0.88rem;color:var(--text-primary);">' +
+        '<input type="radio" name="report-reason" value="' + escapeHtml(r.label) + '" style="cursor:pointer;">' +
+        escapeHtml(r.label) + '</label>';
+    }).join('');
+
+    overlay.innerHTML = '<div class="community-compose-modal" style="max-width:420px;">' +
+      '<div class="community-compose-header">' +
+      '<span class="community-compose-title">举报帖子</span>' +
+      '<button class="community-compose-close" id="community-report-close">&times;</button>' +
+      '</div>' +
+      '<div style="padding:16px 20px;">' +
+      '<div style="font-size:0.82rem;color:var(--text-muted);margin-bottom:12px;">请选择举报原因：</div>' +
+      '<div>' + reasonsHtml + '</div>' +
+      '<div style="margin-top:12px;">' +
+      '<textarea id="report-detail" placeholder="补充说明（可选）" style="width:100%;min-height:60px;padding:10px 12px;border:1px solid var(--border-light,#ddd);border-radius:8px;font-size:0.85rem;resize:vertical;font-family:inherit;"></textarea>' +
+      '</div>' +
+      '<div style="display:flex;gap:8px;margin-top:16px;">' +
+      '<button id="community-report-cancel" class="admin-btn admin-btn--ghost" style="flex:1;padding:10px;border:1px solid var(--border-light,#ddd);background:transparent;border-radius:8px;cursor:pointer;font-size:0.88rem;">取消</button>' +
+      '<button id="community-report-submit" style="flex:1;padding:10px;background:var(--color-error,#c0553a);color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:0.88rem;font-weight:500;">提交举报</button>' +
+      '</div>' +
+      '</div>' +
+      '</div>';
+
+    document.body.appendChild(overlay);
+    overlay.style.display = 'flex';
+
+    function closeReport() {
+      overlay.remove();
+    }
+
+    document.getElementById('community-report-close').addEventListener('click', closeReport);
+    document.getElementById('community-report-cancel').addEventListener('click', closeReport);
+    overlay.addEventListener('click', function(e) {
+      if (e.target === overlay) closeReport();
+    });
+
+    document.getElementById('community-report-submit').addEventListener('click', async function() {
+      var selected = document.querySelector('input[name="report-reason"]:checked');
+      var reason = selected ? selected.value : '';
+      var detail = document.getElementById('report-detail').value.trim();
+      var fullReason = detail ? (reason ? reason + '：' + detail : detail) : reason;
+
+      if (!fullReason) {
+        _showToast('请选择举报原因');
+        return;
+      }
+
+      var btn = this;
+      btn.disabled = true;
+      btn.textContent = '提交中...';
+
+      if (typeof window.reportCommunityPost !== 'function') {
+        _showToast('举报功能未加载，请刷新页面');
+        btn.disabled = false;
+        btn.textContent = '提交举报';
+        return;
+      }
+
+      var result = await window.reportCommunityPost(postId, fullReason);
+      if (result.ok) {
+        closeReport();
+        _showToast('举报已提交，管理员将尽快处理');
+      } else {
+        _showToast(result.error || '举报失败，请稍后重试');
+        btn.disabled = false;
+        btn.textContent = '提交举报';
+      }
+    });
+  }
+
   function refreshFeed() {
     var feed = document.getElementById('community-feed');
     if (!feed) return;
@@ -1694,14 +1856,14 @@
     feed.innerHTML = html;
   }
 
-  async function loadPosts(append) {
+  async function loadPosts() {
     if (_communityState.loading) return;
     _communityState.loading = true;
 
     var feed = document.getElementById('community-feed');
-    var loadMore = document.getElementById('community-load-more');
+    var pagination = document.getElementById('community-pagination');
 
-    if (!append && feed) {
+    if (feed) {
       feed.innerHTML = renderSkeletons(3);
     }
 
@@ -1711,38 +1873,61 @@
 
     if (result) {
       var posts = Array.isArray(result.posts) ? result.posts : [];
-      if (posts.length > 0) {
-        if (append) {
-          _communityState.posts = _communityState.posts.concat(posts);
-        } else {
-          _communityState.posts = posts;
-        }
-        _communityState.hasMore = posts.length >= 10;
-      } else if (!append) {
-        // Supabase 返回空结果，显示空状态
-        _communityState.posts = [];
-        _communityState.hasMore = false;
-      } else {
-        _communityState.hasMore = false;
-      }
-    } else if (!append) {
-      _communityState.posts = [];
-      _communityState.hasMore = false;
+      _communityState.posts = posts;
+      _communityState.totalPosts = result.total || posts.length;
+      _communityState.totalPages = Math.max(1, Math.ceil(_communityState.totalPosts / 7));
     } else {
-      _communityState.hasMore = false;
+      _communityState.posts = [];
+      _communityState.totalPosts = 0;
+      _communityState.totalPages = 1;
     }
 
     refreshFeed();
+    renderPagination();
 
-      // 更新侧边栏统计
-      var sidebarEl = document.getElementById('community-sidebar');
-      if (sidebarEl) {
-        sidebarEl.innerHTML = renderSidebar();
-      }
-
-      if (loadMore) {
-      loadMore.style.display = _communityState.hasMore ? 'block' : 'none';
+    // 更新侧边栏统计
+    var sidebarEl = document.getElementById('community-sidebar');
+    if (sidebarEl) {
+      sidebarEl.innerHTML = renderSidebar();
     }
+  }
+
+  function renderPagination() {
+    var pagination = document.getElementById('community-pagination');
+    if (!pagination) return;
+
+    var page = _communityState.currentPage;
+    var totalPages = _communityState.totalPages;
+
+    if (totalPages <= 1) {
+      pagination.style.display = 'none';
+      return;
+    }
+
+    pagination.style.display = 'flex';
+
+    var html = '';
+    html += '<button class="community-page-btn' + (page <= 1 ? ' disabled' : '') + '" data-page="' + (page - 1) + '" ' + (page <= 1 ? 'disabled' : '') + '>上一页</button>';
+
+    // 页码按钮：显示当前页前后各 2 页，首尾必显示
+    var startPage = Math.max(1, page - 2);
+    var endPage = Math.min(totalPages, page + 2);
+    if (startPage > 1) {
+      html += '<button class="community-page-btn" data-page="1">1</button>';
+      if (startPage > 2) html += '<span class="community-page-ellipsis">...</span>';
+    }
+    for (var i = startPage; i <= endPage; i++) {
+      html += '<button class="community-page-btn' + (i === page ? ' active' : '') + '" data-page="' + i + '">' + i + '</button>';
+    }
+    if (endPage < totalPages) {
+      if (endPage < totalPages - 1) html += '<span class="community-page-ellipsis">...</span>';
+      html += '<button class="community-page-btn" data-page="' + totalPages + '">' + totalPages + '</button>';
+    }
+
+    html += '<button class="community-page-btn' + (page >= totalPages ? ' disabled' : '') + '" data-page="' + (page + 1) + '" ' + (page >= totalPages ? 'disabled' : '') + '>下一页</button>';
+    html += '<span class="community-page-info">' + page + ' / ' + totalPages + ' 页（共 ' + _communityState.totalPosts + ' 帖）</span>';
+
+    pagination.innerHTML = html;
   }
 
   // ===== 发帖弹窗 =====

@@ -90,10 +90,10 @@
   </script>
 
   <!-- 首屏关键 CSS：同步加载 -->
-  <link rel="stylesheet" href="css/globals.css?v=20260630a">
+  <link rel="stylesheet" href="css/globals.css?v=20260712c">
   <link rel="stylesheet" href="css/layout.css?v=20260627a">
   <link rel="stylesheet" href="css/header.css?v=20260627a">
-  <link rel="stylesheet" href="css/learning-hub.css?v=20260630n">
+  <link rel="stylesheet" href="css/learning-hub.css?v=20260712n">
   <link rel="stylesheet" href="css/home.css?v=20260627a">
   <!-- 非首屏关键 CSS：异步加载，不阻塞首次渲染 -->
   <link rel="preload" href="css/countdown.css" as="style" onload="this.rel='stylesheet'">
@@ -407,7 +407,7 @@
         <a href="#/cards">知识卡片</a>
         <a href="#/study">学习</a>
         <a href="#/bio-animation">生物动画</a>
-        <a href="ebook.html">电子书</a>
+        <a href="ebook.html">笔记</a>
         <a href="#/knowledge-graph">知识图谱</a>
         <a href="#/diagnosis">学情诊断</a>
         <a href="#/community">社区</a>
@@ -532,51 +532,50 @@
 
   <!-- 核心模块直接加载，避免动态 import 兼容性问题 -->
   <!-- ai-client.js 先加载（纯前端 AI 调用，供 tutor/discussion 复用） -->
-  <script src="js/ai-client.js?v=20260630k" defer></script>
+  <script src="js/ai-client.js?v=20260712p" defer></script>
   <!-- v3.1 AI 课堂基础设施：事件总线 + IRT 引擎 + TTS + 白板 + 多智能体 + 课堂 orchestrator + 播放器 -->
-  <script src="js/event-bus.js?v=20260630k" defer></script>
-  <script src="js/irt-engine.js?v=20260630k" defer></script>
-  <script src="js/tts.js?v=20260630k" defer></script>
-  <script src="js/whiteboard.js?v=20260630k" defer></script>
-  <script src="js/multi-agent.js?v=20260630k" defer></script>
-  <script src="js/community.js?v=20260711c" defer></script>
-  <script src="js/admin.js?v=20260711d" defer></script>
-  <script src="js/learning-hub.js?v=20260630n" defer></script>
-  <!-- Cloudflare Turnstile 人机验证（免费，无限量） -->
-  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
-  <script src="js/app.js?v=20260711a" defer></script>
-  <script src="js/classroom.js?v=20260630k" defer></script>
-  <script src="js/classroom-player.js?v=20260630k" defer></script>
+  <script src="js/event-bus.js?v=20260712k" defer></script>
+  <script src="js/irt-engine.js?v=20260712k" defer></script>
+  <script src="js/tts.js?v=20260712k" defer></script>
+  <script src="js/whiteboard.js?v=20260712k" defer></script>
+  <script src="js/multi-agent.js?v=20260712k" defer></script>
+  <script src="js/community.js?v=20260713a" defer></script>
+  <!-- admin.js 改为 async：管理后台是按需访问的，让它独立加载不阻塞首屏 -->
+  <script src="js/admin.js?v=20260713a" async></script>
+  <script src="js/learning-hub.js?v=20260712n" defer></script>
+  <script src="js/app.js?v=20260713a" defer></script>
+  <script src="js/classroom.js?v=20260712k" defer></script>
+  <script src="js/classroom-player.js?v=20260712k" defer></script>
   <!-- v3.2 OpenMAIC 范式移植：DSL 类型 + Canvas 渲染器 + Action 执行器（封装在 vendor/ 目录） -->
-  <script src="vendor/openmaic/openmaic-dsl.js?v=20260630k" defer></script>
-  <script src="vendor/openmaic/openmaic-renderer.js?v=20260630k" defer></script>
-  <script src="vendor/openmaic/openmaic-actions.js?v=20260630k" defer></script>
-  <script src="vendor/openmaic/openmaic-json-repair.js?v=20260630k" defer></script>
-  <script src="vendor/openmaic/openmaic-action-parser.js?v=20260630k" defer></script>
+  <script src="vendor/openmaic/openmaic-dsl.js?v=20260712k" defer></script>
+  <script src="vendor/openmaic/openmaic-renderer.js?v=20260712k" defer></script>
+  <script src="vendor/openmaic/openmaic-actions.js?v=20260712k" defer></script>
+  <script src="vendor/openmaic/openmaic-json-repair.js?v=20260712k" defer></script>
+  <script src="vendor/openmaic/openmaic-action-parser.js?v=20260712k" defer></script>
   <!-- v3.3 OpenMAIC 完整移植：6 步可视化 + 生成进度页 + 课堂 Runner -->
-  <script src="vendor/openmaic/main-extracted/openmaic-visualizers.js?v=20260630m" defer></script>
-  <script src="vendor/openmaic/main-extracted/openmaic-generation-progress.js?v=20260630m" defer></script>
-  <script src="vendor/openmaic/main-extracted/openmaic-classroom-runner.js?v=20260630m" defer></script>
+  <script src="vendor/openmaic/main-extracted/openmaic-visualizers.js?v=20260712m" defer></script>
+  <script src="vendor/openmaic/main-extracted/openmaic-generation-progress.js?v=20260712m" defer></script>
+  <script src="vendor/openmaic/main-extracted/openmaic-classroom-runner.js?v=20260712m" defer></script>
   <!-- v3.4 OpenMAIC lib/ 全量移植：utils + store + playback + action + generation + buffer + chat + types + constants + audio -->
-  <script src="vendor/openmaic/openmaic-emitter.js?v=20260630j" defer></script>
-  <script src="vendor/openmaic/openmaic-cn.js?v=20260630j" defer></script>
-  <script src="vendor/openmaic/openmaic-geometry.js?v=20260630j" defer></script>
-  <script src="vendor/openmaic/openmaic-element.js?v=20260630j" defer></script>
-  <script src="vendor/openmaic/openmaic-json-repair.js?v=20260630j" defer></script>
-  <script src="vendor/openmaic/openmaic-actions-types.js?v=20260630j" defer></script>
-  <script src="vendor/openmaic/openmaic-action-parser.js?v=20260630j" defer></script>
-  <script src="vendor/openmaic/openmaic-store.js?v=20260630j" defer></script>
-  <script src="vendor/openmaic/openmaic-stage-store.js?v=20260630j" defer></script>
-  <script src="vendor/openmaic/openmaic-canvas-store.js?v=20260630j" defer></script>
-  <script src="vendor/openmaic/openmaic-whiteboard-history-store.js?v=20260630j" defer></script>
-  <script src="vendor/openmaic/openmaic-playback.js?v=20260630j" defer></script>
-  <script src="vendor/openmaic/openmaic-action-engine.js?v=20260630j" defer></script>
-  <script src="vendor/openmaic/openmaic-derived-state.js?v=20260630j" defer></script>
-  <script src="vendor/openmaic/openmaic-stream-buffer.js?v=20260630j" defer></script>
-  <script src="vendor/openmaic/openmaic-agent-loop.js?v=20260630j" defer></script>
-  <script src="vendor/openmaic/openmaic-types.js?v=20260630j" defer></script>
-  <script src="vendor/openmaic/openmaic-constants.js?v=20260630j" defer></script>
-  <script src="vendor/openmaic/openmaic-browser-tts.js?v=20260630j" defer></script>
+  <script src="vendor/openmaic/openmaic-emitter.js?v=20260712j" defer></script>
+  <script src="vendor/openmaic/openmaic-cn.js?v=20260712j" defer></script>
+  <script src="vendor/openmaic/openmaic-geometry.js?v=20260712j" defer></script>
+  <script src="vendor/openmaic/openmaic-element.js?v=20260712j" defer></script>
+  <script src="vendor/openmaic/openmaic-json-repair.js?v=20260712j" defer></script>
+  <script src="vendor/openmaic/openmaic-actions-types.js?v=20260712j" defer></script>
+  <script src="vendor/openmaic/openmaic-action-parser.js?v=20260712j" defer></script>
+  <script src="vendor/openmaic/openmaic-store.js?v=20260712j" defer></script>
+  <script src="vendor/openmaic/openmaic-stage-store.js?v=20260712j" defer></script>
+  <script src="vendor/openmaic/openmaic-canvas-store.js?v=20260712j" defer></script>
+  <script src="vendor/openmaic/openmaic-whiteboard-history-store.js?v=20260712j" defer></script>
+  <script src="vendor/openmaic/openmaic-playback.js?v=20260712j" defer></script>
+  <script src="vendor/openmaic/openmaic-action-engine.js?v=20260712j" defer></script>
+  <script src="vendor/openmaic/openmaic-derived-state.js?v=20260712j" defer></script>
+  <script src="vendor/openmaic/openmaic-stream-buffer.js?v=20260712j" defer></script>
+  <script src="vendor/openmaic/openmaic-agent-loop.js?v=20260712j" defer></script>
+  <script src="vendor/openmaic/openmaic-types.js?v=20260712j" defer></script>
+  <script src="vendor/openmaic/openmaic-constants.js?v=20260712j" defer></script>
+  <script src="vendor/openmaic/openmaic-browser-tts.js?v=20260712j" defer></script>
   <!-- 注：js/classroom.js, js/classroom-player.js, js/app.js 已在头部加载（v=k） -->
   <!-- 首页关键模块：首屏动画立即加载；非关键模块由 app.js 延迟加载 -->
   <script>

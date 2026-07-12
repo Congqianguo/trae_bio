@@ -253,8 +253,46 @@
       case 'countdown': _renderCountdown(content); break;
       case 'tools':     _renderTools(content); break;
       case 'hub':       _renderHub(content); break;
+      default:          _renderOverview(content); break;
     }
     _renderRhythm();
+  }
+
+  /* ---------- 学习总览（默认 Tab） ---------- */
+  function _renderOverview(container) {
+    var overdueTasks = _tasks.filter(function(t) { return t.status !== 'done' && t.status !== 'archived' && t.due_date && new Date(t.due_date) < new Date(); }).length;
+    var todoCount = _tasks.filter(function(t) { return t.status !== 'done' && t.status !== 'archived'; }).length;
+    var pomoToday = _pomoCountToday();
+    var focusMin = _todayFocusMinutes();
+    var days = _daysUntil(_examDate);
+
+    container.innerHTML = '<div class="st-card">' +
+      '<h3>欢迎回来，开始今天的学习</h3>' +
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:16px;margin-top:12px;">' +
+        '<div class="st-stat-box"><div class="st-stat-value">' + todoCount + '</div><div class="st-stat-label">待办任务</div></div>' +
+        '<div class="st-stat-box"><div class="st-stat-value">' + pomoToday + '</div><div class="st-stat-label">今日番茄</div></div>' +
+        '<div class="st-stat-box"><div class="st-stat-value">' + _formatDuration(focusMin) + '</div><div class="st-stat-label">今日专注</div></div>' +
+        '<div class="st-stat-box"><div class="st-stat-value">' + (days !== null ? days : '—') + '</div><div class="st-stat-label">距联考</div></div>' +
+      '</div>' +
+      (overdueTasks > 0 ? '<div style="margin-top:16px;padding:12px;background:rgba(217,83,79,0.06);border-radius:8px;color:#a94442;font-size:0.88rem;">⚠️ 有 ' + overdueTasks + ' 个待办已逾期，请尽快处理</div>' : '') +
+    '</div>' +
+    '<div class="st-card">' +
+      '<h3>快速入口</h3>' +
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:8px;">' +
+        '<button class="st-btn" data-jump-tab="tasks">📋 待办列表</button>' +
+        '<button class="st-btn" data-jump-tab="pomodoro">🍅 开始番茄钟</button>' +
+        '<button class="st-btn" data-jump-tab="notes">📝 学习笔记</button>' +
+        '<button class="st-btn" data-jump-tab="countdown">⏰ 考试倒计时</button>' +
+      '</div>' +
+    '</div>';
+
+    // 绑定快速入口点击
+    container.querySelectorAll('[data-jump-tab]').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        _activeTab = btn.dataset.jumpTab;
+        _render();
+      });
+    });
   }
 
   /* ---------- 底部"今日学习节奏"常驻卡片 ---------- */

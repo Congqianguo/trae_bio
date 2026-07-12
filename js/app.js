@@ -1584,6 +1584,17 @@ function _renderModuleError(target, route, err) {
   } catch (e2) { /* ignore */ }
 }
 
+function _showModuleLoading(target, initFnName) {
+  try {
+    if (!target) return;
+    target.innerHTML = '<div style="text-align:center;padding:60px 20px;">' +
+      '<div style="display:inline-block;width:32px;height:32px;border:3px solid rgba(0,0,0,0.1);border-top-color:var(--color-sage,#5a7d5c);border-radius:50%;animation:spin 0.8s linear infinite;"></div>' +
+      '<p style="color:var(--text-muted);font-size:0.9rem;margin-top:16px;">加载中...</p>' +
+      '</div>' +
+      '<style>@keyframes spin { to { transform: rotate(360deg); } }</style>';
+  } catch (e) {}
+}
+
 /**
  * 安全调用模块初始化函数
  * 修复：增加 try-catch + 栈深度检测，防止模块初始化内部同步重入导致栈溢出
@@ -1598,6 +1609,26 @@ function _safeInit(initFnName, route, target) {
     return;
   }
   window[_initDepthKey] = _depth + 1;
+  // 异步加载的模块（admin.js）：如果函数未就绪，等待脚本加载
+  if (typeof window[initFnName] !== 'function') {
+    var _pendingModules = {
+      'initAdmin': 'admin.js',
+      'initCommunity': 'community.js'
+    };
+    var moduleFile = _pendingModules[initFnName];
+    if (moduleFile) {
+      _showModuleLoading(target, initFnName);
+      var _script = document.createElement('script');
+      _script.src = 'js/' + moduleFile + '?v=20260712h';
+      _script.onload = function() {
+        if (typeof window[initFnName] === 'function') {
+          try { window[initFnName](target); } catch (e) { console.error(e); }
+        }
+      };
+      document.head.appendChild(_script);
+      return;
+    }
+  }
   try {
     if (typeof window[initFnName] === 'function') {
       try {
@@ -1933,7 +1964,8 @@ async function loadPageModule(moduleName) {
   }
 
   try {
-    const module = await import(`./${moduleName}.js`);
+    // 添加 cache-bust 参数避免浏览器缓存旧版模块（如 tutor.js）
+    const module = await import(`./${moduleName}.js?v=20260712h`);
     AppState.pageModules[moduleName] = module;
   } catch (err) {
     console.warn(`[BioQuest] 模块 ${moduleName} 加载失败:`, err.message);
@@ -2003,7 +2035,7 @@ async function initSupabase() {
     }
 
     // 动态加载 supabase 相关脚本（按依赖顺序）
-    var v = '20260630e';
+    var v = '20260713a';
     var supabaseScripts = [
       __jsBase + 'js/supabase-client.js?v=' + v,
       __jsBase + 'js/supabase.js?v=' + v,
@@ -2061,13 +2093,16 @@ function updateAuthUI() {
     // 头像：优先 getAvatarUrl()，无头像时用首字母兜底
     var avatarUrl = (typeof getAvatarUrl === 'function') ? getAvatarUrl() : null;
     var initial = displayName.charAt(0).toUpperCase();
+    var displayNameSafe = escapeHtml(displayName);
     var avatarHtml;
     if (avatarUrl) {
-      avatarHtml = '<img src="' + avatarUrl + '" alt="" style="width:24px;height:24px;border-radius:50%;object-fit:cover;flex-shrink:0;">';
+      var avatarUrlSafe = escapeHtml(avatarUrl);
+      avatarHtml = '<img src="' + avatarUrlSafe + '" alt="" style="width:24px;height:24px;border-radius:50%;object-fit:cover;flex-shrink:0;">';
     } else {
-      avatarHtml = '<span style="width:24px;height:24px;border-radius:50%;background:var(--color-warm,#c4956a);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:0.75rem;font-weight:600;flex-shrink:0;">' + initial + '</span>';
+      var initialSafe = escapeHtml(initial);
+      avatarHtml = '<span style="width:24px;height:24px;border-radius:50%;background:var(--color-warm,#c4956a);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:0.75rem;font-weight:600;flex-shrink:0;">' + initialSafe + '</span>';
     }
-    authBtn.innerHTML = avatarHtml + '<span style="max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + displayName + '</span> <span style="font-size:0.7rem;opacity:0.7;">' + groupLabel + '</span>';
+    authBtn.innerHTML = avatarHtml + '<span style="max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + displayNameSafe + '</span> <span style="font-size:0.7rem;opacity:0.7;">' + groupLabel + '</span>';
     authBtn.style.cssText = 'background: var(--color-deep, #1a3a2a); color: #fff; border: none; padding: 6px 14px; border-radius: 20px; cursor: pointer; font-size: 0.85rem; display: inline-flex; align-items: center; gap: 8px; max-width: 240px;';
     authBtn.onclick = function() {
       navigateTo('/user');
@@ -2118,7 +2153,11 @@ function showAuthModal(mode) {
           <svg class="auth-field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
           <input type="password" class="auth-input" id="auth-login-password" placeholder="密码" autocomplete="current-password">
         </div>
-        <div id="turnstile-login" style="display:flex;justify-content:center;margin:12px 0;"></div>
+        <div class="slide-cap-trigger" id="slide-cap-trigger-login" data-state="pending" onclick="_showSlideCaptcha('login').then(_updateSlideTriggerUI)">
+          <svg class="slide-cap-trigger-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span class="slide-cap-trigger-text" id="slide-cap-trigger-text-login">点击完成安全验证</span>
+          <span class="slide-cap-trigger-arrow">→</span>
+        </div>
         <div class="auth-form-extra">
           <a href="javascript:void(0)" onclick="authSwitchToForgot()">忘记密码？</a>
         </div>
@@ -2148,7 +2187,7 @@ function showAuthModal(mode) {
         </div>
         <div class="auth-field">
           <svg class="auth-field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 7-4-4"/></svg>
-          <input type="email" class="auth-input" id="auth-register-email" placeholder="邮箱（必填）" autocomplete="email" required>
+          <input type="email" class="auth-input" id="auth-register-email" placeholder="邮箱（选填，丢失密码时找回）" autocomplete="email">
         </div>
         <div class="auth-field">
           <svg class="auth-field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
@@ -2158,20 +2197,61 @@ function showAuthModal(mode) {
           <svg class="auth-field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
           <input type="password" class="auth-input" id="auth-register-password" placeholder="密码（至少6位）" autocomplete="new-password">
         </div>
-        <div id="turnstile-register" style="display:flex;justify-content:center;margin:12px 0;"></div>
+        <div class="slide-cap-trigger" id="slide-cap-trigger-register" data-state="pending" onclick="_showSlideCaptcha('register').then(_updateSlideTriggerUI)">
+          <svg class="slide-cap-trigger-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span class="slide-cap-trigger-text" id="slide-cap-trigger-text-register">点击完成安全验证</span>
+          <span class="slide-cap-trigger-arrow">→</span>
+        </div>
         <button type="button" class="auth-btn" onclick="handleRegister();return false">注 册</button>
         <p class="auth-error" id="auth-register-error"></p>
         <p id="auth-register-debug" style="font-size:0.65rem;color:#889;text-align:center;margin:4px 0;line-height:1.5;word-break:break-all;display:none;"></p>
       </div>
       <div class="auth-form-panel" id="auth-form-forgot">
         <h2 class="auth-form-title">重置密码</h2>
-        <p class="auth-form-sub">输入注册邮箱，我们将发送重置链接</p>
-        <div class="auth-field">
-          <svg class="auth-field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 7-4-4"/></svg>
-          <input type="email" class="auth-input" id="auth-forgot-email" placeholder="注册邮箱" autocomplete="email">
+        <p class="auth-form-sub">使用 8 字符密钥重置密码（无需邮件）</p>
+        <div style="display:flex;gap:8px;margin-bottom:14px;justify-content:center;">
+          <label style="display:flex;align-items:center;gap:4px;font-size:0.82rem;cursor:pointer;color:#cfd8d0;">
+            <input type="radio" name="forgot-mode" value="reset" checked onchange="toggleForgotMode()"> 重置密码
+          </label>
+          <label style="display:flex;align-items:center;gap:4px;font-size:0.82rem;cursor:pointer;color:#cfd8d0;">
+            <input type="radio" name="forgot-mode" value="recover-key" onchange="toggleForgotMode()"> 找回密钥
+          </label>
         </div>
-        <button type="button" class="auth-btn" onclick="handleForgotPassword();return false">发送重置邮件</button>
+
+        <div id="forgot-mode-reset">
+          <div class="auth-field">
+            <svg class="auth-field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="8" r="4"/><path d="M6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/></svg>
+            <input type="text" class="auth-input" id="auth-forgot-username" placeholder="用户名" autocomplete="username">
+          </div>
+          <div class="auth-field">
+            <svg class="auth-field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/><circle cx="12" cy="16" r="1.5"/></svg>
+            <input type="text" class="auth-input" id="auth-forgot-userkey" placeholder="8 字符密钥（如 XXXX2K7M）" maxlength="8" autocomplete="off" style="text-transform:uppercase;letter-spacing:2px;font-family:monospace;">
+          </div>
+          <div class="auth-field">
+            <svg class="auth-field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <input type="password" class="auth-input" id="auth-forgot-newpassword" placeholder="新密码（至少 6 位）" autocomplete="new-password">
+          </div>
+          <div class="auth-field">
+            <svg class="auth-field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <input type="password" class="auth-input" id="auth-forgot-newpassword2" placeholder="再次输入新密码" autocomplete="new-password">
+          </div>
+        </div>
+
+        <div id="forgot-mode-recover-key" style="display:none;">
+          <div class="auth-field">
+            <svg class="auth-field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="8" r="4"/><path d="M6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/></svg>
+            <input type="text" class="auth-input" id="auth-recover-username" placeholder="用户名" autocomplete="username">
+          </div>
+          <div class="auth-field">
+            <svg class="auth-field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 7-4-4"/></svg>
+            <input type="text" class="auth-input" id="auth-recover-email" placeholder="邮箱后缀（如 @gmail.com）" autocomplete="off">
+          </div>
+          <p style="font-size:0.72rem;color:#8a9a8a;margin:6px 0 12px;line-height:1.5;">需要通过用户名 + 邮箱后缀验证身份</p>
+        </div>
+
+        <button type="button" class="auth-btn" onclick="handleForgotPassword();return false">重置密码</button>
         <p class="auth-error" id="auth-forgot-error"></p>
+        <p class="auth-success" id="auth-forgot-success"></p>
         <div style="text-align:center;margin-top:10px;">
           <a href="javascript:void(0)" onclick="authSwitchToLogin()" class="auth-link">返回登录</a>
         </div>
@@ -2188,10 +2268,11 @@ function showAuthModal(mode) {
   if (mode === 'register') setTimeout(authSwitchToRegister, 20);
   else setTimeout(updateAuthTabIndicator, 20);
 
-  // 延迟渲染 Turnstile（等 DOM 就绪 + API 脚本加载）
+  // 延迟渲染验证码
   setTimeout(function () {
-    _renderTurnstileWidgets();
-  }, 300);
+    refreshCaptcha('register');
+    refreshCaptcha('login');
+  }, 100);
 }
 
 /**
@@ -2202,68 +2283,1133 @@ function closeAuthModal() {
   if (modal) modal.classList.remove('visible');
 }
 
-// ===== Cloudflare Turnstile 人机验证 =====
-// 免费注册: https://dash.cloudflare.com/ → Turnstile → Add site
-// 把下面 YOUR_TURNSTILE_SITE_KEY 替换为你的实际 site key
-var TURNSTILE_SITE_KEY = '0x4AAAAAADz021fVwiyqJRJY';
-var _turnstileWidgets = {};
-
 /**
- * 渲染 Turnstile 验证组件（两个表单各一个）
+ * 弹出「逃跑按钮」反向验证码（v5：去 AI 味 + 备选入口）
+ * @param {string} type - 'login' | 'register'
+ * @returns {Promise<boolean>}
+ *
+ * 设计：让真人和机器人做反的事情
+ *  - 移动端直接通过
+ *  - PC 端 mouseenter 触发按钮瞬移
+ *  - 失败 3 次后按钮投降自动通过
+ *  - 「我抓不到」入口 → 跳到扫雷小游戏
  */
-function _renderTurnstileWidgets() {
-  if (typeof turnstile === 'undefined') {
-    console.warn('[Turnstile] API 未加载，跳过渲染');
-    return;
-  }
-  try {
-    // 注册表单
-    var regEl = document.getElementById('turnstile-register');
-    if (regEl && !_turnstileWidgets.register) {
-      _turnstileWidgets.register = turnstile.render(regEl, {
-        sitekey: TURNSTILE_SITE_KEY,
-        theme: 'dark',
-        size: 'compact',
-        action: 'register',
-        appearance: 'always'
-      });
+function _showEscapeCaptcha(type) {
+  return new Promise(function (resolve) {
+    return _showEscapeCaptchaInner(type, resolve);
+  });
+}
+
+function _showEscapeCaptchaInner(type, resolve) {
+  // 移除已有的
+  var existing = document.getElementById('escape-captcha-modal');
+  if (existing) existing.remove();
+
+  var isTouch = (typeof window.matchMedia === 'function') &&
+    (window.matchMedia('(pointer: coarse)').matches || window.matchMedia('(hover: none)').matches);
+
+  // 文案池
+  var escapeLines = [
+    '点这里',
+    '换个地方',
+    '没点到',
+    '再试试',
+    '差一点',
+    '换个位置',
+    '又跑了',
+    '继续',
+    '没抓住',
+    '往哪跑'
+  ];
+  var surrenderText = '行 你赢了';
+
+  // 随机选 3 条
+  var shuffled = escapeLines.slice().sort(function () { return Math.random() - 0.5; });
+  var selectedLines = [shuffled[0], shuffled[1], shuffled[2]];
+
+  var modal = document.createElement('div');
+  modal.id = 'escape-captcha-modal';
+  modal.innerHTML = [
+    '<div class="escape-cap-overlay">',
+    '  <div class="escape-cap-panel">',
+    '    <div class="escape-cap-stage" id="escape-cap-stage">',
+    '      <button type="button" class="escape-cap-btn" id="escape-cap-btn">点这里</button>',
+    '    </div>',
+    '    <div class="escape-cap-bottom">',
+    '      <button type="button" class="escape-cap-fail" id="escape-cap-fail">我抓不到</button>',
+    '    </div>',
+    '  </div>',
+    '</div>'
+  ].join('');
+
+  document.body.appendChild(modal);
+
+  var btn = modal.querySelector('#escape-cap-btn');
+  var failBtn = modal.querySelector('#escape-cap-fail');
+
+  var escapeCount = 0;
+  var pass = false;
+  var resolved = false;
+  var maxEscapes = 3;
+
+  function close(result) {
+    if (resolved) return;
+    resolved = true;
+    modal.remove();
+    if (result) {
+      _markSlideCaptchaPassed(type);
     }
-    // 登录表单
-    var loginEl = document.getElementById('turnstile-login');
-    if (loginEl && !_turnstileWidgets.login) {
-      _turnstileWidgets.login = turnstile.render(loginEl, {
-        sitekey: TURNSTILE_SITE_KEY,
-        theme: 'dark',
-        size: 'compact',
-        action: 'login',
-        appearance: 'always'
-      });
-    }
-  } catch (e) {
-    console.warn('[Turnstile] 渲染失败:', e);
+    resolve(result);
   }
+
+  function triggerPass() {
+    if (pass || resolved) return;
+    pass = true;
+    btn.classList.add('passed');
+    btn.textContent = '通过';
+    failBtn.style.display = 'none';
+    setTimeout(function () { close(true); }, 700);
+  }
+
+  function rand(min, max) { return min + Math.random() * (max - min); }
+
+  function escapeButton() {
+    if (pass || resolved) return;
+    if (isTouch) return;
+    escapeCount += 1;
+
+    if (escapeCount >= maxEscapes) {
+      // 投降
+      btn.removeEventListener('mouseenter', escapeButton);
+      btn.textContent = surrenderText;
+      btn.classList.add('surrendered');
+      setTimeout(function () {
+        triggerPass();
+      }, 500);
+      return;
+    }
+
+    // 显示文案
+    var i = Math.min(escapeCount - 1, selectedLines.length - 1);
+    btn.textContent = selectedLines[i];
+
+    // 瞬移
+    var rect = btn.getBoundingClientRect();
+    var btnW = rect.width;
+    var btnH = rect.height;
+    var viewportW = window.innerWidth;
+    var viewportH = window.innerHeight;
+
+    var angle = Math.random() * Math.PI * 2;
+    var dist = rand(100, 220);
+    var dx = Math.cos(angle) * dist;
+    var dy = Math.sin(angle) * dist;
+
+    var cx = rect.left + btnW / 2;
+    var cy = rect.top + btnH / 2;
+    var nx = cx + dx;
+    var ny = cy + dy;
+
+    var minX = btnW / 2 + 16;
+    var maxX = viewportW - btnW / 2 - 16;
+    var minY = btnH / 2 + 16;
+    var maxY = viewportH - btnH / 2 - 16;
+    nx = Math.max(minX, Math.min(maxX, nx));
+    ny = Math.max(minY, Math.min(maxY, ny));
+
+    var newLeft = nx - btnW / 2;
+    var newTop = ny - btnH / 2;
+
+    btn.style.position = 'fixed';
+    btn.style.left = newLeft + 'px';
+    btn.style.top = newTop + 'px';
+    btn.style.right = 'auto';
+    btn.style.bottom = 'auto';
+    btn.style.transform = 'none';
+  }
+
+  if (isTouch) {
+    btn.addEventListener('click', function (e) {
+      e.preventDefault();
+      if (pass) return;
+      triggerPass();
+    });
+  } else {
+    btn.addEventListener('mouseenter', escapeButton);
+    btn.addEventListener('click', function (e) {
+      e.preventDefault();
+      if (pass) return;
+      if (escapeCount >= maxEscapes) {
+        triggerPass();
+      }
+      // 未投降时点击无效 —— 按钮已经瞬移走了
+    });
+  }
+
+  // 「我抓不到」入口
+  failBtn.addEventListener('click', function (e) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (resolved) return;
+    // 切换到备选验证码（扫雷）
+    modal.remove();
+    resolved = true;
+    _showMinesweeperCaptcha(type).then(resolve);
+  });
 }
 
 /**
- * 获取 Turnstile token（注册用）
+ * 备选验证码 #1：扫雷小游戏
+ * 5x5 网格 + 4 颗雷，点开 5 个安全格算通过
  */
-function _getTurnstileToken(type) {
-  if (typeof turnstile === 'undefined') return null;
-  var widgetId = _turnstileWidgets[type];
-  if (widgetId == null) return null;
-  try {
-    return turnstile.getResponse(widgetId);
-  } catch (e) { return null; }
+function _showMinesweeperCaptcha(type) {
+  return new Promise(function (resolve) {
+    var existing = document.getElementById('mine-captcha-modal');
+    if (existing) existing.remove();
+
+    var GRID = 5;
+    var MINES = 4;
+    var NEED_SAFE = 5;
+
+    // 随机生成雷
+    var mineSet = {};
+    while (Object.keys(mineSet).length < MINES) {
+      var k = Math.floor(Math.random() * GRID * GRID);
+      mineSet[k] = true;
+    }
+
+    // 计算每个格的邻雷数
+    var numMap = {};
+    for (var r = 0; r < GRID; r++) {
+      for (var c = 0; c < GRID; c++) {
+        var idx = r * GRID + c;
+        if (mineSet[idx]) { numMap[idx] = -1; continue; }
+        var cnt = 0;
+        for (var dr = -1; dr <= 1; dr++) {
+          for (var dc = -1; dc <= 1; dc++) {
+            if (dr === 0 && dc === 0) continue;
+            var nr = r + dr, nc = c + dc;
+            if (nr < 0 || nr >= GRID || nc < 0 || nc >= GRID) continue;
+            if (mineSet[nr * GRID + nc]) cnt++;
+          }
+        }
+        numMap[idx] = cnt;
+      }
+    }
+
+    var opened = 0;
+    var flagged = 0;
+    var dead = false;
+    var pass = false;
+    var resolved = false;
+
+    function buildGrid() {
+      var html = '';
+      for (var i = 0; i < GRID * GRID; i++) {
+        html += '<div class="mine-cell" data-idx="' + i + '"></div>';
+      }
+      return html;
+    }
+
+    var modal = document.createElement('div');
+    modal.id = 'mine-captcha-modal';
+    modal.innerHTML = [
+      '<div class="mine-cap-overlay">',
+      '  <div class="mine-cap-panel">',
+      '    <div class="mine-cap-title">找出安全区</div>',
+      '    <div class="mine-cap-sub">5×5 网格 · 4 颗雷 · 点开 <strong>' + NEED_SAFE + '</strong> 个安全格</div>',
+      '    <div class="mine-cap-stage">',
+      '      <div class="mine-cap-grid" id="mine-cap-grid">' + buildGrid() + '</div>',
+      '    </div>',
+      '    <div class="mine-cap-status" id="mine-cap-status">右键标记雷 · 左键翻开</div>',
+      '    <div class="mine-cap-bottom">',
+      '      <button type="button" class="mine-cap-back" id="mine-cap-back">← 回去抓</button>',
+      '    </div>',
+      '  </div>',
+      '</div>'
+    ].join('');
+
+    document.body.appendChild(modal);
+
+    var grid = modal.querySelector('#mine-cap-grid');
+    var status = modal.querySelector('#mine-cap-status');
+
+    function close(result) {
+      if (resolved) return;
+      resolved = true;
+      modal.remove();
+      if (result) {
+        _markSlideCaptchaPassed(type);
+      }
+      resolve(result);
+    }
+
+    function openCell(idx) {
+      if (pass || dead) return;
+      var cell = grid.querySelector('.mine-cell[data-idx="' + idx + '"]');
+      if (!cell || cell.classList.contains('open') || cell.classList.contains('flag')) return;
+      var n = numMap[idx];
+      if (n === -1) return; // 雷不在这里处理
+      cell.classList.add('open');
+      cell.textContent = n > 0 ? n : '';
+      if (n === 0) cell.classList.add('zero');
+      opened += 1;
+      if (opened >= NEED_SAFE) {
+        pass = true;
+        status.textContent = '通过';
+        status.className = 'mine-cap-status ok';
+        grid.querySelectorAll('.mine-cell').forEach(function (c) {
+          c.style.pointerEvents = 'none';
+        });
+        setTimeout(function () { close(true); }, 600);
+      }
+      // flood-fill: 零格自动展开相邻格
+      if (n === 0) {
+        var r = Math.floor(idx / GRID);
+        var c = idx % GRID;
+        for (var dr = -1; dr <= 1; dr++) {
+          for (var dc = -1; dc <= 1; dc++) {
+            if (dr === 0 && dc === 0) continue;
+            var nr = r + dr, nc = c + dc;
+            if (nr < 0 || nr >= GRID || nc < 0 || nc >= GRID) continue;
+            openCell(nr * GRID + nc);
+          }
+        }
+      }
+    }
+
+    function reveal(idx) {
+      if (dead || pass) return;
+      var cell = grid.querySelector('.mine-cell[data-idx="' + idx + '"]');
+      if (!cell || cell.classList.contains('open') || cell.classList.contains('flag')) return;
+      var n = numMap[idx];
+      if (n === -1) {
+        // 踩雷
+        cell.classList.add('mine');
+        cell.textContent = 'X';
+        dead = true;
+        status.textContent = '踩雷了，重新开始';
+        status.className = 'mine-cap-status err';
+        Object.keys(mineSet).forEach(function (mi) {
+          var c2 = grid.querySelector('.mine-cell[data-idx="' + mi + '"]');
+          if (c2 && !c2.classList.contains('open')) {
+            c2.classList.add('open', 'mine-show');
+            c2.textContent = 'X';
+          }
+        });
+        setTimeout(function () {
+          modal.remove();
+          if (!resolved) {
+            _showMinesweeperCaptcha(type).then(resolve);
+          }
+        }, 1200);
+        return;
+      }
+      openCell(idx);
+      if (!pass) {
+        status.textContent = '还差 ' + (NEED_SAFE - opened) + ' 个安全格';
+      }
+    }
+
+    function toggleFlag(idx) {
+      var cell = grid.querySelector('.mine-cell[data-idx="' + idx + '"]');
+      if (!cell || cell.classList.contains('open')) return;
+      if (cell.classList.contains('flag')) {
+        cell.classList.remove('flag');
+        cell.textContent = '';
+        flagged -= 1;
+      } else {
+        cell.classList.add('flag');
+        cell.textContent = '⚑';
+        flagged += 1;
+      }
+    }
+
+    // 事件委托
+    grid.addEventListener('click', function (e) {
+      if (dead || pass) return;
+      var cell = e.target.closest('.mine-cell');
+      if (!cell) return;
+      var idx = parseInt(cell.dataset.idx, 10);
+      reveal(idx);
+    });
+    grid.addEventListener('contextmenu', function (e) {
+      e.preventDefault();
+      if (dead || pass) return;
+      var cell = e.target.closest('.mine-cell');
+      if (!cell) return;
+      var idx = parseInt(cell.dataset.idx, 10);
+      toggleFlag(idx);
+    });
+
+    // 返回按钮
+    modal.querySelector('#mine-cap-back').addEventListener('click', function (e) {
+      e.preventDefault();
+      modal.remove();
+      if (!resolved) {
+        resolved = true;
+        _showEscapeCaptchaInner(type, resolve);
+      }
+    });
+  });
 }
 
 /**
- * 重置 Turnstile（失败后重新挑战）
+ * 密码强度计算（the sarcastic strength meter 风格）
+ * 综合：长度、字符种类、唯一性、是否常见
+ * @returns {0-5} + 讽刺文案
  */
-function _resetTurnstile(type) {
-  var widgetId = _turnstileWidgets[type];
-  if (widgetId != null && typeof turnstile !== 'undefined') {
-    try { turnstile.reset(widgetId); } catch (e) {}
+function _calcPasswordStrength(pwd) {
+  if (!pwd) {
+    return { score: 0, label: '...', sarcastic: '还没开始' };
   }
+  var score = 0;
+  var factors = [];
+
+  // 长度
+  if (pwd.length >= 6) score += 1;
+  if (pwd.length >= 10) score += 1;
+  if (pwd.length >= 14) score += 1;
+  if (pwd.length >= 20) score += 1;
+  factors.push(pwd.length + '位');
+
+  // 字符种类
+  if (/[a-z]/.test(pwd)) { score += 0.4; factors.push('小写'); }
+  if (/[A-Z]/.test(pwd)) { score += 0.4; factors.push('大写'); }
+  if (/[0-9]/.test(pwd)) { score += 0.3; factors.push('数字'); }
+  if (/[^a-zA-Z0-9]/.test(pwd)) { score += 0.5; factors.push('符号'); }
+
+  // 唯一字符数
+  var uniqueChars = {};
+  for (var i = 0; i < pwd.length; i++) uniqueChars[pwd[i]] = true;
+  if (Object.keys(uniqueChars).length >= pwd.length * 0.7) { score += 0.3; }
+
+  // 常见密码扣分
+  var commonPwd = ['123456', 'password', 'qwerty', 'abc123', '111111', '12345', 'iloveyou', 'admin', 'welcome', 'letmein'];
+  if (commonPwd.some(function (c) { return pwd.toLowerCase().indexOf(c) >= 0; })) {
+    score = Math.max(0, score - 2);
+    factors.push('⚠常见');
+  }
+
+  // 重复字符扣分
+  if (/(.)\1{2,}/.test(pwd)) {
+    score = Math.max(0, score - 0.5);
+  }
+
+  // 数字映射到 0-5
+  var level = Math.min(5, Math.floor(score));
+
+  // 讽刺文案池（参考 the sarcastic strength meter）
+  var sarcasticMap = {
+    0: ['空的', '这不算密码', '随便按的？', '空气密码'],
+    1: ['湿纸一样', '被蜗牛一碰就碎', '小孩都能破解', '算了吧'],
+    2: ['你家金鱼就能猜中', '纪念日？', '还在用这个？', '你奶奶都嫌弱'],
+    3: ['还行，能用', '但还是会被字典攻击', '装个样子', '初学者级别'],
+    4: ['不错', '老黑客会皱眉头', '安全的', '多数人做不到'],
+    5: ['NSA 看了都点头', '量子计算机也怕', '这密码够硬', '已经是传奇']
+  };
+  var pool = sarcasticMap[level] || sarcasticMap[0];
+  var sarcastic = pool[Math.floor(Math.random() * pool.length)];
+
+  return { score: level, label: factors.join('+'), sarcastic: sarcastic };
+}
+
+/**
+ * XKCD 风格密码生成器
+ * 4 个随机词（Correct Horse Battery Staple 风格）
+ */
+function _generateXKCDPassword() {
+  var words = [
+    'correct', 'horse', 'battery', 'staple', 'apple', 'banana', 'cherry', 'dragon',
+    'eagle', 'forest', 'guitar', 'hammer', 'island', 'jacket', 'kitchen', 'lemon',
+    'mountain', 'noodle', 'ocean', 'piano', 'quartz', 'rocket', 'sunset', 'tiger',
+    'umbrella', 'violin', 'window', 'yellow', 'zebra', 'amber', 'breeze', 'candle',
+    'donut', 'engine', 'feather', 'galaxy', 'iceberg', 'jasmine', 'koala',
+    'ladder', 'marble', 'needle', 'octopus', 'pencil', 'quiver', 'ribbon', 'silver',
+    'tunnel', 'unicorn', 'velvet', 'whisper', 'xenon', 'yogurt', 'zenith', 'anchor',
+    'bridge', 'canyon', 'desert', 'eclipse', 'falcon', 'glacier', 'horizon', 'igloo',
+    'jungle', 'knight', 'lantern', 'meteor', 'nucleus', 'orbit', 'puddle', 'quill',
+    'rainbow', 'shadow', 'thunder', 'utopia', 'vortex', 'willow', 'yacht', 'zephyr',
+    'beacon', 'crimson', 'dynamo', 'emerald', 'flame', 'garnet', 'harbor',
+    'indigo', 'jade', 'lava', 'mosaic', 'nebula', 'onyx', 'pearl', 'ruby',
+    'sapphire', 'topaz', 'crystal', 'comet', 'cosmic', 'dawn', 'dusk',
+    'echo', 'frost', 'mist', 'storm', 'wave', 'aurora', 'meadow',
+    'valley', 'ridge', 'cliff', 'cave', 'river', 'stream', 'gust',
+    'pulse', 'rhythm', 'melody', 'harmony', 'silence', 'light', 'spark',
+    'ember', 'glow', 'radiance', 'voyage', 'journey', 'quest', 'wander',
+    'explore', 'discover', 'dream', 'vision', 'wisdom', 'courage', 'honor',
+    'glory', 'mystery', 'secret', 'legend', 'myth', 'phoenix', 'griffin',
+    'titan', 'atlas', 'orion', 'vega', 'sirius', 'cipher', 'enigma',
+    'riddle', 'puzzle', 'labyrinth', 'maze', 'gate', 'portal', 'dungeon',
+    'castle', 'tower', 'fortress', 'citadel', 'kingdom', 'empire', 'realm',
+    'volcano', 'plateau', 'mesa', 'butte', 'archipelago', 'lagoon'
+  ];
+  var picked = [];
+  for (var j = 0; j < 4; j++) {
+    var w;
+    do {
+      w = words[Math.floor(Math.random() * words.length)];
+    } while (picked.indexOf(w) >= 0);
+    picked.push(w);
+  }
+  return picked.join('-');
+}
+
+/**
+ * 弹出密码设置器（独立界面）
+ * 包含：强度计 + XKCD 生成 + 字典攻击演示
+ */
+function _showPasswordSetup(onConfirm) {
+  var existing = document.getElementById('pwd-setup-modal');
+  if (existing) existing.remove();
+
+  var modal = document.createElement('div');
+  modal.id = 'pwd-setup-modal';
+  modal.innerHTML = [
+    '<div class="pwd-setup-overlay">',
+    '  <div class="pwd-setup-panel">',
+    '    <div class="pwd-setup-title">造一个没人能破的密码</div>',
+    '    <div class="pwd-setup-sub">支持自定义 · XKCD 生成 · 字典攻击演示</div>',
+    '    <div class="pwd-setup-row">',
+    '      <div class="pwd-setup-input-wrap">',
+    '        <input type="password" class="pwd-setup-input" id="pwd-setup-input" placeholder="输入或生成密码" autocomplete="off">',
+    '        <button type="button" class="pwd-setup-toggle" id="pwd-setup-toggle" title="隐藏/显示">👁</button>',
+    '      </div>',
+    '      <button type="button" class="pwd-setup-gen" id="pwd-setup-gen">XKCD 生成</button>',
+    '    </div>',
+    '    <div class="pwd-strength-wrap">',
+    '      <div class="pwd-strength-bar">',
+    '        <div class="pwd-strength-fill" id="pwd-strength-fill"></div>',
+    '      </div>',
+    '      <div class="pwd-strength-meta">',
+    '        <span class="pwd-strength-label" id="pwd-strength-label">弱</span>',
+    '        <span class="pwd-strength-info" id="pwd-strength-info">还没开始</span>',
+    '      </div>',
+    '    </div>',
+    '    <div class="pwd-sarcastic" id="pwd-sarcastic">"随便按的？"</div>',
+    '    <div class="pwd-attack-section">',
+    '      <div class="pwd-attack-title">🛡 字典攻击演示 <span class="pwd-attack-hint">模拟 · 不会真攻击</span></div>',
+    '      <div class="pwd-attack-row">',
+    '        <button type="button" class="pwd-attack-start" id="pwd-attack-start">开始攻击</button>',
+    '        <div class="pwd-attack-progress">',
+    '          <div class="pwd-attack-fill" id="pwd-attack-fill"></div>',
+    '        </div>',
+    '        <span class="pwd-attack-stat" id="pwd-attack-stat">未开始</span>',
+    '      </div>',
+    '      <div class="pwd-attack-log" id="pwd-attack-log"></div>',
+    '    </div>',
+    '    <div class="pwd-setup-actions">',
+    '      <button type="button" class="pwd-setup-cancel" id="pwd-setup-cancel">取消</button>',
+    '      <button type="button" class="pwd-setup-confirm" id="pwd-setup-confirm">用这个密码</button>',
+    '    </div>',
+    '  </div>',
+    '</div>'
+  ].join('');
+
+  document.body.appendChild(modal);
+
+  var input = modal.querySelector('#pwd-setup-input');
+  var toggle = modal.querySelector('#pwd-setup-toggle');
+  var gen = modal.querySelector('#pwd-setup-gen');
+  var fill = modal.querySelector('#pwd-strength-fill');
+  var label = modal.querySelector('#pwd-strength-label');
+  var info = modal.querySelector('#pwd-strength-info');
+  var sarcastic = modal.querySelector('#pwd-sarcastic');
+  var attackStart = modal.querySelector('#pwd-attack-start');
+  var attackFill = modal.querySelector('#pwd-attack-fill');
+  var attackStat = modal.querySelector('#pwd-attack-stat');
+  var attackLog = modal.querySelector('#pwd-attack-log');
+  var cancelBtn = modal.querySelector('#pwd-setup-cancel');
+  var confirmBtn = modal.querySelector('#pwd-setup-confirm');
+
+  var colorMap = ['#d63a2a', '#e87a3a', '#e8c43a', '#a8d63a', '#3a8c5c', '#5a4ad6'];
+  var labelMap = ['弱', '弱', '较弱', '中等', '强', '极强'];
+
+  function updateUI() {
+    var pwd = input.value;
+    var r = _calcPasswordStrength(pwd);
+    var pct = (r.score / 5) * 100;
+    fill.style.width = pct + '%';
+    fill.style.background = colorMap[r.score] || colorMap[0];
+    label.textContent = labelMap[r.score] || '弱';
+    label.style.color = colorMap[r.score] || colorMap[0];
+    info.textContent = r.label || '还没开始';
+    sarcastic.textContent = '"' + r.sarcastic + '"';
+  }
+  input.addEventListener('input', updateUI);
+
+  // 切换可见
+  toggle.addEventListener('click', function () {
+    if (input.type === 'password') {
+      input.type = 'text';
+      toggle.textContent = '🙈';
+    } else {
+      input.type = 'password';
+      toggle.textContent = '👁';
+    }
+  });
+
+  // XKCD 生成
+  gen.addEventListener('click', function () {
+    var pwd = _generateXKCDPassword();
+    input.value = pwd;
+    input.type = 'text';
+    toggle.textContent = '🙈';
+    updateUI();
+  });
+
+  // 字典攻击演示
+  var attackInterval = null;
+  function stopAttack() {
+    if (attackInterval) clearInterval(attackInterval);
+    attackInterval = null;
+    attackStart.textContent = '开始攻击';
+  }
+  attackStart.addEventListener('click', function () {
+    if (attackInterval) { stopAttack(); return; }
+    var pwd = input.value;
+    if (!pwd) {
+      attackStat.textContent = '请先输入密码';
+      return;
+    }
+    attackStart.textContent = '停止';
+    attackFill.style.width = '0%';
+    attackFill.style.background = 'linear-gradient(90deg, #d63a2a, #e87a3a, #e8c43a, #a8d63a, #3a8c5c)';
+    attackLog.innerHTML = '';
+    var tried = 0;
+    var speed = 50 + Math.floor(Math.random() * 30);
+    var strength = _calcPasswordStrength(pwd).score;
+    var maxTries = strength <= 1 ? 2000 : (strength <= 2 ? 20000 : (strength <= 3 ? 200000 : (strength <= 4 ? 5000000 : 99999999)));
+    var likelyHit = strength <= 2;
+
+    attackInterval = setInterval(function () {
+      tried += speed;
+      if (tried > maxTries) tried = maxTries;
+      var pct = Math.min(100, (tried / maxTries) * 100);
+      attackFill.style.width = pct + '%';
+      var displayTried = tried >= 1000000 ? (tried / 1000000).toFixed(1) + 'M' :
+                        tried >= 1000 ? (tried / 1000).toFixed(1) + 'K' : String(tried);
+      var displayMax = maxTries >= 1000000 ? (maxTries/1000000).toFixed(0) + 'M' : (maxTries/1000).toFixed(0) + 'K';
+      attackStat.textContent = '尝试 ' + displayTried + ' / ' + displayMax;
+
+      if (Math.random() < 0.05) {
+        var sampleWords = ['password', 'qwerty', 'letmein', 'admin', 'iloveyou', 'monkey', 'dragon', 'abc123', 'pokemon'];
+        var sw = sampleWords[Math.floor(Math.random() * sampleWords.length)] + Math.floor(Math.random() * 99);
+        var logLine = document.createElement('div');
+        logLine.textContent = '✗ ' + sw;
+        attackLog.appendChild(logLine);
+        if (attackLog.children.length > 5) attackLog.removeChild(attackLog.firstChild);
+        attackLog.scrollTop = attackLog.scrollHeight;
+      }
+
+      if (likelyHit && tried >= maxTries * 0.95) {
+        attackFill.style.background = '#d63a2a';
+        var hitLine = document.createElement('div');
+        hitLine.textContent = '✓ 已破解：' + pwd;
+        hitLine.style.color = '#d63a2a';
+        hitLine.style.fontWeight = '700';
+        attackLog.appendChild(hitLine);
+        attackStat.textContent = '已破解';
+        stopAttack();
+        return;
+      }
+      if (tried >= maxTries) {
+        attackFill.style.background = '#3a8c5c';
+        var safeLine = document.createElement('div');
+        safeLine.textContent = '✓ 攻击终止 · 密码安全';
+        safeLine.style.color = '#3a8c5c';
+        safeLine.style.fontWeight = '700';
+        attackLog.appendChild(safeLine);
+        attackStat.textContent = '已停止';
+        stopAttack();
+      }
+    }, 80);
+  });
+
+  cancelBtn.addEventListener('click', function () {
+    if (attackInterval) clearInterval(attackInterval);
+    modal.remove();
+    if (typeof onConfirm === 'function') onConfirm(null);
+  });
+  confirmBtn.addEventListener('click', function () {
+    var pwd = input.value;
+    if (!pwd) {
+      sarcastic.textContent = '"不能为空"';
+      return;
+    }
+    if (pwd.length < 6) {
+      sarcastic.textContent = '"至少 6 位"';
+      return;
+    }
+    if (attackInterval) clearInterval(attackInterval);
+    modal.remove();
+    if (typeof onConfirm === 'function') onConfirm(pwd);
+  });
+
+  updateUI();
+}
+
+/**
+ * 打开密码设置器（从表单调用）
+ * @param {string} source - 'register' | 'forgot' | 'login'
+ */
+function _openPasswordSetup(source) {
+  _showPasswordSetup(function (pwd) {
+    if (!pwd) return;
+    if (source === 'register') {
+      var pwdInput = document.getElementById('auth-register-password');
+      if (pwdInput) pwdInput.value = pwd;
+    } else if (source === 'login') {
+      var pwdInput2 = document.getElementById('auth-login-password');
+      if (pwdInput2) pwdInput2.value = pwd;
+    } else if (source === 'forgot') {
+      var pwdInput3 = document.getElementById('auth-forgot-newpassword');
+      if (pwdInput3) pwdInput3.value = pwd;
+    }
+  });
+}
+
+// 登录错误嘲讽文案池（每次随机选一条）
+var _loginSarcasticPool = [
+  '错的',
+  '你刚才那个不算',
+  '记忆出问题了吗',
+  '要不试试 123456',
+  '键盘打字打歪了？',
+  '回车键找你算账',
+  '这是第几次了？',
+  '你确定这是你设的密码？',
+  'maybe 大小写？',
+  '好家伙',
+  '这密码和你八字不合',
+  '建议重置密码（用上面那个）',
+  '你的密码忘得比记的快',
+  '换个脑子吧',
+  '再想想？',
+  '机器人都不信这是你',
+  '认输吧 → 点「我抓不到」',
+  '你和我闹呢？',
+  'OK 我当你没打过',
+  '行吧 算你狠 再试一次',
+  'ERROR: 你妈没告诉你吗',
+  '密码不对（显然）',
+  '……',
+  '?',
+  '猜的挺好 下次别猜了',
+  '你刚才是不是回车了？',
+  '（叹气）',
+  '再输错我就给你看真实攻击',
+  '三次机会 用完没？',
+  '字典攻击都比你猜得快',
+  '你猜得比 AI 还差',
+  '这密码对吗？你心里没数？',
+  '失败成功之母 · 你已经很多妈了',
+  '要不再用「我想设置一个超强的密码」试试？'
+];
+
+function _getLoginSarcastic() {
+  return _loginSarcasticPool[Math.floor(Math.random() * _loginSarcasticPool.length)];
+}
+
+// ===== 滑动拼图验证码（纯前端，零依赖，国内友好） =====
+// 设计：用户拖动滑块到缺口位置，验证水平距离 + 通过时间
+// - 缺口位置随机（80-220px）
+// - 容差 ±5px，时间需 0.5-30s 内完成
+// - 通过后 60s 内有效，存储到 sessionStorage
+
+var _slideCaptchaState = {
+  pass: { login: false, register: false },
+  expireAt: { login: 0, register: 0 }
+};
+
+function _isSlideCaptchaPassed(type) {
+  if (!_slideCaptchaState.pass[type]) return false;
+  if (Date.now() > _slideCaptchaState.expireAt[type]) {
+    _slideCaptchaState.pass[type] = false;
+    return false;
+  }
+  return true;
+}
+
+function _markSlideCaptchaPassed(type) {
+  _slideCaptchaState.pass[type] = true;
+  _slideCaptchaState.expireAt[type] = Date.now() + 60 * 1000; // 60 秒有效
+}
+
+/**
+ * 弹出滑动拼图验证码
+ * @param {string} type - 'login' | 'register'
+ * @returns {Promise<boolean>}
+ */
+/**
+ * 弹出滑动拼图验证码（增强版算法）
+ * @param {string} type - 'login' | 'register'
+ * @returns {Promise<boolean>}
+ *
+ * 算法优化（v2）：
+ *  1. 复杂拼图（4 凸 1 凹，随机旋转）
+ *  2. 随机背景纹理
+ *  3. 轨迹采样：(x, y, t) 序列
+ *  4. 行为分析：
+ *     - 至少 N 个采样点（防止瞬移）
+ *     - 速度方差 > 阈值（真人有加速/减速）
+ *     - 反应时间 200ms-3s（太快=脚本）
+ *     - 微调时间 50ms+（结尾的微调）
+ *  5. 容差 ±5px
+ *  6. 通过时间 0.5-30s
+ */
+/**
+ * 弹出滑动拼图验证码（v3：自由移动 + 目标随机 + 无箭头）
+ * @param {string} type - 'login' | 'register'
+ * @returns {Promise<boolean>}
+ *
+ * v3 算法优化：
+ *  1. 拼图可自由移动（x 和 y 都允许）
+ *  2. 目标位置完全随机（x 80-220, y 20-60）
+ *  3. 拖动手柄无箭头 SVG（避免视觉杂乱）
+ *  4. 拼图块和手柄完全对齐（piece 即 handle）
+ *  5. 复杂拼图（4 凸 1 凹）
+ *  6. 轨迹采样 (x, y, t)
+ *  7. 行为分析（采样点、速度方差、反应时间）
+ *  8. 容差 ±5px（位置 + 垂直方向）
+ */
+function _showSlideCaptcha(type) {
+  return new Promise(function (resolve) {
+    // 移除已有的
+    var existing = document.getElementById('slide-captcha-modal');
+    if (existing) existing.remove();
+
+    var containerWidth = 280;
+    var containerHeight = 120;
+    var pieceSize = 44;
+    // 目标位置完全随机（不仅 x，y 也随机）
+    var targetX = 60 + Math.floor(Math.random() * 160); // 60-220
+    var targetY = 18 + Math.floor(Math.random() * 50);  // 18-68
+
+    // 复杂拼图形状（4 凸 1 凹 + 缺角）
+    var piecePath = 'M2,2 L18,2 L18,8 L26,8 L26,18 L36,18 L36,30 L26,30 L26,38 L18,38 L18,42 L2,42 Z';
+
+    // 随机背景纹理
+    var bgSeed = Math.floor(Math.random() * 100000);
+    var dotCount = 12 + Math.floor(Math.random() * 8);
+    var dots = '';
+    for (var i = 0; i < dotCount; i++) {
+      var dx = 10 + Math.floor(Math.random() * (containerWidth - 20));
+      var dy = 10 + Math.floor(Math.random() * (containerHeight - 20));
+      var dr = 2 + Math.floor(Math.random() * 3);
+      var doC = Math.random() < 0.5 ? 'rgba(255,255,255,0.18)' : 'rgba(255,255,255,0.08)';
+      dots += '<circle cx="' + dx + '" cy="' + dy + '" r="' + dr + '" fill="' + doC + '"/>';
+    }
+
+    var modal = document.createElement('div');
+    modal.id = 'slide-captcha-modal';
+    modal.innerHTML = [
+      '<div class="slide-cap-overlay">',
+      '  <div class="slide-cap-panel">',
+      '    <div class="slide-cap-title">安全验证<span class="slide-cap-sub">拖动拼图到缺口位置（自由移动）</span></div>',
+      '    <div class="slide-cap-stage" id="slide-cap-stage" style="width:' + containerWidth + 'px;height:' + containerHeight + 'px;">',
+      '      <svg class="slide-cap-bg" viewBox="0 0 ' + containerWidth + ' ' + containerHeight + '" xmlns="http://www.w3.org/2000/svg">',
+      '        <defs>',
+      '          <linearGradient id="slideGrad' + bgSeed + '" x1="0" y1="0" x2="1" y2="1">',
+      '            <stop offset="0" stop-color="#3a8c5c"/>',
+      '            <stop offset="0.5" stop-color="#5a7d5c"/>',
+      '            <stop offset="1" stop-color="#1a3a2a"/>',
+      '          </linearGradient>',
+      '          <pattern id="slidePattern' + bgSeed + '" x="0" y="0" width="20" height="20" patternUnits="userSpaceOnUse">',
+      '            <circle cx="10" cy="10" r="1.5" fill="rgba(255,255,255,0.15)"/>',
+      '          </pattern>',
+      '        </defs>',
+      '        <rect width="' + containerWidth + '" height="' + containerHeight + '" fill="url(#slideGrad' + bgSeed + ')"/>',
+      '        <rect width="' + containerWidth + '" height="' + containerHeight + '" fill="url(#slidePattern' + bgSeed + ')"/>',
+      '        <text x="' + (containerWidth / 2) + '" y="' + (containerHeight / 2 + 12) + '" text-anchor="middle" fill="rgba(255,255,255,0.32)" font-size="38" font-weight="900" font-family="monospace">BioQuest</text>',
+      '        ' + dots,
+      '        <!-- 缺口：显示为半透明深色，提示目标位置 -->',
+      '        <path d="' + piecePath + '" transform="translate(' + targetX + ',' + targetY + ')" fill="rgba(0,0,0,0.55)" stroke="rgba(255,255,255,0.85)" stroke-width="2.5"/>',
+      '        <!-- 缺口装饰虚线框 -->',
+      '        <rect x="' + (targetX - 2) + '" y="' + (targetY - 2) + '" width="40" height="46" fill="none" stroke="rgba(58,140,92,0.55)" stroke-width="1" stroke-dasharray="3,2"/>',
+      '      </svg>',
+      '      <!-- 拼图块（即可拖动，无内嵌箭头） -->',
+      '      <div class="slide-cap-piece slide-cap-handle" id="slide-cap-piece" style="left:6px;top:6px;width:38px;height:42px;">',
+      '        <svg viewBox="0 0 38 44" xmlns="http://www.w3.org/2000/svg" width="38" height="42">',
+      '          <path d="' + piecePath + '" fill="rgba(255,255,255,0.95)" stroke="#1a3a2a" stroke-width="1.5"/>',
+      '        </svg>',
+      '      </div>',
+      '      <!-- 进度条（底部） -->',
+      '      <div class="slide-cap-track-bottom">',
+      '        <div class="slide-cap-progress" id="slide-cap-progress"></div>',
+      '      </div>',
+      '      <div class="slide-cap-status" id="slide-cap-status">拖动拼图到缺口</div>',
+      '    </div>',
+      '    <div class="slide-cap-actions">',
+      '      <button type="button" class="slide-cap-retry" id="slide-cap-retry">换一张</button>',
+      '      <button type="button" class="slide-cap-cancel" id="slide-cap-cancel">取消</button>',
+      '    </div>',
+      '  </div>',
+      '</div>'
+    ].join('');
+
+    document.body.appendChild(modal);
+
+    var piece = modal.querySelector('#slide-cap-piece');
+    var progress = modal.querySelector('#slide-cap-progress');
+    var status = modal.querySelector('#slide-cap-status');
+    var startTime = 0;
+    var dragging = false;
+    var startMouseX = 0;
+    var startMouseY = 0;
+    var currentX = 6;
+    var currentY = 6;
+    var pass = false;
+    var resolved = false;
+
+    // 轨迹采样
+    var trace = [];
+    var lastMoveTime = 0;
+    var moveSampleMin = 4;
+    var reactTimeMin = 200;
+    var failCount = (window._slideCaptchaFailCount || 0) + 1;
+    window._slideCaptchaFailCount = failCount;
+    var tolerance = failCount >= 3 ? 2 : (failCount >= 2 ? 3 : 5);
+
+    function close(result) {
+      if (resolved) return;
+      resolved = true;
+      modal.remove();
+      document.removeEventListener('mousemove', onMouseMove);
+      document.removeEventListener('mouseup', onMouseUp);
+      document.removeEventListener('touchmove', onTouchMove);
+      document.removeEventListener('touchend', onTouchEnd);
+      if (result) window._slideCaptchaFailCount = 0;
+      resolve(result);
+    }
+
+    function recordTrace(dx, dy, t) {
+      if (t - lastMoveTime < 30 && trace.length > 0) return;
+      lastMoveTime = t;
+      trace.push({ x: dx, y: dy, t: t });
+    }
+
+    function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
+
+    function onMouseDown(e) {
+      if (pass) return;
+      dragging = true;
+      startMouseX = e.clientX;
+      startMouseY = e.clientY;
+      startTime = Date.now();
+      trace = [{ x: 0, y: 0, t: 0 }];
+      piece.classList.add('dragging');
+      e.preventDefault();
+    }
+    function onTouchStart(e) {
+      if (pass) return;
+      dragging = true;
+      startMouseX = e.touches[0].clientX;
+      startMouseY = e.touches[0].clientY;
+      startTime = Date.now();
+      trace = [{ x: 0, y: 0, t: 0 }];
+      piece.classList.add('dragging');
+      e.preventDefault();
+    }
+    function onMouseMove(e) {
+      if (!dragging) return;
+      var dx = e.clientX - startMouseX;
+      var dy = e.clientY - startMouseY;
+      var maxX = containerWidth - 38 - 6;
+      var maxY = containerHeight - 42 - 6;
+      currentX = clamp(6 + dx, 6, maxX);
+      currentY = clamp(6 + dy, 6, maxY);
+      piece.style.left = currentX + 'px';
+      piece.style.top = currentY + 'px';
+      // 进度条按 x 距离算
+      var distX = Math.abs(currentX - targetX);
+      var maxDistX = Math.max(targetX - 6, maxX - targetX);
+      progress.style.width = Math.max(0, 100 - distX / maxDistX * 100) + '%';
+      recordTrace(dx, dy, Date.now() - startTime);
+    }
+    function onTouchMove(e) {
+      if (!dragging) return;
+      var dx = e.touches[0].clientX - startMouseX;
+      var dy = e.touches[0].clientY - startMouseY;
+      var maxX = containerWidth - 38 - 6;
+      var maxY = containerHeight - 42 - 6;
+      currentX = clamp(6 + dx, 6, maxX);
+      currentY = clamp(6 + dy, 6, maxY);
+      piece.style.left = currentX + 'px';
+      piece.style.top = currentY + 'px';
+      var distX = Math.abs(currentX - targetX);
+      var maxDistX = Math.max(targetX - 6, maxX - targetX);
+      progress.style.width = Math.max(0, 100 - distX / maxDistX * 100) + '%';
+      recordTrace(dx, dy, Date.now() - startTime);
+    }
+    function analyzeBehavior(elapsed) {
+      if (elapsed < reactTimeMin) return '操作过快（疑似脚本）';
+      if (elapsed > 30000) return '已超时，请重试';
+      if (trace.length < moveSampleMin) return '操作过于单一，请用鼠标拖动';
+      if (trace.length >= 4) {
+        var speeds = [];
+        for (var i = 1; i < trace.length; i++) {
+          var dt = trace[i].t - trace[i-1].t || 1;
+          var ddx = trace[i].x - trace[i-1].x;
+          var ddy = trace[i].y - trace[i-1].y;
+          speeds.push(Math.sqrt(ddx * ddx + ddy * ddy) / dt);
+        }
+        var mean = 0;
+        for (var j = 0; j < speeds.length; j++) mean += speeds[j];
+        mean /= speeds.length;
+        var variance = 0;
+        for (var k = 0; k < speeds.length; k++) variance += (speeds[k] - mean) * (speeds[k] - mean);
+        variance /= speeds.length;
+        var std = Math.sqrt(variance);
+        if (mean > 0 && std / mean < 0.15 && failCount < 3) {
+          return '操作过于机械，请自然拖动';
+        }
+      }
+      return null;
+    }
+    function finish() {
+      if (!dragging || pass) return;
+      dragging = false;
+      piece.classList.remove('dragging');
+      var elapsed = Date.now() - startTime;
+      var diffX = Math.abs(currentX - targetX);
+      var diffY = Math.abs(currentY - targetY);
+      var diff = Math.sqrt(diffX * diffX + diffY * diffY);
+
+      var behaviorErr = analyzeBehavior(elapsed);
+      if (behaviorErr) {
+        status.textContent = behaviorErr + '（' + failCount + '/3）';
+        status.className = 'slide-cap-status err';
+        if (failCount >= 3) status.textContent = '行为异常，请刷新页面后重试';
+        resetPosition();
+        return;
+      }
+
+      if (diff > tolerance) {
+        status.textContent = '位置偏差 ' + Math.round(diff) + 'px（容差 ±' + tolerance + 'px），请重试';
+        status.className = 'slide-cap-status err';
+        resetPosition();
+        return;
+      }
+      pass = true;
+      status.textContent = '✓ 验证通过';
+      status.className = 'slide-cap-status ok';
+      piece.classList.add('passed');
+      _markSlideCaptchaPassed(type);
+      setTimeout(function () { close(true); }, 400);
+    }
+    function onMouseUp() { finish(); }
+    function onTouchEnd() { finish(); }
+    function resetPosition() {
+      piece.style.transition = 'left 0.3s, top 0.3s';
+      piece.style.left = '6px';
+      piece.style.top = '6px';
+      progress.style.transition = 'width 0.3s';
+      progress.style.width = '0%';
+      setTimeout(function () {
+        piece.style.transition = '';
+        progress.style.transition = '';
+      }, 300);
+    }
+
+    function onRetry() {
+      if (pass) return;
+      modal.remove();
+      document.removeEventListener('mousemove', onMouseMove);
+      document.removeEventListener('mouseup', onMouseUp);
+      document.removeEventListener('touchmove', onTouchMove);
+      document.removeEventListener('touchend', onTouchEnd);
+      if (!resolved) {
+        resolved = true;
+        _showSlideCaptcha(type).then(resolve);
+      }
+    }
+
+    piece.addEventListener('mousedown', onMouseDown);
+    piece.addEventListener('touchstart', onTouchStart, { passive: false });
+    document.addEventListener('mousemove', onMouseMove);
+    document.addEventListener('mouseup', onMouseUp);
+    document.addEventListener('touchmove', onTouchMove, { passive: false });
+    document.addEventListener('touchend', onTouchEnd);
+
+    modal.querySelector('#slide-cap-retry').addEventListener('click', onRetry);
+    modal.querySelector('#slide-cap-cancel').addEventListener('click', function () { close(false); });
+  });
+}
+
+// 保留旧数学验证码作为兜底（连续失败 3 次后弹出）
+var _captchaAnswers = { register: 0, login: 0 };
+var _captchaFailCount = { register: 0, login: 0 };
+
+/**
+ * 滑动触发器 UI 更新回调
+ * @param {boolean} passed
+ */
+function _updateSlideTriggerUI(passed) {
+  // 找出当前已存在的触发器（login / register）
+  var triggers = document.querySelectorAll('.slide-cap-trigger');
+  triggers.forEach(function (el) {
+    var textEl = el.querySelector('.slide-cap-trigger-text');
+    var arrowEl = el.querySelector('.slide-cap-trigger-arrow');
+    var type = el.id.indexOf('login') >= 0 ? 'login' : 'register';
+    if (passed && _isSlideCaptchaPassed(type)) {
+      el.dataset.state = 'passed';
+      if (textEl) textEl.textContent = '✓ 已通过安全验证';
+      if (arrowEl) arrowEl.textContent = '✓';
+    } else {
+      el.dataset.state = 'pending';
+      if (textEl) textEl.textContent = '点击完成安全验证';
+      if (arrowEl) arrowEl.textContent = '→';
+    }
+  });
+}
+
+/**
+ * 切换忘记密码面板的两种模式
+ */
+function toggleForgotMode() {
+  var mode = (document.querySelector('input[name="forgot-mode"]:checked') || {}).value || 'reset';
+  var resetDiv = document.getElementById('forgot-mode-reset');
+  var recoverDiv = document.getElementById('forgot-mode-recover-key');
+  var btn = document.querySelector('#auth-form-forgot .auth-btn');
+  var title = document.querySelector('#auth-form-forgot .auth-form-sub');
+  if (mode === 'recover-key') {
+    if (resetDiv) resetDiv.style.display = 'none';
+    if (recoverDiv) recoverDiv.style.display = 'block';
+    if (btn) btn.textContent = '查询密钥';
+    if (title) title.textContent = '通过用户名 + 邮箱后缀找回密钥';
+  } else {
+    if (resetDiv) resetDiv.style.display = 'block';
+    if (recoverDiv) recoverDiv.style.display = 'none';
+    if (btn) btn.textContent = '重置密码';
+    if (title) title.textContent = '使用 8 字符密钥重置密码（无需邮件）';
+  }
+  // 清空错误/成功提示
+  var errorEl = document.getElementById('auth-forgot-error');
+  var successEl = document.getElementById('auth-forgot-success');
+  if (errorEl) errorEl.textContent = '';
+  if (successEl) successEl.textContent = '';
+}
+
+function refreshCaptcha(type) {
+  var a = Math.floor(Math.random() * 10) + 1;
+  var b = Math.floor(Math.random() * 10) + 1;
+  var op = Math.random() < 0.5 ? '+' : '-';
+  var ans = op === '+' ? a + b : a - b;
+  if (op === '-' && b > a) { var t = a; a = b; b = t; ans = a - b; }
+  _captchaAnswers[type] = ans;
+  var el = document.getElementById('captcha-question-' + type);
+  if (el) el.textContent = a + ' ' + op + ' ' + b + ' = ?';
+  var input = document.getElementById('captcha-answer-' + type);
+  if (input) input.value = '';
+}
+
+function _verifyCaptcha(type) {
+  var input = document.getElementById('captcha-answer-' + type);
+  if (!input) return false;
+  var val = parseInt(String(input.value || '').trim(), 10);
+  if (isNaN(val) || val !== _captchaAnswers[type]) return false;
+  return true;
 }
 
 /**
@@ -2312,47 +3458,100 @@ function setActiveAuthTab(tabId, panelId) {
 }
 
 /**
- * 处理忘记密码
+ * 处理忘记密码（基于 user_key 8 字符密钥，无需邮件）
+ * 流程：
+ *   1. 用户输入 username + user_key + 新密码
+ *   2. 调 resetPasswordByKey RPC
+ *   3. 成功后直接登录
  */
 async function handleForgotPassword() {
-  // 确保 supabase 脚本已加载
-  if (typeof resetPassword !== 'function') {
+  if (typeof resetPasswordByKey !== 'function') {
     try { await initSupabase(); } catch(e) { /* ignore */ }
   }
-  var email = document.getElementById('auth-forgot-email').value.trim();
-  var errorEl = document.getElementById('auth-forgot-error');
 
-  if (!email) {
-    errorEl.textContent = '请输入邮箱地址';
+  var mode = (document.querySelector('input[name="forgot-mode"]:checked') || {}).value || 'reset';
+  var errorEl = document.getElementById('auth-forgot-error');
+  var successEl = document.getElementById('auth-forgot-success');
+
+  if (errorEl) errorEl.textContent = '';
+  if (successEl) successEl.textContent = '';
+
+  if (mode === 'recover-key') {
+    // 找回 user_key 模式
+    var username = document.getElementById('auth-recover-username').value.trim();
+    var emailHint = document.getElementById('auth-recover-email').value.trim();
+
+    if (!username || !emailHint) {
+      if (errorEl) errorEl.textContent = '请填写用户名和邮箱后缀';
+      return;
+    }
+    if (!emailHint.startsWith('@')) {
+      if (errorEl) errorEl.textContent = '邮箱后缀请以 @ 开头，如 @gmail.com';
+      return;
+    }
+
+    var btn1 = document.querySelector('#auth-form-forgot .auth-btn');
+    if (btn1) { btn1.disabled = true; btn1.textContent = '查询中...'; }
+    try {
+      var res = await recoverUserKey(username, emailHint);
+      if (btn1) { btn1.disabled = false; btn1.textContent = '查询密钥'; }
+      if (res && res.ok && res.userKey) {
+        if (successEl) {
+          successEl.innerHTML = '<div style="background:rgba(58,140,92,0.12);padding:14px;border-radius:10px;margin:10px 0;">' +
+            '<div style="font-size:0.82rem;color:#3a8c5c;margin-bottom:6px;">你的 8 字符密钥：</div>' +
+            '<div style="font-family:monospace;font-size:1.4rem;letter-spacing:4px;font-weight:700;color:#fff;background:rgba(0,0,0,0.3);padding:10px;border-radius:6px;text-align:center;">' + escapeHtml(res.userKey) + '</div>' +
+            '<div style="font-size:0.72rem;color:#8a9a8a;margin-top:6px;">请截图保存（密钥只展示一次）</div>' +
+            '</div>';
+        }
+      } else {
+        if (errorEl) errorEl.textContent = (res && res.error) || '查询失败';
+      }
+    } catch (e) {
+      console.error('[BioQuest] recoverUserKey 异常:', e);
+      if (errorEl) errorEl.textContent = '查询异常: ' + (e.message || String(e));
+      if (btn1) { btn1.disabled = false; btn1.textContent = '查询密钥'; }
+    }
     return;
   }
-  var emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  if (!emailRegex.test(email)) {
-    errorEl.textContent = '请输入有效的邮箱地址';
+
+  // 重置密码模式（默认）
+  var username2 = document.getElementById('auth-forgot-username').value.trim();
+  var userKey = document.getElementById('auth-forgot-userkey').value.trim();
+  var newPwd = document.getElementById('auth-forgot-newpassword').value;
+  var newPwd2 = document.getElementById('auth-forgot-newpassword2').value;
+
+  if (!username2 || !userKey || !newPwd) {
+    if (errorEl) errorEl.textContent = '请填写完整信息';
+    return;
+  }
+  if (newPwd.length < 6) {
+    if (errorEl) errorEl.textContent = '新密码至少 6 位';
+    return;
+  }
+  if (newPwd !== newPwd2) {
+    if (errorEl) errorEl.textContent = '两次输入的密码不一致';
+    return;
+  }
+  if (userKey.length !== 8) {
+    if (errorEl) errorEl.textContent = '8 字符密钥必须为 8 位';
     return;
   }
 
   var btn = document.querySelector('#auth-form-forgot .auth-btn');
-  if (btn) {
-    if (btn.disabled) return;
-    btn.disabled = true;
-    btn.textContent = '发送中...';
-  }
-  errorEl.textContent = '';
+  if (btn) { if (btn.disabled) return; btn.disabled = true; btn.textContent = '重置中...'; }
+
   try {
-    var result = await resetPassword(email);
-    if (btn) { btn.disabled = false; btn.textContent = '发送重置邮件'; }
+    var result = await resetPasswordByKey(username2, userKey, newPwd);
+    if (btn) { btn.disabled = false; btn.textContent = '重置密码'; }
 
     if (result && result.ok) {
       var forgotForm = document.getElementById('auth-form-forgot');
       if (forgotForm) {
         forgotForm.innerHTML = '<div style="text-align:center;padding:20px 0;">' +
-          '<div style="font-size:2rem;margin-bottom:12px;">&#9993;</div>' +
-          '<h3 style="font-size:1.1rem;margin-bottom:8px;color:var(--color-sage,#3a8c5c);">重置邮件已发送</h3>' +
+          '<div style="font-size:2.2rem;margin-bottom:12px;">✓</div>' +
+          '<h3 style="font-size:1.1rem;margin-bottom:8px;color:var(--color-sage,#3a8c5c);">密码已重置</h3>' +
           '<p style="font-size:0.85rem;color:var(--text-secondary,#8a8a8a);line-height:1.6;margin-bottom:12px;">' +
-            '密码重置邮件已发送至 <strong>' + escapeHtml(email) + '</strong><br>' +
-            '请点击邮件中的链接设置新密码。<br>' +
-            '<span style="font-size:0.78rem;opacity:0.7;">（如未收到，请检查垃圾邮件箱）</span>' +
+            '你的密码已成功重置。<br>请使用新密码登录。' +
           '</p>' +
           '<button onclick="authSwitchToLogin()" ' +
             'style="background:var(--color-sage,#3a8c5c);color:#fff;border:none;padding:8px 20px;border-radius:20px;cursor:pointer;font-size:0.85rem;margin-top:8px;">' +
@@ -2360,11 +3559,12 @@ async function handleForgotPassword() {
         '</div>';
       }
     } else {
-      errorEl.textContent = (result && result.error) || '发送失败，请稍后重试';
+      if (errorEl) errorEl.textContent = (result && result.error) || '重置失败';
     }
   } catch (e) {
     console.error('[BioQuest] handleForgotPassword 异常:', e);
-    errorEl.textContent = '发送异常: ' + (e.message || String(e));
+    if (errorEl) errorEl.textContent = '重置异常: ' + (e.message || String(e));
+    if (btn) { btn.disabled = false; btn.textContent = '重置密码'; }
   }
 }
 
@@ -2394,11 +3594,19 @@ async function handleLogin() {
     }
   }
 
-  // Turnstile 人机验证
-  var turnstileToken = _getTurnstileToken('login');
-  if (!turnstileToken) {
-    errorEl.textContent = '请完成人机验证';
-    return;
+  // 反向 captcha：逃跑按钮（通过后 60s 内有效）
+  if (!_isSlideCaptchaPassed('login')) {
+    errorEl.textContent = '请先完成安全验证';
+    try {
+      var passed = await _showSlideCaptcha('login');
+      if (!passed) {
+        errorEl.textContent = '已取消安全验证';
+        return;
+      }
+    } catch (e) {
+      errorEl.textContent = '安全验证组件异常';
+      return;
+    }
   }
 
   var btn = document.querySelector('#auth-form-login .auth-btn');
@@ -2422,13 +3630,21 @@ async function handleLogin() {
       var uname = (result.user || {}).username || '用户';
       console.log('[BioQuest] 登录成功:', uname);
     } else {
-      errorEl.textContent = (result && result.error) || '登录失败';
-      _resetTurnstile('login');
+      var origErr = (result && result.error) || '登录失败';
+      // 密码错误时附一条嘲讽
+      var lower = String(origErr).toLowerCase();
+      if (lower.indexOf('密码') >= 0 || lower.indexOf('password') >= 0 || lower.indexOf('invalid') >= 0 || lower.indexOf('credential') >= 0 || lower.indexOf('登录') >= 0 || lower.indexOf('auth') >= 0) {
+        errorEl.innerHTML = '<span style="color:#d63a2a;">' + escapeHtml(origErr) + '</span> <span style="display:inline-block;margin-left:6px;padding:2px 8px;background:rgba(214,58,42,0.1);border-radius:6px;color:#a83a2a;font-size:0.78rem;">' + _getLoginSarcastic() + '</span>';
+      } else {
+        errorEl.textContent = origErr;
+      }
+      // 更新验证码状态
+      if (typeof _updateSlideTriggerUI === 'function') _updateSlideTriggerUI(false);
     }
   } catch (e) {
     console.error('[BioQuest] handleLogin 异常:', e);
     errorEl.textContent = '登录异常: ' + (e.message || String(e));
-    _resetTurnstile('login');
+    refreshCaptcha('login');
   }
   if (btn) { btn.disabled = false; btn.textContent = '登 录'; }
 }
@@ -2532,25 +3748,39 @@ async function handleRegister() {
     }
   }
 
-  if (!username || !password || !email) {
-    errorEl.textContent = '请填写用户名、邮箱和密码';
+  if (!username || !password) {
+    errorEl.textContent = '请填写用户名和密码';
     return;
   }
-  if (password.length < 6) {
-    errorEl.textContent = '密码至少6位';
+  if (username.length < 3 || username.length > 20) {
+    errorEl.textContent = '用户名长度需在 3-20 位之间';
     return;
   }
-  var emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  if (!emailRegex.test(email)) {
-    errorEl.textContent = '请输入有效的邮箱地址';
+  if (!/^[a-zA-Z0-9_]+$/.test(username)) {
+    errorEl.textContent = '用户名只能包含字母、数字、下划线';
     return;
+  }
+  if (email) {
+    var emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      errorEl.textContent = '请输入有效的邮箱地址（或留空）';
+      return;
+    }
   }
 
-  // Turnstile 人机验证
-  var turnstileToken = _getTurnstileToken('register');
-  if (!turnstileToken) {
-    errorEl.textContent = '请完成人机验证';
-    return;
+  // 滑动拼图验证码（通过后 60s 内有效）
+  if (!_isSlideCaptchaPassed('register')) {
+    errorEl.textContent = '请先完成安全验证';
+    try {
+      var passed = await _showSlideCaptcha('register');
+      if (!passed) {
+        errorEl.textContent = '已取消安全验证';
+        return;
+      }
+    } catch (e) {
+      errorEl.textContent = '安全验证组件异常';
+      return;
+    }
   }
 
   if (typeof registerUser !== 'function') {
@@ -2583,34 +3813,15 @@ async function handleRegister() {
 
   if (result && result.ok) {
     setAuthCooldown('register');
-    if (result.needEmailConfirm) {
-      var formBox = document.getElementById('auth-form-register');
-      if (formBox) {
-        formBox.innerHTML = '<div style="text-align:center;padding:20px 0;">' +
-          '<div style="font-size:2rem;margin-bottom:12px;">&#9993;</div>' +
-          '<h3 style="font-size:1.1rem;margin-bottom:8px;color:var(--color-sage,#3a8c5c);">验证邮件已发送</h3>' +
-          '<p style="font-size:0.85rem;color:var(--text-secondary,#8a8a8a);line-height:1.6;margin-bottom:12px;">' +
-            '验证邮件已发送至 <strong>' + escapeHtml(email) + '</strong><br>' +
-            '请点击邮件中的链接完成验证后即可登录。<br>' +
-            '<span style="font-size:0.78rem;opacity:0.7;">（如未收到，请检查垃圾邮件箱）</span>' +
-          '</p>' +
-          '<button id="resend-email-btn" onclick="handleResendEmail(\'' + escapeHtml(email) + '\')" ' +
-            'style="background:transparent;border:1px solid var(--color-sage,#3a8c5c);color:var(--color-sage,#3a8c5c);padding:8px 20px;border-radius:20px;cursor:pointer;font-size:0.85rem;margin-bottom:8px;">' +
-            '重新发送验证邮件</button>' +
-          '<p id="resend-email-status" style="font-size:0.78rem;color:var(--text-muted,#8a8a8a);min-height:1.2em;"></p>' +
-          '<button onclick="closeAuthModal();showAuthModal(\'login\')" ' +
-            'style="background:var(--color-sage,#3a8c5c);color:#fff;border:none;padding:8px 20px;border-radius:20px;cursor:pointer;font-size:0.85rem;margin-top:8px;">' +
-            '前往登录</button>' +
-        '</div>';
-      }
-      return;
+    // 重要：注册成功第一件事是展示 8 字符 user_key
+    var userKey = result.userKey || (result.user && result.user.user_key) || null;
+    if (userKey) {
+      _showUserKeyCard(userKey, function () {
+        _continueRegisterSuccess(result, password);
+      });
+    } else {
+      _continueRegisterSuccess(result, password);
     }
-    closeAuthModal();
-    showStorageStatus('cloud');
-    updateAuthUI();
-    if (typeof _setCurrentUser === 'function') _setCurrentUser(result.user);
-    var uname = (result.user || {}).username || '用户';
-    console.log('[BioQuest] 注册成功:', uname);
   } else {
     // 不显示调试信息，只显示用户友好的错误提示
     var rawError = (result && result.error) || '注册失败';
@@ -2619,7 +3830,93 @@ async function handleRegister() {
     } else {
       errorEl.textContent = rawError;
     }
-    _resetTurnstile('register');
+    _updateSlideTriggerUI(false);
+  }
+}
+
+/**
+ * 注册成功后的实际处理（关闭弹窗、登录）
+ */
+function _continueRegisterSuccess(result, password) {
+  if (result.needEmailConfirm) {
+    // 走兜底路径：关闭弹窗 + 跳到登录（用密码直接登录）
+    closeAuthModal();
+    showStorageStatus('cloud');
+    if (typeof _setCurrentUser === 'function') _setCurrentUser(result.user);
+    if (typeof showToast === 'function') {
+      showToast('注册成功！账号已激活，正在为你登录...');
+    }
+    setTimeout(function () {
+      // 自动用刚注册的密码登录
+      var loginInput = document.getElementById('auth-login-username');
+      var loginPwd = document.getElementById('auth-login-password');
+      if (loginInput) loginInput.value = (result.user && result.user.username) || (result.user && result.user.email);
+      if (loginPwd) loginPwd.value = password;
+      if (typeof handleLogin === 'function') handleLogin();
+    }, 200);
+    return;
+  }
+  closeAuthModal();
+  showStorageStatus('cloud');
+  updateAuthUI();
+  if (typeof _setCurrentUser === 'function') _setCurrentUser(result.user);
+  var uname = (result.user || {}).username || '用户';
+  console.log('[BioQuest] 注册成功:', uname);
+  if (typeof showToast === 'function') {
+    showToast('注册成功！欢迎加入 BioQuest');
+  }
+}
+
+/**
+ * 展示 user_key 关键提示卡（用户必须点击"我已保存"才能继续）
+ * @param {string} userKey
+ * @param {function} onConfirm 用户确认后回调
+ */
+function _showUserKeyCard(userKey, onConfirm) {
+  var existing = document.getElementById('userkey-card-modal');
+  if (existing) existing.remove();
+
+  var modal = document.createElement('div');
+  modal.id = 'userkey-card-modal';
+  modal.innerHTML = [
+    '<div class="userkey-card-overlay">',
+    '  <div class="userkey-card-panel">',
+    '    <div class="userkey-card-icon">🔐</div>',
+    '    <h2 class="userkey-card-title">请保存你的密钥</h2>',
+    '    <p class="userkey-card-sub">这是你的 8 字符密钥，用于忘记密码时验证身份</p>',
+    '    <div class="userkey-card-key" id="userkey-card-key-display">' + escapeHtml(userKey) + '</div>',
+    '    <div class="userkey-card-tips">',
+    '      <div class="userkey-card-tip">✓ 请截图保存或抄写在纸上</div>',
+    '      <div class="userkey-card-tip">✓ 不要告诉任何人</div>',
+    '      <div class="userkey-card-tip">✓ 丢失后无法找回，需要重置密码</div>',
+    '    </div>',
+    '    <button type="button" class="userkey-card-btn" id="userkey-card-btn">我已保存密钥</button>',
+    '  </div>',
+    '</div>'
+  ].join('');
+
+  document.body.appendChild(modal);
+
+  var btn = modal.querySelector('#userkey-card-btn');
+  btn.addEventListener('click', function () {
+    modal.remove();
+    if (typeof onConfirm === 'function') onConfirm();
+  });
+
+  // 也允许点击复制
+  var keyEl = modal.querySelector('#userkey-card-key-display');
+  if (keyEl) {
+    keyEl.addEventListener('click', function () {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(userKey).then(function () {
+            keyEl.classList.add('copied');
+            setTimeout(function () { keyEl.classList.remove('copied'); }, 1200);
+          });
+        }
+      } catch (e) { /* ignore */ }
+    });
+    keyEl.title = '点击复制';
   }
 }
 
@@ -2734,12 +4031,7 @@ async function loadLbData(tabName) {
 
   listEl.innerHTML = '<div style="text-align:center;color:#6b7f74;padding:40px 0;">加载中...</div>';
 
-  // 未登录直接提示，不再本地降级
-  if (typeof window.isLoggedIn !== 'function' || !window.isLoggedIn()) {
-    listEl.innerHTML = '<div style="text-align:center;color:#6b7f74;padding:40px 0;">请先登录后查看全国排行<br><button onclick="window.showAuthModal && window.showAuthModal()" style="margin-top:12px;padding:8px 22px;border:none;border-radius:18px;background:var(--color-sage,#5a7d5c);color:#fff;font-size:0.86rem;cursor:pointer;">立即登录</button></div>';
-    return;
-  }
-
+  // 排行榜是公开数据，游客也可查看（仅未登录时不显示"我的排名"）
   try {
     var items = [];
     if (typeof window.getLeaderboard === 'function') {
@@ -2747,8 +4039,14 @@ async function loadLbData(tabName) {
     }
 
     if (items && items.length > 0) {
-      var myRank = items._myRank;
-      listEl.innerHTML = renderLbItems(items, tabName) + (myRank ? renderMyRank(myRank) : '');
+      var loggedIn = (typeof window.isLoggedIn === 'function' && window.isLoggedIn());
+      var myRank = loggedIn ? items._myRank : null;
+      var html = renderLbItems(items, tabName);
+      if (myRank) html += renderMyRank(myRank);
+      else if (!loggedIn) {
+        html += '<div style="text-align:center;color:#6b7f74;padding:16px 12px;margin-top:12px;border-radius:12px;background:rgba(58,140,92,0.04);font-size:0.82rem;">登录后查看你的排名</div>';
+      }
+      listEl.innerHTML = html;
     } else {
       listEl.innerHTML = '<div style="text-align:center;color:#6b7f74;padding:40px 0;">暂无排行数据<br><span style="font-size:0.78rem;color:#8a8a8a;">完成练习后即可上榜</span></div>';
     }
@@ -3137,12 +4435,7 @@ async function loadLbPageData(tabName) {
 
   listEl.innerHTML = '<div style="text-align:center;color:#6b7f74;padding:40px 0;">加载中...</div>';
 
-  // 未登录直接提示，不再本地降级
-  if (typeof window.isLoggedIn !== 'function' || !window.isLoggedIn()) {
-    listEl.innerHTML = '<div style="text-align:center;color:#6b7f74;padding:40px 0;">请先登录后查看全国排行<br><button onclick="window.showAuthModal && window.showAuthModal()" style="margin-top:12px;padding:8px 22px;border:none;border-radius:18px;background:var(--color-sage,#5a7d5c);color:#fff;font-size:0.86rem;cursor:pointer;">立即登录</button></div>';
-    return;
-  }
-
+  // 排行榜是公开数据，游客也可查看（仅未登录时不显示"我的排名"）
   try {
     var items = [];
     if (typeof window.getLeaderboard === 'function') {
@@ -3150,8 +4443,14 @@ async function loadLbPageData(tabName) {
     }
 
     if (items && items.length > 0) {
-      var myRank = items._myRank;
-      listEl.innerHTML = renderLbItems(items, tabName) + (myRank ? renderMyRank(myRank) : '');
+      var myRank = (typeof window.isLoggedIn === 'function' && window.isLoggedIn()) ? items._myRank : null;
+      var html = renderLbItems(items, tabName);
+      if (myRank) html += renderMyRank(myRank);
+      else if (typeof window.isLoggedIn !== 'function' || !window.isLoggedIn()) {
+        // 游客提示登录后可见自己的排名
+        html += '<div style="text-align:center;color:#6b7f74;padding:20px 12px;margin-top:12px;border-radius:12px;background:rgba(58,140,92,0.04);"><span style="font-size:0.84rem;">登录后查看你的排名</span> <button onclick="window.showAuthModal && window.showAuthModal()" style="margin-left:8px;padding:4px 14px;border:none;border-radius:14px;background:var(--color-sage,#5a7d5c);color:#fff;font-size:0.78rem;cursor:pointer;">登录</button></div>';
+      }
+      listEl.innerHTML = html;
     } else {
       listEl.innerHTML = '<div style="text-align:center;color:#6b7f74;padding:40px 0;">暂无排行数据<br><span style="font-size:0.78rem;color:#8a8a8a;">完成练习后即可上榜</span></div>';
     }

@@ -8,7 +8,7 @@
 
   // ===== 题目难度自动调整 =====
 
-  var DIFFICULTY_LABELS = ['', '基础', '简单', '中等', '较难', '困难'];
+  var DIFFICULTY_LABELS = ['', '简单', '较易', '中等', '较难', '困难'];
   var DIFFICULTY_COLORS = ['', '#3a8c5c', '#5a8c3a', '#c49b30', '#d47030', '#c43838'];
   var MIN_ANSWERS_FOR_ADJUST = 5; // 至少5次答题才调整难度
   var ACCURACY_THRESHOLDS = [0, 0.85, 0.7, 0.5, 0.3, 0]; // 正确率阈值：>=85%→1级, >=70%→2级, >=50%→3级, >=30%→4级, <30%→5级

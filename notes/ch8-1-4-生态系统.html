@@ -4,578 +4,779 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>第七章 生态学 · 生态系统 — 生物集训营笔记</title>
+<title>第八章 生态学 · 四、生态系统 — 生物集训营笔记</title>
 <style>
-:root {--bg:#fdfbf7;--bg2:#f5f0e8;--ink:#2c2416;--muted:#7a6e5e;--rule:#d6ccc0;--accent:#c0392b;--accent2:#8b4513;--highlight:#fff3cd;--note-bg:#fff8e7;--note-border:#e8c84a;}
-*{box-sizing:border-box;margin:0;padding:0;}
-body{font-family:"Noto Sans CJK SC","WenQuanYi Micro Hei","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;font-size:16px;line-height:1.8;color:var(--ink);background:var(--bg);}
-.cover{text-align:center;padding:4rem 2rem 3rem;border-bottom:3px double var(--rule);margin-bottom:0;background:linear-gradient(180deg,var(--bg2) 0%,var(--bg) 100%);}
-.cover .ch-num{font-size:1rem;color:var(--accent);letter-spacing:0.15em;text-transform:uppercase;margin-bottom:0.3rem;}
-.cover h1{font-size:2.2rem;font-weight:800;color:var(--ink);margin-bottom:0.5rem;letter-spacing:0.03em;}
-.cover .subtitle{font-size:1rem;color:var(--muted);}
-.cover .meta{margin-top:1.2rem;font-size:0.85rem;color:var(--muted);display:flex;justify-content:center;gap:2rem;flex-wrap:wrap;}
-.main-layout{max-width:1060px;margin:0 auto;padding:0 1.5rem;}
-.section-header{border-bottom:3px solid var(--accent);padding:2rem 0 0.6rem;margin-bottom:1.5rem;}
-.section-header .sec-num{font-size:0.9rem;color:var(--accent);font-weight:700;letter-spacing:0.08em;}
-.section-header h2{font-size:1.6rem;font-weight:800;color:var(--ink);margin-top:0.15rem;}
-.topic-header{margin:2rem 0 1rem;padding-left:0.8rem;border-left:4px solid var(--accent);}
-.topic-header h3{font-size:1.25rem;font-weight:700;color:var(--ink);}
-.subtopic-header{margin:1.5rem 0 0.8rem;}
-.subtopic-header h4{font-size:1.1rem;font-weight:700;color:var(--accent2);}
-.note-block{display:flex;gap:1.5rem;margin-bottom:1.2rem;align-items:flex-start;}
-.note-content{flex:1;padding:0.8rem 1rem;background:var(--bg2);border-radius:6px;border:1px solid var(--rule);}
-.note-content p{margin-bottom:0.5rem;}
-.note-content p:last-child{margin-bottom:0;}
-.note-content ul,.note-content ol{padding-left:1.5rem;margin:0.4rem 0;}
-.note-content li{margin-bottom:0.25rem;}
-.annotation{width:240px;flex-shrink:0;background:var(--note-bg);border:1px solid var(--note-border);border-radius:6px;padding:0.6rem 0.8rem;font-size:0.82rem;line-height:1.6;color:var(--accent2);position:relative;align-self:flex-start;}
-.annotation::before{content:"📝 批注";display:block;font-size:0.7rem;font-weight:700;color:var(--accent);letter-spacing:0.06em;margin-bottom:0.3rem;text-transform:uppercase;}
-.u{text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:3px;font-weight:600;}
-.u-double{text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:3px;text-decoration-style:double;font-weight:700;}
-.key-point{background:var(--highlight);padding:0.1em 0.3em;border-radius:3px;font-weight:600;border-bottom:1.5px solid var(--accent);}
-.table-wrap{overflow-x:auto;overflow-y:auto;max-height:600px;margin:1.5rem 0;border:1px solid var(--rule);border-radius:6px;}
-table{width:100%;border-collapse:collapse;font-size:0.9rem;min-width:800px;}
-table thead th{background:var(--accent);color:#fff;padding:0.6rem 0.8rem;font-weight:700;text-align:center;white-space:nowrap;}
-table tbody td{padding:0.5rem 0.8rem;border-bottom:1px solid var(--rule);vertical-align:top;}
-table tbody tr:nth-child(even){background:var(--bg2);}
-table tbody tr:last-child td{border-bottom:none;}
-table tbody td:first-child{font-weight:600;white-space:nowrap;text-align:center;background:var(--bg2);}
-figcaption{text-align:center;font-size:0.85rem;color:var(--muted);margin-top:0.4rem;}
-.diagram{margin:1.2rem 0;text-align:center;}.diagram img{max-width:100%;height:auto;border:1px solid var(--rule);border-radius:4px;}
-.summary-box{background:linear-gradient(135deg,#fdf2f2 0%,#fef9e7 100%);border:2px solid var(--accent);border-radius:8px;padding:1.2rem 1.5rem;margin:2rem 0;}
-.summary-box h4{color:var(--accent);font-size:1rem;margin-bottom:0.6rem;}
-.expand-block{background:#f0f7f4;border:1px dashed #7cb342;border-radius:6px;padding:0.5rem 0.9rem;margin:0.6rem 0 0;font-size:0.83rem;line-height:1.6;color:#3e6b3e;}
-.expand-block::before{content:"🔍 拓展";display:block;font-size:0.7rem;font-weight:700;color:#558b2f;letter-spacing:0.06em;margin-bottom:0.2rem;}
-.flow-box{background:var(--bg);border:1px solid var(--rule);border-radius:8px;padding:1.2rem;margin:1.2rem 0;text-align:center;}
-.flow-box .flow-title{font-size:0.85rem;font-weight:700;color:var(--accent);margin-bottom:0.8rem;}
-.flow-row{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:0.3rem;font-size:0.85rem;}
-.flow-item{background:var(--bg2);border:1px solid var(--rule);border-radius:4px;padding:0.25rem 0.6rem;white-space:nowrap;}
-.flow-arrow{color:var(--accent);font-weight:700;font-size:1.1rem;}
-footer{margin-top:3rem;padding:1.5rem;border-top:1px solid var(--rule);text-align:center;font-size:0.8rem;color:var(--muted);}
-@media(max-width:768px){.cover h1{font-size:1.5rem;}.note-block{flex-direction:column;}.annotation{width:100%;}.main-layout{padding:0 0.8rem;}table{font-size:0.78rem;min-width:600px;}}
+:root {
+  --bg: #fdfbf7; --bg2: #f5f0e8; --ink: #2c2416; --muted: #7a6e5e;
+  --rule: #d6ccc0; --accent: #c0392b; --accent2: #8b4513;
+  --highlight: #fff3cd; --note-bg: #fff8e7; --note-border: #e8c84a;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: "Noto Sans CJK SC", "WenQuanYi Micro Hei", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  font-size: 16px; line-height: 1.8; color: var(--ink); background: var(--bg);
+}
+.cover { text-align: center; padding: 4rem 2rem 3rem; border-bottom: 3px double var(--rule); margin-bottom: 0; background: linear-gradient(180deg, var(--bg2) 0%, var(--bg) 100%); }
+.cover .ch-num { font-size: 1rem; color: var(--accent); letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.3rem; }
+.cover h1 { font-size: 2.2rem; font-weight: 800; color: var(--ink); margin-bottom: 0.5rem; letter-spacing: 0.03em; }
+.cover .subtitle { font-size: 1rem; color: var(--muted); }
+.cover .meta { margin-top: 1.2rem; font-size: 0.85rem; color: var(--muted); display: flex; justify-content: center; gap: 2rem; flex-wrap: wrap; }
+.main-layout { max-width: 1060px; margin: 0 auto; padding: 0 1.5rem; }
+.section-header { border-bottom: 3px solid var(--accent); padding: 2rem 0 0.6rem; margin-bottom: 1.5rem; }
+.section-header .sec-num { font-size: 0.9rem; color: var(--accent); font-weight: 700; letter-spacing: 0.08em; }
+.section-header h2 { font-size: 1.6rem; font-weight: 800; color: var(--ink); margin-top: 0.15rem; }
+.topic-header { margin: 2rem 0 1rem; padding-left: 0.8rem; border-left: 4px solid var(--accent); }
+.topic-header h3 { font-size: 1.25rem; font-weight: 700; color: var(--ink); }
+.subtopic-header { margin: 1.5rem 0 0.8rem; }
+.subtopic-header h4 { font-size: 1.1rem; font-weight: 700; color: var(--accent2); }
+.note-block { display: flex; gap: 1.5rem; margin-bottom: 1.2rem; align-items: flex-start; }
+.note-content { flex: 1; padding: 0.8rem 1rem; background: var(--bg2); border-radius: 6px; border: 1px solid var(--rule); }
+.note-content p { margin-bottom: 0.5rem; }
+.note-content p:last-child { margin-bottom: 0; }
+.note-content ul, .note-content ol { padding-left: 1.5rem; margin: 0.4rem 0; }
+.note-content li { margin-bottom: 0.25rem; }
+.annotation { width: 240px; flex-shrink: 0; background: var(--note-bg); border: 1px solid var(--note-border); border-radius: 6px; padding: 0.6rem 0.8rem; font-size: 0.82rem; line-height: 1.6; color: var(--accent2); align-self: flex-start; }
+.annotation::before { content: "📝 批注"; display: block; font-size: 0.7rem; font-weight: 700; color: var(--accent); letter-spacing: 0.06em; margin-bottom: 0.3rem; text-transform: uppercase; }
+.u { text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 3px; font-weight: 600; }
+.u-double { text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 3px; text-decoration-style: double; font-weight: 700; }
+.key-point { background: var(--highlight); padding: 0.1em 0.3em; border-radius: 3px; font-weight: 600; border-bottom: 1.5px solid var(--accent); }
+.table-wrap { overflow-x: auto; overflow-y: auto; max-height: 600px; margin: 1.5rem 0; border: 1px solid var(--rule); border-radius: 6px; }
+table { width: 100%; border-collapse: collapse; font-size: 0.9rem; min-width: 800px; }
+table thead th { background: var(--accent); color: #fff; padding: 0.6rem 0.8rem; font-weight: 700; text-align: center; white-space: nowrap; }
+table tbody td { padding: 0.5rem 0.8rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
+table tbody tr:nth-child(even) { background: var(--bg2); }
+table tbody tr:last-child td { border-bottom: none; }
+table tbody td:first-child { font-weight: 600; white-space: nowrap; text-align: center; background: var(--bg2); }
+figcaption { text-align: center; font-size: 0.85rem; color: var(--muted); margin-top: 0.4rem; }
+.diagram { margin: 1.2rem 0; text-align: center; }
+.diagram img { max-width: 100%; height: auto; border: 1px solid var(--rule); border-radius: 4px; }
+.summary-box { background: linear-gradient(135deg, #fdf2f2 0%, #fef9e7 100%); border: 2px solid var(--accent); border-radius: 8px; padding: 1.2rem 1.5rem; margin: 2rem 0; }
+.summary-box h4 { color: var(--accent); font-size: 1rem; margin-bottom: 0.6rem; }
+.expand-block { background: #f0f7f4; border: 1px dashed #7cb342; border-radius: 6px; padding: 0.5rem 0.9rem; margin: 0.6rem 0 0; font-size: 0.83rem; line-height: 1.6; color: #3e6b3e; }
+.expand-block::before { content: "🔍 拓展"; display: block; font-size: 0.7rem; font-weight: 700; color: #558b2f; letter-spacing: 0.06em; margin-bottom: 0.2rem; }
+footer { margin-top: 3rem; padding: 1.5rem; border-top: 1px solid var(--rule); text-align: center; font-size: 0.8rem; color: var(--muted); }
+@media (max-width: 768px) {
+  .cover h1 { font-size: 1.5rem; }
+  .note-block { flex-direction: column; }
+  .annotation { width: 100%; }
+  .main-layout { padding: 0 0.8rem; }
+  table { font-size: 0.78rem; min-width: 600px; }
+}
 </style>
 </head>
 <body>
 
+<!-- ====== COVER ====== -->
 <div class="cover">
   <div class="ch-num">高中生物竞赛讲义 · 集训营</div>
-  <h1>第七章 生态学</h1>
-  <div class="subtitle">第四节 生态系统（Ecosystem）</div>
+  <h1>第八章 生态学</h1>
+  <div class="subtitle">第五节 生态系统</div>
   <div class="meta">
-    <span>参考教材: 孙儒泳《基础生态学》第3版 · 李博《生态学》 · OpenStax Biology 2e (CC BY 4.0)</span>
-    <span>整理日期: 2026年7月5日</span>
+    <span>📅 整理日期: 2026年7月8日</span>
+    <span>📚 参考: 苏州州《基础生态学-2》PPT(2026)</span>
   </div>
 </div>
+
 
 <div class="main-layout">
 
+<!-- ====== 四、生态系统 ====== -->
+<h3>四、生态系统</h3>
+
 <div class="section-header">
-  <div class="sec-num">7.4</div>
-  <h2>第四节 生态系统（Ecosystem）</h2>
+  <div class="sec-num">§1 生态系统的组成成分</div>
+  <h2>4 大基本成分 + 3 大功能群</h2>
 </div>
 
+<div class="topic-header"><h3>1.1 生态系统的定义与组成</h3></div>
 <div class="note-block">
   <div class="note-content">
-    <p><span class="u-double">生态系统（ecosystem）</span>概念由<span class="u">Tansley（1935）</span>首次提出：生态系统是生物群落与其非生物环境的统一体，通过能量流动和物质循环相互联系。生态系统的基本成分：<span class="key-point">非生物环境</span>（无机物、有机物、气候因素）、<span class="key-point">生产者</span>（绿色植物、光合细菌、化能合成细菌）、<span class="key-point">消费者</span>（一级/植食动物、二级/肉食动物、三级/顶级肉食动物）、<span class="key-point">分解者</span>（细菌、真菌、某些无脊椎动物）。</p>
-    <p>生态系统生态学的核心是<span class="u">能量流动</span>和<span class="u">物质循环</span>。能量流动是单向的（太阳→生产者→消费者→分解者→热能），而物质循环是闭合的。生态系统是生态学功能单位，而非分类单位。</p>
+    <p><span class="u-double">生态系统(ecosystem)</span>:在一定空间内,生物成分和非生物成分通过物质循环、能量流动和信息传递而相互作用、相互依存的统一整体。</p>
+    <p>生态系统 = <b>非生物成分 + 生物成分(群落)</b></p>
+    <p>4 大基本成分:</p>
+    <ol>
+      <li><b>①非生物成分(abiotic component)</b>:无机物、有机化合物、气候因素——光、水、温、气、土壤</li>
+      <li><b>②生产者(producer)</b>:自养生物——绿色植物 + 光合细菌(蓝藻、紫色硫细菌)</li>
+      <li><b>③消费者(consumer)</b>:异养生物——植食、肉食、杂食、寄生动物</li>
+      <li><b>④分解者(decomposer, 还原者)</b>:异养生物——细菌、真菌、放线菌、部分动物(蚯蚓、粪金龟)</li>
+    </ol>
+    <p>3 大功能群(分类):非生物成分 + 生产者 + 消费者 + 分解者(其中生物成分 3 类=生物群落)。</p>
   </div>
-  <div class="annotation">生态系统概念：Tansley（1935）首次提出。四大成分：非生物环境+生产者+消费者+分解者。能量流动单向，物质循环闭合。生态系统是功能单位。Odum兄弟（E.P. Odum和H.T. Odum）是生态系统生态学的奠基人。</div>
 </div>
 
-<!-- 一、食物链与食物网 -->
-<div class="topic-header"><h3>一、食物链（Food Chain）与食物网（Food Web）</h3></div>
-
+<div class="topic-header"><h3>1.2 生产者、消费者、分解者的辨析(奥赛易错)</h3></div>
 <div class="note-block">
   <div class="note-content">
-    <p><span class="u-double">食物链（food chain）</span>：生物之间通过营养关系形成的链状联系。三种类型：</p>
+    <p>📌 <span class="key-point">奥赛易错点</span>:</p>
     <ul>
-      <li><span class="key-point">捕食链（grazing food chain）</span>：植物→植食动物→肉食动物。以活体为起点。如：浮游植物→浮游动物→小鱼→大鱼→海鸟。陆地上：草→蝗虫→蛙→蛇→鹰。</li>
-      <li><span class="key-point">碎屑链（detritus food chain）</span>：死有机质→分解者→碎屑食者→捕食者。以死有机质为起点。在大多数生态系统中，碎屑链贡献的能量大于捕食链。森林中>90%的NPP通过碎屑链进入食物网。如：落叶→真菌/细菌→线虫→螨虫→蜈蚣→鸟。</li>
-      <li><span class="key-point">寄生链（parasitic food chain）</span>：宿主→寄生生物。生物量随营养级增大（与捕食链相反）。如：哺乳动物→跳蚤→原生动物→细菌→病毒。</li>
+      <li>细菌不都是分解者——有的细菌是生产者(硝化细菌、硫细菌、铁细菌——化能自养)<b>或消费者</b>(寄生细菌、病原菌)</li>
+      <li>植物不都是生产者——食虫植物(猪笼草、茅膏菜)是消费者;寄生植物(菟丝子)也是消费者</li>
+      <li>病毒是专性寄生生物,被视为消费者</li>
+      <li>以生物遗体、粪便、有机碎屑为食的动物(如蚯蚓、粪金龟、白蚁)是分解者</li>
     </ul>
-    <p><span class="u-double">食物网（food web）</span>：多个食物链相互交织形成的复杂网络。食物网体现了生态系统中营养关系的复杂性，是生态系统稳定性的基础。食物网越复杂，生态系统越稳定（冗余性高）。关键种（keystone species）的移除可能导致食物网结构的剧烈变化。</p>
-    <div class="expand-block">食物链的长度通常为3-5个营养级，很少超过6个。为什么食物链不长？①能量限制（Lindeman 10%效率，每级损失约90%能量）——到第5级时仅剩原始能量的0.01%；②种群大小限制——顶级捕食者需要较大的领地才能维持种群；③稳定性限制——长食物链的波动恢复时间更长（Pimm & Lawton 1977年的理论分析）。这些因素共同限制了食物链的长度。</div>
   </div>
-  <div class="annotation">食物链三种类型：捕食链（活体起点）、碎屑链（死有机质/森林中>90%NPP）、寄生链（生物量倒置）。食物网=多个食物链交织。食物链长度3-5级，受能量限制（10%效率）和稳定性限制。关键种移除→食物网结构剧变。记忆口诀："捕食活体碎屑死，寄生倒置特殊链，食物网交织稳更高"。</div>
+</div>
+
+<div class="summary-box">
+  <h4>§1 生态系统组成小结</h4>
+  <ul>
+    <li>生态系统 = <b>非生物成分 + 生产者 + 消费者 + 分解者</b>(4 大成分)</li>
+    <li>生物群落 = <b>生产者 + 消费者 + 分解者</b>(3 大功能群)</li>
+    <li>细菌:不全是分解者——光合/化能自养=生产者,寄生=消费者</li>
+    <li>植物:不全是生产者——食虫植物、寄生植物=消费者</li>
+    <li>病毒:专性寄生=消费者</li>
+  </ul>
+</div>
+
+
+<!-- ====== 2. 食物链与食物网 ====== -->
+<div class="section-header">
+  <div class="sec-num">§2 食物链、食物网与生态金字塔</div>
+  <h2>营养级、能量锥体、生物放大</h2>
+</div>
+
+<div class="topic-header"><h3>2.1 食物链的类型</h3></div>
+<div class="note-block">
+  <div class="note-content">
+    <p><b>食物链(food chain)</b>是指生态系统中不同生物之间在营养关系中形成的一环套一环似链条式的关系——物质和能量从植物开始,一级一级转移到食肉动物。<b>链上的每一环节称为营养级(trophic level)</b>。</p>
+    <p>食物链 2 大类型:</p>
+    <ul>
+      <li><b>牧食食物链(grazing food chain)</b>:又称<b>捕食食物链</b>,以<b>活的动植物</b>为起点
+        <ul>
+          <li>代表:绿色植物→草食动物→各级食肉动物</li>
+          <li>寄生食物链可看作捕食食物链的特殊类型</li>
+        </ul>
+      </li>
+      <li><b>腐食食物链(detrital food chain)</b>:又称<b>碎屑食物链</b>,从<b>死亡的有机体或腐屑</b>开始</li>
+    </ul>
+    <p>📌 <span class="key-point">奥赛典型</span>:须鲸以小型甲壳类动物为食——属于<b>缩短食物链</b>,降低营养级间的能量消耗——使须鲸能以较少营养级获得大量能量。</p>
+  </div>
+</div>
+
+<div class="topic-header"><h3>2.2 食物网与营养关系</h3></div>
+<div class="note-block">
+  <div class="note-content">
+    <p><b>食物网(food web)</b>:多种食物链相互交错形成的网状结构——反映系统中有机体之间的营养位置和相互关系。</p>
+    <p>特点:</p>
+    <ul>
+      <li>食物网是生态系统<span class="u">营养结构</span>的形象体现</li>
+      <li>各生物成分间通过食物网发生直接和间接联系,保持系统稳定性</li>
+      <li>能流和物质循环沿食物网进行</li>
+      <li>食物网是<span class="u">有毒污染物</span>转移、积累的途径</li>
+    </ul>
+  </div>
 </div>
 
 <div class="diagram">
-<svg viewBox="0 0 800 430" style="width:100%;max-width:700px;margin:1rem auto;display:block;font-family:sans-serif;">
+<svg viewBox="0 0 800 400" style="width:100%;max-width:700px;margin:1rem auto;display:block;font-family:sans-serif;">
   <defs>
-    <marker id="fa" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><polygon points="0 0, 9 4.5, 0 9" fill="#2c2416"/></marker>
-    <marker id="far" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><polygon points="0 0, 9 4.5, 0 9" fill="#c0392b"/></marker>
+    <marker id="ah5" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><polygon points="0 0, 9 4.5, 0 9" fill="#2c2416"/></marker>
+    <marker id="ah5r" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><polygon points="0 0, 9 4.5, 0 9" fill="#c0392b"/></marker>
   </defs>
-  <rect x="0" y="0" width="800" height="430" fill="#fdfbf7" stroke="#d6ccc0" rx="8"/>
-  <text x="400" y="30" text-anchor="middle" font-size="18" font-weight="700" fill="#2c2416">食物链 vs 食物网 对比</text>
+  <rect x="0" y="0" width="800" height="400" fill="#fdfbf7" stroke="#d6ccc0" rx="8"/>
+  <text x="400" y="28" text-anchor="middle" font-size="18" font-weight="700" fill="#2c2416">食物链 vs 食物网</text>
 
-  <!-- 左：食物链 -->
-  <rect x="20" y="50" width="370" height="365" rx="8" fill="#f5f0e8" stroke="#8b4513" stroke-width="1.3"/>
-  <text x="205" y="74" text-anchor="middle" font-size="15" font-weight="700" fill="#8b4513">食物链 Food Chain（线性）</text>
-  <g font-size="12" font-weight="700" fill="#2c2416">
-    <rect x="40" y="96" width="74" height="40" rx="5" fill="#a5d6a7" stroke="#558b2f"/><text x="77" y="120" text-anchor="middle">草</text>
-    <line x1="116" y1="116" x2="140" y2="116" stroke="#2c2416" stroke-width="1.8" marker-end="url(#fa)"/>
-    <rect x="142" y="96" width="74" height="40" rx="5" fill="#ffe0b2" stroke="#8b4513"/><text x="179" y="120" text-anchor="middle">兔</text>
-    <line x1="218" y1="116" x2="242" y2="116" stroke="#2c2416" stroke-width="1.8" marker-end="url(#fa)"/>
-    <rect x="244" y="96" width="74" height="40" rx="5" fill="#ef9a9a" stroke="#c0392b"/><text x="281" y="120" text-anchor="middle">狐</text>
-    <line x1="320" y1="116" x2="344" y2="116" stroke="#2c2416" stroke-width="1.8" marker-end="url(#fa)"/>
-    <rect x="346" y="96" width="44" height="40" rx="5" fill="#2c2416"/><text x="368" y="120" text-anchor="middle" fill="#fff">鹰</text>
-  </g>
-  <text x="77" y="154" text-anchor="middle" font-size="9" fill="#558b2f">生产者</text>
-  <text x="179" y="154" text-anchor="middle" font-size="9" fill="#8b4513">初级消费者</text>
-  <text x="281" y="154" text-anchor="middle" font-size="9" fill="#c0392b">次级消费者</text>
-  <text x="368" y="154" text-anchor="middle" font-size="9" fill="#2c2416">三级消费者</text>
-  <text x="205" y="176" text-anchor="middle" font-size="10" fill="#7a6e5e">营养级1 → 2 → 3 → 4（单向链状）</text>
-  <!-- 三种类型 -->
-  <line x1="40" y1="190" x2="370" y2="190" stroke="#d6ccc0"/>
-  <text x="40" y="210" font-size="12" font-weight="700" fill="#c0392b">三种食物链类型：</text>
-  <text x="40" y="232" font-size="11" fill="#2c2416"><tspan font-weight="700">① 捕食链：</tspan>草 → 兔 → 狐（活体起点）</text>
-  <text x="40" y="252" font-size="11" fill="#2c2416"><tspan font-weight="700">② 碎屑链：</tspan>落叶 → 真菌 → 线虫 → 螨（死有机质）</text>
-  <text x="40" y="272" font-size="11" fill="#2c2416"><tspan font-weight="700">③ 寄生链：</tspan>哺乳动物 → 跳蚤 → 原虫 → 细菌</text>
-  <rect x="40" y="288" width="330" height="116" rx="5" fill="#fff8e7" stroke="#e8c84a"/>
-  <text x="55" y="308" font-size="11" fill="#8b4513" font-weight="700">特点：</text>
-  <text x="55" y="328" font-size="10" fill="#8b4513">· 长度通常3-5营养级，很少超过6级</text>
-  <text x="55" y="346" font-size="10" fill="#8b4513">· 受10%能量效率限制（每级损失90%）</text>
-  <text x="55" y="364" font-size="10" fill="#8b4513">· 森林中碎屑链贡献 &gt;90% NPP</text>
-  <text x="55" y="382" font-size="10" fill="#8b4513">· 寄生链生物量随营养级增大（倒置）</text>
-  <text x="55" y="398" font-size="10" fill="#c0392b">· 起点必须是生产者（捕食/碎屑）</text>
+  <!-- 左半：食物链 -->
+  <text x="190" y="54" text-anchor="middle" font-size="14" font-weight="700" fill="#c0392b">食物链（Food Chain）—— 线性</text>
+  <rect x="40" y="70" width="90" height="40" rx="6" fill="#558b2f" opacity="0.2" stroke="#558b2f" stroke-width="1.2"/>
+  <text x="85" y="95" text-anchor="middle" font-size="11" font-weight="600" fill="#558b2f">绿色植物</text>
+  <line x1="132" y1="90" x2="148" y2="90" stroke="#2c2416" stroke-width="1.2" marker-end="url(#ah5)"/>
+  <rect x="150" y="70" width="80" height="40" rx="6" fill="#1565c0" opacity="0.15" stroke="#1565c0" stroke-width="1.2"/>
+  <text x="190" y="95" text-anchor="middle" font-size="11" font-weight="600" fill="#1565c0">草食动物</text>
+  <line x1="232" y1="90" x2="248" y2="90" stroke="#2c2416" stroke-width="1.2" marker-end="url(#ah5)"/>
+  <rect x="250" y="70" width="80" height="40" rx="6" fill="#8b4513" opacity="0.2" stroke="#8b4513" stroke-width="1.2"/>
+  <text x="290" y="95" text-anchor="middle" font-size="11" font-weight="600" fill="#8b4513">一级食肉</text>
+  <line x1="332" y1="90" x2="348" y2="90" stroke="#2c2416" stroke-width="1.2" marker-end="url(#ah5)"/>
+  <rect x="350" y="70" width="80" height="40" rx="6" fill="#c0392b" opacity="0.2" stroke="#c0392b" stroke-width="1.2"/>
+  <text x="390" y="95" text-anchor="middle" font-size="11" font-weight="600" fill="#c0392b">二级食肉</text>
 
-  <!-- 右：食物网 -->
-  <rect x="410" y="50" width="370" height="365" rx="8" fill="#f0f7f4" stroke="#558b2f" stroke-width="1.3"/>
-  <text x="595" y="74" text-anchor="middle" font-size="15" font-weight="700" fill="#558b2f">食物网 Food Web（网状）</text>
-  <!-- 连线（先画线后画节点） -->
-  <g stroke="#2c2416" stroke-width="1.4" fill="none" marker-end="url(#fa)">
-    <line x1="475" y1="288" x2="475" y2="236"/><line x1="475" y1="288" x2="560" y2="236"/>
-    <line x1="560" y1="288" x2="560" y2="236"/><line x1="650" y1="288" x2="660" y2="236"/>
-    <line x1="475" y1="208" x2="495" y2="166"/><line x1="560" y1="208" x2="495" y2="166"/>
-    <line x1="660" y1="208" x2="615" y2="166"/><line x1="475" y1="208" x2="615" y2="166"/>
-    <line x1="495" y1="138" x2="560" y2="100"/><line x1="615" y1="138" x2="560" y2="100"/>
-    <line x1="495" y1="138" x2="560" y2="138" stroke="#c0392b" marker-end="url(#far)"/>
-  </g>
-  <!-- 节点：生产者 -->
-  <g font-size="11" font-weight="700">
-    <ellipse cx="475" cy="300" rx="28" ry="16" fill="#a5d6a7" stroke="#558b2f"/><text x="475" y="304" text-anchor="middle" fill="#2c2416">草</text>
-    <ellipse cx="560" cy="300" rx="28" ry="16" fill="#a5d6a7" stroke="#558b2f"/><text x="560" y="304" text-anchor="middle" fill="#2c2416">灌木</text>
-    <ellipse cx="650" cy="300" rx="28" ry="16" fill="#a5d6a7" stroke="#558b2f"/><text x="650" y="304" text-anchor="middle" fill="#2c2416">树</text>
-  </g>
-  <!-- 初级消费者 -->
-  <g font-size="11" font-weight="700">
-    <ellipse cx="475" cy="222" rx="28" ry="16" fill="#ffe0b2" stroke="#8b4513"/><text x="475" y="226" text-anchor="middle" fill="#2c2416">兔</text>
-    <ellipse cx="560" cy="222" rx="28" ry="16" fill="#ffe0b2" stroke="#8b4513"/><text x="560" y="226" text-anchor="middle" fill="#2c2416">鹿</text>
-    <ellipse cx="660" cy="222" rx="28" ry="16" fill="#ffe0b2" stroke="#8b4513"/><text x="660" y="226" text-anchor="middle" fill="#2c2416">虫</text>
-  </g>
-  <!-- 次级消费者 -->
-  <g font-size="11" font-weight="700">
-    <ellipse cx="495" cy="152" rx="28" ry="16" fill="#ef9a9a" stroke="#c0392b"/><text x="495" y="156" text-anchor="middle" fill="#2c2416">狐</text>
-    <ellipse cx="615" cy="152" rx="28" ry="16" fill="#ef9a9a" stroke="#c0392b"/><text x="615" y="156" text-anchor="middle" fill="#2c2416">鸟</text>
-  </g>
-  <!-- 三级消费者 -->
-  <ellipse cx="560" cy="86" rx="28" ry="16" fill="#2c2416" stroke="#2c2416"/><text x="560" y="90" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">鹰</text>
-  <text x="595" y="338" text-anchor="middle" font-size="10" fill="#558b2f">多条食物链交织成网</text>
-  <rect x="430" y="352" width="330" height="52" rx="5" fill="#fff8e7" stroke="#e8c84a"/>
-  <text x="595" y="370" text-anchor="middle" font-size="11" fill="#8b4513" font-weight="700">特点：</text>
-  <text x="595" y="386" text-anchor="middle" font-size="10" fill="#8b4513">食物网越复杂 → 冗余性高 → 系统越稳定</text>
-  <text x="595" y="400" text-anchor="middle" font-size="10" fill="#c0392b">关键种移除 → 食物网结构剧变</text>
+  <text x="190" y="130" text-anchor="middle" font-size="10" fill="#7a6e5e">牧食食物链：活体→活体→活体</text>
+
+  <!-- 腐食食物链 -->
+  <rect x="40" y="146" width="90" height="36" rx="6" fill="#7a6e5e" opacity="0.15" stroke="#7a6e5e" stroke-width="1.2"/>
+  <text x="85" y="169" text-anchor="middle" font-size="10" fill="#7a6e5e">死亡有机体</text>
+  <line x1="132" y1="164" x2="148" y2="164" stroke="#2c2416" stroke-width="1.2" marker-end="url(#ah5)"/>
+  <rect x="150" y="146" width="80" height="36" rx="6" fill="#8b4513" opacity="0.15" stroke="#8b4513" stroke-width="1.2"/>
+  <text x="190" y="169" text-anchor="middle" font-size="10" fill="#8b4513">分解者</text>
+  <line x1="232" y1="164" x2="248" y2="164" stroke="#2c2416" stroke-width="1.2" marker-end="url(#ah5)"/>
+  <rect x="250" y="146" width="80" height="36" rx="6" fill="#1565c0" opacity="0.1" stroke="#1565c0" stroke-width="1.2"/>
+  <text x="290" y="169" text-anchor="middle" font-size="10" fill="#1565c0">腐食动物</text>
+  <text x="190" y="200" text-anchor="middle" font-size="10" fill="#7a6e5e">腐食食物链：死亡体→分解者→腐食动物</text>
+
+  <!-- 分隔线 -->
+  <line x1="420" y1="50" x2="420" y2="220" stroke="#d6ccc0" stroke-width="1.5" stroke-dasharray="4,3"/>
+
+  <!-- 右半：食物网 -->
+  <text x="605" y="54" text-anchor="middle" font-size="14" font-weight="700" fill="#c0392b">食物网（Food Web）—— 网状</text>
+  <!-- 节点 -->
+  <circle cx="460" cy="90" r="24" fill="#558b2f" opacity="0.2" stroke="#558b2f" stroke-width="1.5"/>
+  <text x="460" y="94" text-anchor="middle" font-size="9" font-weight="600" fill="#558b2f">草本</text>
+  <circle cx="560" cy="80" r="22" fill="#558b2f" opacity="0.2" stroke="#558b2f" stroke-width="1.5"/>
+  <text x="560" y="84" text-anchor="middle" font-size="9" font-weight="600" fill="#558b2f">灌木</text>
+  <circle cx="660" cy="90" r="22" fill="#558b2f" opacity="0.2" stroke="#558b2f" stroke-width="1.5"/>
+  <text x="660" y="94" text-anchor="middle" font-size="9" font-weight="600" fill="#558b2f">乔木</text>
+  <circle cx="510" cy="150" r="22" fill="#1565c0" opacity="0.15" stroke="#1565c0" stroke-width="1.5"/>
+  <text x="510" y="154" text-anchor="middle" font-size="9" font-weight="600" fill="#1565c0">昆虫</text>
+  <circle cx="610" cy="150" r="22" fill="#1565c0" opacity="0.15" stroke="#1565c0" stroke-width="1.5"/>
+  <text x="610" y="154" text-anchor="middle" font-size="9" font-weight="600" fill="#1565c0">兔</text>
+  <circle cx="700" cy="150" r="22" fill="#1565c0" opacity="0.15" stroke="#1565c0" stroke-width="1.5"/>
+  <text x="700" y="154" text-anchor="middle" font-size="9" font-weight="600" fill="#1565c0">鹿</text>
+  <circle cx="560" cy="210" r="22" fill="#8b4513" opacity="0.2" stroke="#8b4513" stroke-width="1.5"/>
+  <text x="560" y="214" text-anchor="middle" font-size="9" font-weight="600" fill="#8b4513">蛙</text>
+  <circle cx="660" cy="210" r="22" fill="#8b4513" opacity="0.2" stroke="#8b4513" stroke-width="1.5"/>
+  <text x="660" y="214" text-anchor="middle" font-size="9" font-weight="600" fill="#8b4513">狼</text>
+  <!-- 连线 -->
+  <line x1="460" y1="114" x2="510" y2="128" stroke="#2c2416" stroke-width="1" marker-end="url(#ah5)"/>
+  <line x1="460" y1="114" x2="610" y2="128" stroke="#2c2416" stroke-width="1" marker-end="url(#ah5)"/>
+  <line x1="560" y1="102" x2="510" y2="128" stroke="#2c2416" stroke-width="1" marker-end="url(#ah5)"/>
+  <line x1="560" y1="102" x2="610" y2="128" stroke="#2c2416" stroke-width="1" marker-end="url(#ah5)"/>
+  <line x1="660" y1="112" x2="610" y2="128" stroke="#2c2416" stroke-width="1" marker-end="url(#ah5)"/>
+  <line x1="660" y1="112" x2="700" y2="128" stroke="#2c2416" stroke-width="1" marker-end="url(#ah5)"/>
+  <line x1="510" y1="172" x2="560" y2="188" stroke="#2c2416" stroke-width="1" marker-end="url(#ah5)"/>
+  <line x1="610" y1="172" x2="560" y2="188" stroke="#2c2416" stroke-width="1" marker-end="url(#ah5)"/>
+  <line x1="610" y1="172" x2="660" y2="188" stroke="#2c2416" stroke-width="1" marker-end="url(#ah5)"/>
+  <line x1="700" y1="172" x2="660" y2="188" stroke="#2c2416" stroke-width="1" marker-end="url(#ah5)"/>
+
+  <!-- 底部注释 -->
+  <rect x="20" y="240" width="760" height="146" rx="6" fill="#fff8e7" stroke="#e8c84a"/>
+  <text x="400" y="262" text-anchor="middle" font-size="12" font-weight="700" fill="#c0392b">竞赛要点</text>
+  <text x="40" y="284" font-size="11" fill="#8b4513"><tspan font-weight="700">食物链2大类型：</tspan>牧食（捕食）链——以活体为起点（植物→草食→食肉）；腐食（碎屑）链——以死亡有机体为起点</text>
+  <text x="40" y="304" font-size="11" fill="#8b4513"><tspan font-weight="700">食物网：</tspan>多条食物链交叉形成网状结构——更稳定，一个物种消失不会导致整个系统崩溃</text>
+  <text x="40" y="324" font-size="11" fill="#8b4513"><tspan font-weight="700">营养级：</tspan>食物链上每一环节；能量沿食物链单向流动、物质循环</text>
+  <text x="40" y="344" font-size="11" fill="#8b4513"><tspan font-weight="700">📌 须鲸案例：</tspan>须鲸以小型甲壳类为食——属于缩短食物链，降低营养级间能量消耗</text>
+  <text x="40" y="364" font-size="11" fill="#8b4513"><tspan font-weight="700">📌 食物链起点：</tspan>牧食链起点是生产者（非阳光）；腐食链起点是死亡有机体（非分解者）</text>
 </svg>
-  <figcaption>图1：食物链（线性，3种类型）与食物网（网状，多条链交织）对比——食物网复杂度决定生态系统稳定性</figcaption>
+  <figcaption>图1：食物链与食物网对比——左侧为线性食物链（牧食链+腐食链），右侧为网状食物网（多物种交叉关联），食物网更稳定</figcaption>
 </div>
 
-<!-- 二、营养级与生态金字塔 -->
-<div class="topic-header"><h3>二、营养级（Trophic Level）与生态金字塔（Ecological Pyramid）</h3></div>
-
+<div class="topic-header"><h3>2.3 生态金字塔(3 大类型)</h3></div>
 <div class="note-block">
   <div class="note-content">
-    <p><span class="u-double">营养级（trophic level）</span>：食物链中生物所处的营养位置。第一营养级=生产者，第二营养级=初级消费者，第三营养级=次级消费者，依此类推。Elton（1927）首次提出营养级和生态金字塔概念。</p>
-    <p><span class="key-point">三种生态金字塔</span>：</p>
+    <p>营养级之间特定的数量关系用生态金字塔表示,分 3 大类型:</p>
+    <div class="table-wrap">
+<table>
+<thead><tr><th>类型</th><th>度量</th><th>是否一定呈正金字塔</th><th>反例(倒置情况)</th></tr></thead>
+<tbody>
+<tr><td><b>数量锥体(pyramid of numbers)</b></td><td>各营养级个体数</td><td>否</td><td>树→蚜虫(1 棵树支持大量蚜虫,数量倒置)</td></tr>
+<tr><td><b>生物量锥体(pyramid of biomass)</b></td><td>各营养级现存量</td><td>通常正</td><td>海洋:浮游植物生物量 < 浮游动物(寿命短,周转快)</td></tr>
+<tr><td><b>能量锥体(pyramid of energy)</b></td><td>各营养级能量流</td><td><b>一定正</b>(无倒置)</td><td>无——热力学第二定律保证</td></tr>
+</tbody>
+</table>
+</div>
+<figcaption>表 2-1 3 大生态金字塔对比(奥赛核心表)</figcaption>
+    <p>📌 <span class="key-point">奥赛判断</span>:</p>
     <ul>
-      <li><span class="key-point">数量金字塔（pyramid of numbers）</span>：各营养级的个体数量。可正可倒。如：一株大树（生产者）→许多昆虫（消费者）→数只鸟（消费者），呈倒金字塔。Elton（1927）首次提出。</li>
-      <li><span class="key-point">生物量金字塔（pyramid of biomass）</span>：各营养级的总生物量（干重）。陆地上通常为正金字塔，海洋中可能倒置——浮游植物生物量小但周转快，可支持更大的浮游动物生物量。如英吉利海峡的浮游植物生物量（4g/m²）<浮游动物生物量（21g/m²）。</li>
-      <li><span class="key-point">能量金字塔（pyramid of energy）</span>：各营养级的总能量（kJ/m²/yr）。<span class="u-double">永远为正金字塔</span>，因为能量在传递中逐级递减（热力学第二定律）。能量金字塔是生态系统中最可靠的量化指标。Lindeman（1942）在Cedar Bog Lake的研究中首次定量描述了能量金字塔。</li>
+      <li>数量金字塔不一定正金字塔:松毛虫和松树——松毛虫数量大于松树(松毛虫个体小)</li>
+      <li>生物量金字塔不一定正:海洋浮游生态系统(浮游植物生物量反小于浮游动物)</li>
+      <li><b>能量金字塔必为正</b>——热力学第二定律保证能量逐级递减</li>
     </ul>
-    <div class="expand-block">为什么海洋中生物量金字塔可以倒置？这是因为浮游植物的周转率极高——它们生长快、寿命短、被捕食率高。虽然某一时刻的生物量小，但在一年中的总生产量（GPP）远大于浮游动物。因此能量金字塔仍然为正。这说明了为什么能量金字塔是衡量生态系统营养结构最可靠的指标——它不受"现存量vs流量"差异的影响。生态效率（ecological efficiency）：林德曼效率（Lindeman efficiency）= 第n+1营养级同化量/第n营养级同化量 × 100%，通常约10%。</div>
   </div>
-  <div class="annotation">三种生态金字塔是联赛高频考点。数量金字塔：可正可倒（大树<昆虫<鸟）。生物量金字塔：陆正海倒（浮游植物周转快）。能量金字塔：永远正（热力学第二定律/Lindeman 1942）。林德曼效率≈10%。海洋倒金字塔原因：浮游植物周转率高。记忆口诀："数量可倒生物量海倒，能量永远正金字塔"。</div>
 </div>
 
 <div class="diagram">
   <img src="assets/fig_eco_energy_pyramid.jpg" alt="能量金字塔" style="max-width:100%;border:1px solid var(--rule);border-radius:4px;">
-  <figcaption>图2：能量金字塔——各营养级能量逐级递减，永远是正金字塔形（热力学第二定律决定）</figcaption>
+  <figcaption>图2：能量金字塔——能量沿营养级逐级递减（10%定律），能量锥体必为正金字塔（热力学第二定律保证）</figcaption>
 </div>
 
-<!-- 三、Lindeman 10%效率 -->
-<div class="topic-header"><h3>三、Lindeman 10%效率与初级生产量</h3></div>
+<div class="topic-header"><h3>2.4 上行控制 vs 下行控制</h3></div>
+<div class="note-block">
+  <div class="note-content">
+    <p>营养级之间 2 类调控:</p>
+    <ul>
+      <li><b>上行控制(bottom-up control)</b>:低营养级(资源)调控高营养级——资源限制从下往上传递</li>
+      <li><b>下行控制(top-down control)</b>:高营养级(捕食者)调控低营养级——通过捕食控制下层</li>
+    </ul>
+    <p>奥赛典型"下行控制":</p>
+    <ul>
+      <li>用赤眼蜂防治棉铃虫、玉米螟——捕食控制</li>
+      <li>将苏云金芽孢杆菌毒素基因转入烟草——基因工程控制</li>
+      <li>加速秋期收割并翻耕,减少田间鼠类冬贮食物——破坏食物资源</li>
+    </ul>
+    <p>📌 <span class="key-point">奥赛易错</span>:<b>调节田间氮肥,优化小麦生长,控制麦秆蝇</b>——是上行控制(从营养级下层资源调节,不是下行)。</p>
+  </div>
+</div>
+
+<div class="summary-box">
+  <h4>§2 食物链与生态金字塔小结</h4>
+  <ul>
+    <li>食物链 2 大类:<b>牧食食物链(活的动植物为起点)/ 腐食食物链(死有机体或腐屑为起点)</b></li>
+    <li>食物网 = 多种食物链交错形成的网状结构</li>
+    <li><b>生态金字塔 3 类型</b>:数量锥体(不一定正,松毛虫/松树例)/ 生物量锥体(海洋反例)/ 能量锥体(必正)</li>
+    <li><b>能量锥体必正</b>:热力学第二定律保证</li>
+    <li>调控 2 类型:<b>上行控制(低营养级→高)</b>/ <b>下行控制(高营养级→低)</b></li>
+    <li>奥赛典型下行控制:赤眼蜂防治棉铃虫、Bt 毒蛋白基因工程</li>
+  </ul>
+</div>
+
+
+<!-- ====== 3. 生态系统的稳定性 ====== -->
+<div class="section-header">
+  <div class="sec-num">§3 生态系统的稳定性</div>
+  <h2>抵抗力、恢复力、负反馈调节</h2>
+</div>
 
 <div class="note-block">
   <div class="note-content">
-    <p><span class="u-double">Lindeman（1942）</span>在明尼苏达州Cedar Bog Lake的经典研究奠定了生态系统能量学基础。他发现在营养级之间能量传递效率约为<span class="key-point">10%</span>（后人称为"Lindeman 10%法则"或"十分之一法则"）。实际上，生态效率在不同生态系统中变化很大（2-40%），但10%是一个有用的近似值。</p>
-    <p><span class="key-point">初级生产量相关概念</span>：</p>
+    <p><b>生态系统的稳定性(ecosS)</b>定义:ecos 通过发育和调节达到一种稳定的状态,表现为结构、功能、能量输入和输出的稳定,当受到没有超过一定限度的外来干扰时,系统仍保持平衡,通过自我调节恢复原状。</p>
+    <p>包含 2 大属性:</p>
     <ul>
-      <li><span class="key-point">GPP（Gross Primary Production，总初级生产力）</span>：植物光合作用固定的总能量（或总有机物量）。单位：kJ/m²/yr 或 gC/m²/yr。</li>
-      <li><span class="key-point">NPP（Net Primary Production，净初级生产力）</span>：GPP减去植物自养呼吸（R_a）消耗后的剩余能量。NPP = GPP - R_a。NPP是可供消费者和分解者利用的能量（即下一营养级的能量基础）。</li>
-      <li><span class="key-point">NEP（Net Ecosystem Production，净生态系统生产力）</span>：NPP减去异养呼吸（R_h）。NEP = NPP - R_h = GPP - (R_a + R_h)。NEP表示生态系统净吸收或净排放的CO₂量。NEP>0=碳汇，NEP<0=碳源。</li>
-      <li><span class="key-point">NBP（Net Biome Production，净生物群系生产力）</span>：NEP减去干扰（火、砍伐、放牧）损失的碳。NBP是长期尺度上生态系统的净碳平衡。</li>
+      <li><b>抵抗力稳定性(resistance stability)</b>:抗干扰的能力——如热带雨林 vs 苔原</li>
+      <li><b>恢复力稳定性(resilience stability)</b>:受扰动后恢复原状的能力——如荒漠的恢复速度</li>
     </ul>
-    <p><span class="key-point">全球NPP格局</span>：陆地NPP最高的生态系统：热带雨林（~2200 gC/m²/yr）、湿地/河口（~2000-2500 gC/m²/yr）、温带森林（~1200 gC/m²/yr）。海洋NPP最高的区域：上升流区（upwelling zone，如秘鲁沿海、非洲西海岸）、大陆架。限制陆地NPP的因素：温度、水分、营养盐（N、P、K）、光照。限制海洋NPP的因素：营养盐（N、P、Fe——高营养盐低叶绿素HNLC区域，如南大洋，铁是限制因子）、光照（深度）。</p>
-    <div class="expand-block">Lindeman效率的五个组成部分：①消费效率（consumption efficiency）：被取食的比例（通常很低，<10-50%）；②同化效率（assimilation efficiency）：被同化的比例（食草动物低~20-50%，食肉动物高~80%）；③生产效率（production efficiency）：同化能量中转化为新生物量的比例（温血动物低~1-5%，变温动物高~10-30%）；④总生态效率=消费效率×同化效率×生产效率≈10%；⑤各营养级未被利用的能量（如落叶未被取食）进入碎屑链。实际上，"10%法则"在大多数情况下高估了传递效率（实际常为5-10%）。</div>
+    <p>一般规律:抵抗力高的生态系统,恢复力低——但有例外(如北方针叶林,抵抗力强,被砍伐后难以恢复)。</p>
+    <p><span class="u-double">稳定性机制</span>:</p>
+    <ul>
+      <li><b>负反馈调节</b>(negative feedback)是维持生态系统稳定性的主要机制</li>
+      <li>正反馈有时是稳定的:双壳类滤食藻类→水清→阻止富营养化→改善环境(阿利效应);贫瘠环境中的沃岛效应(植物在贫瘠地改良土壤,反过来促进植物生长)</li>
+    </ul>
+    <p>📌 <span class="key-point">奥赛判断</span>:负反馈是主要机制;但<span class="u">不是所有正反馈都是负面的</span>——要看到正反馈的"自稳定"功能。</p>
   </div>
-  <div class="annotation">Lindeman效率是联赛超高频考点。Lindeman（1942）Cedar Bog Lake。GPP=总固定能量，NPP=GPP-R_a，NEP=NPP-R_h，NBP=NEP-干扰。NPP最高：热带雨林（~2200）/湿地/河口。海洋NPP限制：营养盐（N/P/Fe/HNLC）。TPP（海洋）≈NPP（陆地）≈50×10¹⁵gC/yr。记忆口诀："GPP总固定，NPP减自养，NEP减异养，NBP减干扰，林德曼十分之一"。</div>
 </div>
 
-<!-- 初级生产量限制因素 -->
-<div class="table-wrap">
-  <table>
-    <thead><tr><th>限制因素</th><th>主要影响</th><th>典型区域</th></tr></thead>
-    <tbody>
-      <tr><td>温度</td><td>影响酶活性、生长季长度</td><td>高纬度/高海拔</td></tr>
-      <tr><td>水分</td><td>气孔关闭→CO₂吸收下降</td><td>干旱/半干旱地区</td></tr>
-      <tr><td>氮（N）</td><td>蛋白质和核酸合成</td><td>大多数陆地生态系统</td></tr>
-      <tr><td>磷（P）</td><td>ATP、核酸、膜磷脂</td><td>热带土壤（老土壤缺P）</td></tr>
-      <tr><td>铁（Fe）</td><td>光合电子传递链</td><td>南大洋等HNLC区域</td></tr>
-      <tr><td>光照</td><td>光合作用能量来源</td><td>深海/浓密林下</td></tr>
-    </tbody>
-  </table>
+<div class="summary-box">
+  <h4>§3 生态系统稳定性小结</h4>
+  <ul>
+    <li>稳定性 2 属性:抵抗力(抗干扰)+ 恢复力(恢复原状)</li>
+    <li>一般规律:抵抗力高则恢复力低(北方针叶林例外——抗火但难恢复)</li>
+    <li>主要机制:负反馈调节</li>
+    <li>正反馈有时是稳定的:阿利效应(双壳类滤食→水清)、沃岛效应(植物改善贫瘠土壤)</li>
+    <li>奥赛典型:不是所有正反馈都负面——水污染至鱼虾死亡加剧污染是负面的正反馈</li>
+  </ul>
+</div>
+
+
+<!-- ====== 4. 初级生产量与黑白瓶法 ====== -->
+<div class="section-header">
+  <div class="sec-num">§4 初级生产量与黑白瓶法</div>
+  <h2>总初级生产量、净初级生产量、呼吸量</h2>
+</div>
+
+<div class="topic-header"><h3>4.1 生产量的概念</h3></div>
+<div class="note-block">
+  <div class="note-content">
+    <p><b>生物量(biomass)</b>:某一特定时刻和空间,现有有机体的量,可用单位面积或体积的个体数、重量(g·m⁻²)或含能量(J·m⁻²)来表示,是一种<b>现存量(standing crop)</b>。</p>
+    <p><b>生产量(production)</b>:在一定时间阶段中,某个种群或生态系统所新生产出的有机体的数量、重量或能量。</p>
+    <p><b>总初级生产量(GPP, Gross Primary Production)</b>:植物在单位面积、单位时间内,通过光合作用固定太阳能的量——单位 J·m⁻²·a⁻¹。</p>
+    <p><b>净初级生产量(NPP, Net Primary Production)</b>:总初级生产量减去呼吸作用消耗掉的,余下的有机物质。</p>
+    <p style="text-align:center"><b>NPP = GPP - R(呼吸消耗)</b></p>
+  </div>
+</div>
+
+<div class="topic-header"><h3>4.2 黑白瓶法(BOD 法)</h3></div>
+<div class="note-block">
+  <div class="note-content">
+    <p><b>黑白瓶法</b>(light-dark bottle method):测定水体初级生产力的经典方法。</p>
+    <ul>
+      <li><b>白瓶</b>(完全透光):水样中既有光合又有呼吸,测得<b>净光合作用</b>(净产氧量) = <b>WDO = LB - IB</b>(白瓶溶氧 - 初始溶氧)</li>
+      <li><b>黑瓶</b>(完全不透光):只进行呼吸作用,测得<b>呼吸量</b> = <b>BDO = IB - DB</b>(初始溶氧 - 黑瓶溶氧)</li>
+      <li><b>对照瓶</b>:消除误差(初始溶氧 = IB)</li>
+    </ul>
+    <p>计算公式:</p>
+    <ul>
+      <li><b>总生产量(GPP) = 净光合 + 呼吸 = WDO + BDO = LB - DB</b></li>
+      <li><b>净生产量(NPP) = 净光合 = WDO = LB - IB</b></li>
+      <li><b>呼吸量(R) = BDO = IB - DB</b></li>
+    </ul>
+    <p>📌 <span class="key-point">奥赛典型</span>:若黑瓶损坏(无法测得 DB),则无法获得:① 总生产量(需 LB-DB)② 呼吸量(需 IB-DB)——但能获得净生产量(需 LB-IB)——所以选"总生产量 + 呼吸量"无法获得。</p>
+    <p>判断生态系统自养/异养:</p>
+    <ul>
+      <li><b>WDO - BDO > 0</b>:有自养生物(净产氧)</li>
+      <li><b>WDO - BDO = 0</b>:无自养生物</li>
+      <li><b>WDO ≥ 0</b>:该水层产氧量能维持生物耗氧量所需</li>
+    </ul>
+  </div>
+</div>
+
+<div class="topic-header"><h3>4.3 初级生产量测定方法(7 种)</h3></div>
+<div class="note-block">
+  <div class="note-content">
+    <p>测定初级生产量 7 种方法:</p>
+    <ol>
+      <li><b>产量收割法</b>:定期收割植物样本,称量干重变化</li>
+      <li><b>氧气测定法</b>:通过测 O₂ 变化(如黑白瓶法)</li>
+      <li><b>二氧化碳测定法</b>:通过测 CO₂ 吸收量(红外分析仪)</li>
+      <li><b>pH 测定法</b>:光合消耗 CO₂ → pH 上升</li>
+      <li><b>叶绿素测定法</b>:估算叶绿素含量</li>
+      <li><b>放射性标记测定法</b>:¹⁴C 标记 CO₂ 追踪</li>
+    </ol>
+  </div>
+</div>
+
+<div class="summary-box">
+  <h4>§4 初级生产量小结</h4>
+  <ul>
+    <li><b>生物量</b>= 现存量(单位时间/空间上的有机体量,g·m⁻²)</li>
+    <li><b>生产量</b>= 新生产的有机体的量(单位时间累积的量)</li>
+    <li><b>NPP = GPP - R</b>(净 = 总 - 呼吸)</li>
+    <li><b>黑白瓶法</b>:白瓶=WDO(净产氧,光合-呼吸)、黑瓶=BDO(呼吸耗氧)、初始瓶=IB</li>
+    <li>关键公式:<b>GPP = WDO + BDO = LB - DB</b> / <b>NPP = WDO = LB - IB</b> / <b>R = BDO = IB - DB</b></li>
+    <li>奥赛典型:黑瓶损坏→无法获得 GPP 和 R(仍能获得 NPP)</li>
+    <li>测定方法 7 种:收割、O₂、CO₂、pH、叶绿素、放射性标记</li>
+  </ul>
+</div>
+
+
+<!-- ====== 5. 能量流动 ====== -->
+<div class="section-header">
+  <div class="sec-num">§5 能量流动</div>
+  <h2>热力学两条定律 + 10% 定律</h2>
+</div>
+
+<div class="topic-header"><h3>5.1 热力学两大定律</h3></div>
+<div class="note-block">
+  <div class="note-content">
+    <p>生态系统是热力学系统,能量传递、转换遵循<b>热力学两条定律</b>:</p>
+    <ul>
+      <li><b>热力学第一定律(能量守恒定律)</b>:能量可由一种形式转化为其他形式的能量,既不能凭空创造,也不能凭空消灭</li>
+      <li><b>热力学第二定律(熵律)</b>:任何形式的能(除了热)自发转换为另一种形式能时,不可能 100% 被利用,总有一些能量以热的形式被耗散出去,熵增加</li>
+    </ul>
+  </div>
+</div>
+
+<div class="topic-header"><h3>5.2 能流规律</h3></div>
+<div class="note-block">
+  <div class="note-content">
+    <p>生态系统能量流动的 4 大特点:</p>
+    <ol>
+      <li><b>能流是单向流</b>:太阳能→生产者→消费者→分解者,不能反向流动</li>
+      <li><b>能量在生态系统内流动的过程是不断递减的过程</b>:每营养级损失 80-90%</li>
+      <li><b>能量在流动过程中,质量逐渐提高</b>(热力学熵增加,能量分散)</li>
+      <li><b>最终归宿是热能散失</b>(必须不断从太阳补充)</li>
+    </ol>
+  </div>
+</div>
+
+<div class="topic-header"><h3>5.3 10% 定律(Lindeman 效率)</h3></div>
+<div class="note-block">
+  <div class="note-content">
+    <p><b>林德曼 10% 定律(Lindeman's 10% law)</b>:营养级之间的能量传递效率约为 <b>10%</b>(范围 5-20%)。</p>
+    <p>即上一个营养级的能量中,只有 10%(5-20%)被下一个营养级所同化,其余 80-90% 在呼吸作用、食物残渣、遗体碎屑中消耗/散失。</p>
+    <p>📌 <span class="key-point">奥赛判断</span>:能量传递效率是 10% <span class="u">不是 20%</span>——不是 5% 也不是 1%;范围 5-20%,典型 10%。</p>
+    <p>📌 <span class="key-point">奥赛判断</span>:能量在流动过程中,质量逐渐提高——这是说能量"品质/有效性"提高(高营养级能量更集中、可利用度更高),不是"能量数量增加"。</p>
+  </div>
 </div>
 
 <div class="diagram">
-<svg viewBox="0 0 942 440" style="width:100%;max-width:700px;margin:1rem auto;display:block;font-family:sans-serif;">
+<svg viewBox="0 0 800 420" style="width:100%;max-width:700px;margin:1rem auto;display:block;font-family:sans-serif;">
   <defs>
-    <marker id="ten" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><polygon points="0 0, 9 4.5, 0 9" fill="#c0392b"/></marker>
-    <marker id="loss" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><polygon points="0 0, 9 4.5, 0 9" fill="#8b4513"/></marker>
+    <marker id="ah6" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><polygon points="0 0, 9 4.5, 0 9" fill="#2c2416"/></marker>
+  </defs>
+  <rect x="0" y="0" width="800" height="420" fill="#fdfbf7" stroke="#d6ccc0" rx="8"/>
+  <text x="400" y="28" text-anchor="middle" font-size="18" font-weight="700" fill="#2c2416">林德曼 10% 定律——生态效率图解</text>
+
+  <!-- 能量金字塔（梯形堆叠） -->
+  <!-- 第一营养级：生产者 -->
+  <polygon points="100,340 700,340 620,280 180,280" fill="#558b2f" opacity="0.3" stroke="#558b2f" stroke-width="1.5"/>
+  <text x="400" y="316" text-anchor="middle" font-size="13" font-weight="700" fill="#558b2f">生产者（第一营养级）</text>
+  <text x="400" y="332" text-anchor="middle" font-size="12" fill="#558b2f">10000 kJ</text>
+
+  <!-- 第二营养级：初级消费者 -->
+  <polygon points="180,280 620,280 560,220 240,220" fill="#1565c0" opacity="0.2" stroke="#1565c0" stroke-width="1.5"/>
+  <text x="400" y="256" text-anchor="middle" font-size="13" font-weight="700" fill="#1565c0">初级消费者（第二营养级）</text>
+  <text x="400" y="272" text-anchor="middle" font-size="12" fill="#1565c0">1000 kJ（10%）</text>
+
+  <!-- 第三营养级：次级消费者 -->
+  <polygon points="240,220 560,220 500,160 300,160" fill="#8b4513" opacity="0.2" stroke="#8b4513" stroke-width="1.5"/>
+  <text x="400" y="196" text-anchor="middle" font-size="13" font-weight="700" fill="#8b4513">次级消费者（第三营养级）</text>
+  <text x="400" y="212" text-anchor="middle" font-size="12" fill="#8b4513">100 kJ（10%）</text>
+
+  <!-- 第四营养级：三级消费者 -->
+  <polygon points="300,160 500,160 450,100 350,100" fill="#c0392b" opacity="0.2" stroke="#c0392b" stroke-width="1.5"/>
+  <text x="400" y="136" text-anchor="middle" font-size="12" font-weight="700" fill="#c0392b">三级消费者</text>
+  <text x="400" y="152" text-anchor="middle" font-size="11" fill="#c0392b">10 kJ（10%）</text>
+
+  <!-- 10%传递箭头标注 -->
+  <text x="640" y="300" font-size="11" fill="#c0392b" font-weight="600">↑10%</text>
+  <text x="640" y="240" font-size="11" fill="#c0392b" font-weight="600">↑10%</text>
+  <text x="640" y="180" font-size="11" fill="#c0392b" font-weight="600">↑10%</text>
+
+  <!-- 能量损失标注 -->
+  <line x1="150" y1="310" x2="80" y2="310" stroke="#c0392b" stroke-width="1" stroke-dasharray="3,2" marker-end="url(#ah6)"/>
+  <text x="40" y="305" font-size="10" fill="#c0392b">呼吸90%</text>
+  <text x="40" y="318" font-size="10" fill="#c0392b">粪便/碎屑</text>
+
+  <line x1="220" y1="250" x2="80" y2="250" stroke="#c0392b" stroke-width="1" stroke-dasharray="3,2" marker-end="url(#ah6)"/>
+  <text x="40" y="245" font-size="10" fill="#c0392b">呼吸90%</text>
+  <text x="40" y="258" font-size="10" fill="#c0392b">未同化</text>
+
+  <line x1="280" y1="190" x2="80" y2="190" stroke="#c0392b" stroke-width="1" stroke-dasharray="3,2" marker-end="url(#ah6)"/>
+  <text x="40" y="185" font-size="10" fill="#c0392b">呼吸90%</text>
+  <text x="40" y="198" font-size="10" fill="#c0392b">遗体</text>
+
+  <!-- 底部要点 -->
+  <rect x="20" y="356" width="760" height="52" rx="6" fill="#fff8e7" stroke="#e8c84a"/>
+  <text x="40" y="378" font-size="11" fill="#8b4513"><tspan font-weight="700" fill="#c0392b">10%定律：</tspan>营养级间能量传递效率约10%（范围5-20%），其余80-90%因呼吸作用、粪便、遗体碎屑散失</text>
+  <text x="40" y="398" font-size="11" fill="#8b4513"><tspan font-weight="700" fill="#c0392b">📌 竞赛：</tspan>能量传递效率=下一营养级同化量/上一营养级同化量×100%；能量锥体必为正（热力学第二定律保证）</text>
+</svg>
+  <figcaption>图3：林德曼10%定律图解——能量沿营养级逐级递减，每级仅约10%被下一级同化，90%因呼吸和碎屑散失；10000→1000→100→10 kJ</figcaption>
+</div>
+
+<div class="summary-box">
+  <h4>§5 能量流动小结</h4>
+  <ul>
+    <li>热力学第一定律:能量守恒(可转换不可创造/消灭)</li>
+    <li>热力学第二定律:熵增(任何能转换不能 100% 利用,必有热耗散)</li>
+    <li>能流 4 特点:单向流、递减、质量提高、终归热能</li>
+    <li><b>林德曼 10% 定律</b>:营养级间传递效率 5-20%,典型 10%</li>
+    <li>奥赛易错:质量提高指"品质/有效性提高",不是"数量增加"</li>
+  </ul>
+</div>
+
+
+<!-- ====== 6. 物质循环 ====== -->
+<div class="section-header">
+  <div class="sec-num">§6 物质循环</div>
+  <h2>碳/氮/磷/硫循环、生物富集/放大/积累</h2>
+</div>
+
+<div class="topic-header"><h3>6.1 生物富集、生物放大、生物积累的区别</h3></div>
+<div class="note-block">
+  <div class="note-content">
+    <p>📌 <span class="key-point">奥赛易错点:三者的精确区分</span>:</p>
+    <ul>
+      <li><b>生物积累(bioaccumulation)</b>:体内来自环境的难分解物质的浓缩系数<span class="u">不断增加</span>的现象——同一营养级中浓度随时间累积</li>
+      <li><b>生物浓缩(bioconcentration)</b> = 生物富集(bioenrichment):体内从环境中蓄积某物质的浓度<span class="u">超过环境</span>——指个体对环境物质浓缩</li>
+      <li><b>生物放大(biomagnification)</b>:食物链上生物体内难分解物质浓度<span class="u">随营养级提高而逐步增大</span>——跨营养级累积</li>
+    </ul>
+    <p>典型:DDT 在食物链中的生物放大——水中 0.003 ppm → 浮游生物 0.04 ppm → 鱼 0.5 ppm → 鸟 25 ppm(放大 800 万倍)。</p>
+  </div>
+</div>
+
+<div class="topic-header"><h3>6.2 物质循环的 3 大类型</h3></div>
+<div class="note-block">
+  <div class="note-content">
+    <p><b>生态系统物质循环的 3 种主要类型</b>:</p>
+    <ul>
+      <li><b>水循环</b>:水圈、大气圈、岩石圈、生物圈之间的循环</li>
+      <li><b>气体型循环</b>:C、N、O、Cl 等——以气态形式在大气中循环,循环完整</li>
+      <li><b>沉积型循环</b>:磷、硫、钙、钾、钠、镁——主要通过岩石圈、水圈沉积,不完整</li>
+    </ul>
+    <p>📌 <span class="key-point">奥赛判断</span>:物质循环 3 大类型中,水循环是特殊类型——兼具气体循环和沉积循环特征(海洋-大气间以水汽循环)。</p>
+  </div>
+</div>
+
+<div class="topic-header"><h3>6.3 碳循环</h3></div>
+<div class="note-block">
+  <div class="note-content">
+    <p><b>碳循环(carbon cycle)</b>:指 C 在大气圈、水圈、生物圈、土壤圈、岩石圈间的迁移转化和循环周转的过程。</p>
+    <p>碳循环特点:</p>
+    <ul>
+      <li>全球碳循环中,最重要的是 CO₂ 循环;CH₄、CO 是次要的</li>
+      <li>主要过程:① 生物的同化和异化(光合+呼吸)② 大气和海洋之间 CO₂ 交换 ③ 碳酸盐的沉淀作用</li>
+      <li>碳是构成生物有机体的最重要元素(蛋白质、脂质、碳水化合物的核心元素)</li>
+    </ul>
+    <p>化石燃料(煤、石油、泥炭)是人类使用的主要碳源——<span class="u">大规模使用化石燃料造成碳循环重大影响,是当代气候变化的重要原因</span>。</p>
+    <p>碳循环意义:</p>
+    <ol>
+      <li>是当今生态系统能量流动的核心问题</li>
+      <li>碳是生物有机体的最重要元素</li>
+      <li>人类使用化石燃料造成碳循环重大影响</li>
+    </ol>
+  </div>
+</div>
+
+<div class="diagram">
+<svg viewBox="0 0 800 440" style="width:100%;max-width:700px;margin:1rem auto;display:block;font-family:sans-serif;">
+  <defs>
+    <marker id="ah7" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><polygon points="0 0, 9 4.5, 0 9" fill="#2c2416"/></marker>
+    <marker id="ah7r" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><polygon points="0 0, 9 4.5, 0 9" fill="#c0392b"/></marker>
+    <marker id="ah7g" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><polygon points="0 0, 9 4.5, 0 9" fill="#558b2f"/></marker>
   </defs>
   <rect x="0" y="0" width="800" height="440" fill="#fdfbf7" stroke="#d6ccc0" rx="8"/>
-  <text x="400" y="30" text-anchor="middle" font-size="18" font-weight="700" fill="#2c2416">Lindeman 10%定律：能量传递与损失图解</text>
-  <text x="400" y="48" text-anchor="middle" font-size="11" fill="#7a6e5e">Lindeman（1942）Cedar Bog Lake · 相邻营养级传递效率≈10% · 总生态效率=消费×同化×生产</text>
+  <text x="400" y="28" text-anchor="middle" font-size="18" font-weight="700" fill="#2c2416">碳循环示意图</text>
 
-  <!-- 四个营养级方框 -->
-  <g font-weight="700">
-    <rect x="25" y="70" width="150" height="90" rx="6" fill="#a5d6a7" fill-opacity="0.5" stroke="#558b2f" stroke-width="1.5"/>
-    <text x="100" y="96" text-anchor="middle" font-size="13" fill="#2c2416">生产者</text>
-    <text x="100" y="116" text-anchor="middle" font-size="18" fill="#558b2f">10000</text>
-    <text x="100" y="134" text-anchor="middle" font-size="11" fill="#7a6e5e">kJ/m²/yr</text>
-    <text x="100" y="150" text-anchor="middle" font-size="12" fill="#558b2f">100%</text>
+  <!-- 大气CO2 -->
+  <ellipse cx="400" cy="70" rx="120" ry="30" fill="#1565c0" opacity="0.12" stroke="#1565c0" stroke-width="1.5"/>
+  <text x="400" y="68" text-anchor="middle" font-size="14" font-weight="700" fill="#1565c0">大气 CO₂</text>
+  <text x="400" y="84" text-anchor="middle" font-size="10" fill="#1565c0">（主要碳库）</text>
 
-    <rect x="225" y="70" width="150" height="90" rx="6" fill="#ffe0b2" fill-opacity="0.6" stroke="#8b4513" stroke-width="1.5"/>
-    <text x="300" y="96" text-anchor="middle" font-size="13" fill="#2c2416">初级消费者</text>
-    <text x="300" y="116" text-anchor="middle" font-size="18" fill="#8b4513">1000</text>
-    <text x="300" y="134" text-anchor="middle" font-size="11" fill="#7a6e5e">kJ/m²/yr</text>
-    <text x="300" y="150" text-anchor="middle" font-size="12" fill="#8b4513">10%</text>
+  <!-- 光合作用箭头：大气→植物 -->
+  <line x1="310" y1="92" x2="250" y2="130" stroke="#558b2f" stroke-width="2" marker-end="url(#ah7g)"/>
+  <text x="250" y="118" font-size="10" font-weight="600" fill="#558b2f">光合作用</text>
 
-    <rect x="425" y="70" width="150" height="90" rx="6" fill="#ef9a9a" fill-opacity="0.6" stroke="#c0392b" stroke-width="1.5"/>
-    <text x="500" y="96" text-anchor="middle" font-size="13" fill="#2c2416">次级消费者</text>
-    <text x="500" y="116" text-anchor="middle" font-size="18" fill="#c0392b">100</text>
-    <text x="500" y="134" text-anchor="middle" font-size="11" fill="#7a6e5e">kJ/m²/yr</text>
-    <text x="500" y="150" text-anchor="middle" font-size="12" fill="#c0392b">1%</text>
+  <!-- 呼吸作用箭头：植物→大气 -->
+  <line x1="350" y1="135" x2="400" y2="98" stroke="#8b4513" stroke-width="1.5" marker-end="url(#ah7)"/>
+  <text x="380" y="125" font-size="10" fill="#8b4513">呼吸</text>
 
-    <rect x="625" y="70" width="150" height="90" rx="6" fill="#2c2416" fill-opacity="0.8" stroke="#2c2416" stroke-width="1.5"/>
-    <text x="700" y="96" text-anchor="middle" font-size="13" fill="#fff">三级消费者</text>
-    <text x="700" y="116" text-anchor="middle" font-size="18" fill="#fff">10</text>
-    <text x="700" y="134" text-anchor="middle" font-size="11" fill="#e0e0e0">kJ/m²/yr</text>
-    <text x="700" y="150" text-anchor="middle" font-size="12" fill="#fff">0.1%</text>
-  </g>
+  <!-- 生产者（植物） -->
+  <rect x="120" y="132" width="180" height="50" rx="8" fill="#558b2f" opacity="0.2" stroke="#558b2f" stroke-width="1.5"/>
+  <text x="210" y="156" text-anchor="middle" font-size="13" font-weight="700" fill="#558b2f">生产者（植物）</text>
+  <text x="210" y="173" text-anchor="middle" font-size="10" fill="#558b2f">光合固碳 → 有机碳</text>
 
-  <!-- 传递箭头（红色，10%） -->
-  <line x1="178" y1="115" x2="222" y2="115" stroke="#c0392b" stroke-width="2.4" marker-end="url(#ten)"/>
-  <text x="200" y="106" text-anchor="middle" font-size="12" font-weight="700" fill="#c0392b">10%</text>
-  <line x1="378" y1="115" x2="422" y2="115" stroke="#c0392b" stroke-width="2.4" marker-end="url(#ten)"/>
-  <text x="400" y="106" text-anchor="middle" font-size="12" font-weight="700" fill="#c0392b">10%</text>
-  <line x1="578" y1="115" x2="622" y2="115" stroke="#c0392b" stroke-width="2.4" marker-end="url(#ten)"/>
-  <text x="600" y="106" text-anchor="middle" font-size="12" font-weight="700" fill="#c0392b">10%</text>
+  <!-- 消费者 -->
+  <rect x="120" y="200" width="180" height="44" rx="8" fill="#8b4513" opacity="0.15" stroke="#8b4513" stroke-width="1.5"/>
+  <text x="210" y="227" text-anchor="middle" font-size="12" font-weight="700" fill="#8b4513">消费者（动物）</text>
+  <line x1="210" y1="182" x2="210" y2="200" stroke="#2c2416" stroke-width="1.2" marker-end="url(#ah7)"/>
 
-  <!-- 90%损失分解（以第一→第二传递为例） -->
-  <line x1="200" y1="160" x2="200" y2="200" stroke="#8b4513" stroke-width="2" marker-end="url(#loss)" stroke-dasharray="5 3"/>
-  <text x="214" y="184" font-size="11" font-weight="700" fill="#8b4513">90% 损失</text>
-  <rect x="60" y="208" width="680" height="128" rx="6" fill="#f5f0e8" stroke="#8b4513"/>
-  <text x="400" y="230" text-anchor="middle" font-size="13" font-weight="700" fill="#8b4513">能量损失去向（以生产者→初级消费者为例，10000→1000 kJ）</text>
-  <!-- 损失条形 -->
-  <text x="75" y="254" font-size="11" fill="#2c2416">呼吸作用R</text>
-  <rect x="170" y="244" width="270" height="14" fill="#c0392b" fill-opacity="0.7"/>
-  <text x="448" y="255" font-size="11" font-weight="700" fill="#c0392b">~50%（热能散失）</text>
-  <text x="75" y="278" font-size="11" fill="#2c2416">粪便(未同化)</text>
-  <rect x="170" y="268" width="108" height="14" fill="#8b4513" fill-opacity="0.7"/>
-  <text x="286" y="279" font-size="11" font-weight="700" fill="#8b4513">~20%</text>
-  <text x="75" y="302" font-size="11" fill="#2c2416">未被取食</text>
-  <rect x="170" y="292" width="108" height="14" fill="#7a6e5e" fill-opacity="0.7"/>
-  <text x="286" y="303" font-size="11" font-weight="700" fill="#7a6e5e">~20% →碎屑链</text>
-  <text x="75" y="326" font-size="11" fill="#2c2416">同化转化</text>
-  <rect x="170" y="316" width="54" height="14" fill="#558b2f" fill-opacity="0.8"/>
-  <text x="232" y="327" font-size="11" font-weight="700" fill="#558b2f">~10%（进入下一营养级）</text>
+  <!-- 分解者 -->
+  <rect x="120" y="262" width="180" height="44" rx="8" fill="#7a6e5e" opacity="0.15" stroke="#7a6e5e" stroke-width="1.5"/>
+  <text x="210" y="289" text-anchor="middle" font-size="12" font-weight="700" fill="#7a6e5e">分解者（微生物）</text>
+  <line x1="210" y1="244" x2="210" y2="262" stroke="#2c2416" stroke-width="1.2" marker-end="url(#ah7)"/>
 
-  <rect x="60" y="346" width="680" height="80" rx="5" fill="#fff8e7" stroke="#e8c84a"/>
-  <text x="400" y="366" text-anchor="middle" font-size="12" fill="#8b4513" font-weight="700">林德曼效率的组成：总生态效率 = 消费效率 × 同化效率 × 生产效率 ≈ 10%</text>
-  <text x="80" y="386" font-size="11" fill="#8b4513">· 消费效率：被取食比例（食草&lt;50%，食肉较高）</text>
-  <text x="80" y="404" font-size="11" fill="#8b4513">· 同化效率：食草~20-50%（纤维素难消化），食肉~80%</text>
-  <text x="430" y="386" font-size="11" fill="#8b4513">· 生产效率：温血动物~1-5%，变温动物~10-30%</text>
-  <text x="430" y="404" font-size="11" fill="#c0392b">· 第5营养级仅剩0.01% → 食物链很少超过6级</text>
-</svg>
-  <figcaption>图3：Lindeman 10%定律图解——相邻营养级传递约10%，90%以呼吸、粪便、未利用等形式损失</figcaption>
-</div>
+  <!-- 分解者→大气（呼吸释放CO2） -->
+  <line x1="280" y1="270" x2="340" y2="98" stroke="#8b4513" stroke-width="1.5" stroke-dasharray="4,2" marker-end="url(#ah7)"/>
+  <text x="300" y="180" font-size="10" fill="#8b4513">分解释放</text>
 
-<!-- 四、生物地球化学循环 -->
-<div class="topic-header"><h3>四、生物地球化学循环（Biogeochemical Cycles）</h3></div>
+  <!-- 化石燃料 -->
+  <rect x="380" y="200" width="160" height="50" rx="8" fill="#2c2416" opacity="0.1" stroke="#2c2416" stroke-width="1.5"/>
+  <text x="460" y="222" text-anchor="middle" font-size="13" font-weight="700" fill="#2c2416">化石燃料</text>
+  <text x="460" y="239" text-anchor="middle" font-size="10" fill="#2c2416">煤·石油·天然气</text>
+  <!-- 植物遗体→化石燃料（长期地质过程） -->
+  <line x1="300" y1="270" x2="380" y2="230" stroke="#7a6e5e" stroke-width="1" stroke-dasharray="3,2" marker-end="url(#ah7)"/>
+  <text x="330" y="258" font-size="9" fill="#7a6e5e">地质埋藏</text>
 
-<div class="note-block">
-  <div class="note-content">
-    <p><span class="u-double">生物地球化学循环</span>是元素在生物圈、大气圈、水圈和岩石圈之间的循环过程。根据循环的主要储存库，分为：</p>
-    <ul>
-      <li><span class="key-point">气体型循环（gaseous cycle）</span>：主要储存库在大气中。如碳（CO₂）、氮（N₂）、氧（O₂）。气体型循环速度快，全球分布均匀。</li>
-      <li><span class="key-point">沉积型循环（sedimentary cycle）</span>：主要储存库在岩石圈中。如磷（磷酸盐岩）、硫（硫酸盐岩）、钙。沉积型循环速度慢，局部特征明显。</li>
-    </ul>
-    <p><span class="key-point">五大循环关键机制</span>：</p>
-    <ul>
-      <li><span class="key-point">碳循环（Carbon Cycle）</span>：主要碳库——岩石圈（>99.9%，主要是碳酸盐岩和有机碳）、海洋（溶解无机碳DIC）、大气（CO₂约420 ppm/2024年）、陆地生物量、土壤有机碳。关键过程：光合作用（固定CO₂）、呼吸作用（释放CO₂）、海洋溶解（溶解度泵+生物泵）、化石燃料燃烧（人为排放约11 GtC/年）。碳在大气中的平均停留时间约5年（通过光合作用和海洋溶解快速周转）。</li>
-    </ul>
-    <div class="expand-block">碳循环的人为干扰：工业革命前大气CO₂约280 ppm，2024年约420 ppm（增加约50%）。化石燃料燃烧和土地利用变化（毁林）是主要人为排放源。地球系统碳循环的反馈：①CO₂增加→气候变暖→土壤呼吸增加→更多CO₂释放（正反馈）；②CO₂增加→植物光合作用增强（CO₂施肥效应）→更多碳固定（负反馈）。目前总体效果是正反馈占主导，即气候变暖加速碳释放。碳-气候反馈的不确定性是气候模型预测的主要不确定性来源之一。</div>
-  </div>
-  <div class="annotation">生物地球化学循环：气体型（大气库/快/碳氮氧）vs沉积型（岩石库/慢/磷硫钙）。碳循环：岩石圈>99.9%碳。CO₂从280→420ppm（+50%）。碳-气候反馈：正反馈（变暖→加速碳释放）占主导。碳在大气中停留约5年。记忆口诀："气体型快大气库，沉积型慢岩石库，碳循环关键在反馈"。</div>
-</div>
-
-<div class="diagram">
-<svg viewBox="0 0 800 470" style="width:100%;max-width:700px;margin:1rem auto;display:block;font-family:sans-serif;">
-  <defs>
-    <marker id="cc" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><polygon points="0 0, 9 4.5, 0 9" fill="#2c2416"/></marker>
-    <marker id="ccg" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><polygon points="0 0, 9 4.5, 0 9" fill="#558b2f"/></marker>
-    <marker id="ccr" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><polygon points="0 0, 9 4.5, 0 9" fill="#c0392b"/></marker>
-  </defs>
-  <rect x="0" y="0" width="800" height="470" fill="#fdfbf7" stroke="#d6ccc0" rx="8"/>
-  <text x="400" y="28" text-anchor="middle" font-size="18" font-weight="700" fill="#2c2416">碳循环示意图（Carbon Cycle）</text>
-  <text x="400" y="46" text-anchor="middle" font-size="11" fill="#7a6e5e">绿色=自然通量 · 红色=人为通量 · 通量单位GtC/yr · 岩石圈含&gt;99.9%碳</text>
-
-  <!-- 大气CO₂ -->
-  <rect x="300" y="60" width="200" height="56" rx="8" fill="#bbdefb" stroke="#1565c0" stroke-width="1.5"/>
-  <text x="400" y="84" text-anchor="middle" font-size="15" font-weight="700" fill="#0d47a1">大气 CO₂</text>
-  <text x="400" y="104" text-anchor="middle" font-size="12" fill="#0d47a1">~870 GtC · 420 ppm</text>
-
-  <!-- 陆地生物群落 -->
-  <rect x="40" y="160" width="180" height="56" rx="8" fill="#a5d6a7" stroke="#558b2f" stroke-width="1.5"/>
-  <text x="130" y="184" text-anchor="middle" font-size="14" font-weight="700" fill="#1b5e20">陆地植被(生产者)</text>
-  <text x="130" y="204" text-anchor="middle" font-size="11" fill="#1b5e20">~550 GtC · NPP</text>
-  <rect x="40" y="232" width="180" height="40" rx="8" fill="#ffe0b2" stroke="#8b4513" stroke-width="1.2"/>
-  <text x="130" y="257" text-anchor="middle" font-size="12" font-weight="700" fill="#8b4513">消费者 + 分解者</text>
-  <rect x="40" y="290" width="180" height="40" rx="8" fill="#a1887f" fill-opacity="0.7" stroke="#5d4037" stroke-width="1.2"/>
-  <text x="130" y="315" text-anchor="middle" font-size="12" font-weight="700" fill="#3e2723">土壤有机碳 ~1500 GtC</text>
+  <!-- 燃烧→大气 -->
+  <line x1="460" y1="200" x2="430" y2="100" stroke="#c0392b" stroke-width="2" marker-end="url(#ah7r)"/>
+  <text x="475" y="155" font-size="11" font-weight="700" fill="#c0392b">燃烧排放</text>
 
   <!-- 海洋 -->
-  <rect x="580" y="160" width="180" height="56" rx="8" fill="#90caf9" stroke="#1565c0" stroke-width="1.5"/>
-  <text x="670" y="184" text-anchor="middle" font-size="14" font-weight="700" fill="#0d47a1">海洋表层 DIC</text>
-  <text x="670" y="204" text-anchor="middle" font-size="11" fill="#0d47a1">~900 GtC</text>
-  <rect x="580" y="232" width="180" height="56" rx="8" fill="#1565c0" fill-opacity="0.55" stroke="#0d47a1" stroke-width="1.5"/>
-  <text x="670" y="256" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">海洋深层</text>
-  <text x="670" y="276" text-anchor="middle" font-size="11" fill="#e3f2fd">~37000 GtC</text>
+  <rect x="580" y="132" width="180" height="70" rx="8" fill="#1565c0" opacity="0.1" stroke="#1565c0" stroke-width="1.5"/>
+  <text x="670" y="158" text-anchor="middle" font-size="13" font-weight="700" fill="#1565c0">海洋</text>
+  <text x="670" y="175" text-anchor="middle" font-size="10" fill="#1565c0">溶解CO₂ + 碳酸盐</text>
+  <text x="670" y="190" text-anchor="middle" font-size="9" fill="#1565c0">（最大碳库）</text>
+  <!-- 大气↔海洋交换 -->
+  <line x1="490" y1="75" x2="580" y2="145" stroke="#1565c0" stroke-width="1.5" marker-end="url(#ah7)"/>
+  <line x1="580" y1="140" x2="500" y2="80" stroke="#1565c0" stroke-width="1.5" marker-end="url(#ah7)"/>
+  <text x="545" y="110" font-size="10" fill="#1565c0">CO₂交换</text>
 
-  <!-- 岩石圈 / 化石燃料 -->
-  <rect x="40" y="392" width="180" height="56" rx="8" fill="#424242" stroke="#212121" stroke-width="1.5"/>
-  <text x="130" y="416" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">化石燃料</text>
-  <text x="130" y="436" text-anchor="middle" font-size="11" fill="#e0e0e0">煤/石油/天然气 ~5000 GtC</text>
-  <rect x="580" y="392" width="180" height="56" rx="8" fill="#9e9e9e" stroke="#616161" stroke-width="1.5"/>
-  <text x="670" y="416" text-anchor="middle" font-size="13" font-weight="700" fill="#212121">岩石圈(碳酸盐岩)</text>
-  <text x="670" y="436" text-anchor="middle" font-size="11" fill="#424242">~10⁸ GtC &gt;99.9%</text>
+  <!-- 土壤碳库 -->
+  <rect x="380" y="290" width="160" height="44" rx="8" fill="#8b4513" opacity="0.1" stroke="#8b4513" stroke-width="1.5"/>
+  <text x="460" y="317" text-anchor="middle" font-size="12" font-weight="700" fill="#8b4513">土壤碳库</text>
+  <line x1="300" y1="285" x2="380" y2="305" stroke="#8b4513" stroke-width="1" stroke-dasharray="3,2" marker-end="url(#ah7)"/>
 
-  <!-- 通量箭头 -->
-  <!-- 光合作用 大气→植被 -->
-  <path d="M 340 116 Q 250 140 175 160" fill="none" stroke="#558b2f" stroke-width="2" marker-end="url(#ccg)"/>
-  <text x="220" y="132" font-size="11" font-weight="700" fill="#558b2f">光合作用 123</text>
-  <!-- 呼吸 植被→大气 -->
-  <path d="M 110 160 Q 200 138 300 116" fill="none" stroke="#8b4513" stroke-width="1.8" marker-end="url(#cc)" stroke-dasharray="5 3"/>
-  <text x="60" y="132" font-size="10" fill="#8b4513">呼吸 120</text>
-  <!-- 食物链 -->
-  <line x1="130" y1="216" x2="130" y2="230" stroke="#2c2416" stroke-width="1.4" marker-end="url(#cc)"/>
-  <line x1="130" y1="272" x2="130" y2="288" stroke="#2c2416" stroke-width="1.4" marker-end="url(#cc)"/>
-  <!-- 分解→大气 -->
-  <path d="M 175 310 Q 290 200 360 116" fill="none" stroke="#8b4513" stroke-width="1.5" marker-end="url(#cc)" stroke-dasharray="5 3"/>
-  <text x="250" y="220" font-size="10" fill="#8b4513">分解释放</text>
-  <!-- 大气↔海洋 -->
-  <line x1="500" y1="92" x2="578" y2="170" stroke="#1565c0" stroke-width="1.8" marker-end="url(#cc)"/>
-  <text x="528" y="120" font-size="10" fill="#1565c0">溶解 80</text>
-  <line x1="578" y1="160" x2="500" y2="100" stroke="#1565c0" stroke-width="1.5" marker-end="url(#cc)" stroke-dasharray="4 3"/>
-  <text x="545" y="150" font-size="10" fill="#1565c0">释放 78</text>
-  <!-- 生物泵 表层→深层 -->
-  <line x1="670" y1="216" x2="670" y2="230" stroke="#0d47a1" stroke-width="1.6" marker-end="url(#cc)"/>
-  <text x="685" y="228" font-size="10" fill="#0d47a1">生物泵</text>
-  <!-- 深海→岩石 沉积 -->
-  <path d="M 670 288 Q 670 360 670 390" fill="none" stroke="#616161" stroke-width="1.4" marker-end="url(#cc)" stroke-dasharray="6 3"/>
-  <text x="685" y="345" font-size="10" fill="#616161">沉积(慢)</text>
-  <!-- 化石燃料→大气 燃烧（人为，红色） -->
-  <path d="M 130 392 Q 200 280 320 116" fill="none" stroke="#c0392b" stroke-width="2.6" marker-end="url(#ccr)"/>
-  <text x="155" y="300" font-size="12" font-weight="700" fill="#c0392b">燃烧 11 GtC/yr</text>
-  <text x="160" y="316" font-size="10" fill="#c0392b">(人为，工业革命后)</text>
-  <!-- 岩石风化→大气 -->
-  <path d="M 600 392 Q 500 280 470 118" fill="none" stroke="#616161" stroke-width="1.3" marker-end="url(#cc)" stroke-dasharray="6 3"/>
-  <text x="495" y="300" font-size="10" fill="#616161">火山/风化 0.1</text>
-
-  <rect x="40" y="452" width="720" height="14" rx="3" fill="#fff8e7" stroke="#e8c84a"/>
-  <text x="400" y="463" text-anchor="middle" font-size="10" fill="#c0392b">关键：化石燃料燃烧使大气CO₂从280→420ppm(+50%)；碳-气候正反馈(变暖→加速碳释放)占主导</text>
+  <!-- 底部要点 -->
+  <rect x="20" y="354" width="760" height="74" rx="6" fill="#fff8e7" stroke="#e8c84a"/>
+  <text x="40" y="376" font-size="11" fill="#8b4513"><tspan font-weight="700" fill="#c0392b">碳循环核心：</tspan>大气CO₂ ↔ 光合/呼吸（生物过程）+ 海洋交换（物理过程）+ 化石燃料燃烧（人为干扰）</text>
+  <text x="40" y="394" font-size="11" fill="#8b4513"><tspan font-weight="700">碳库排序：</tspan>海洋（最大）> 化石燃料 > 土壤 > 大气 > 生物体</text>
+  <text x="40" y="412" font-size="11" fill="#8b4513"><tspan font-weight="700" fill="#c0392b">📌 竞赛：</tspan>化石燃料大规模燃烧是当代气候变化的根本原因——打破自然碳平衡，大气CO₂浓度持续升高</text>
 </svg>
-  <figcaption>图4：碳循环示意图——大气CO₂经光合作用固定，经呼吸/分解返回；化石燃料燃烧是主要人为源，岩石圈是最大碳库</figcaption>
+  <figcaption>图4：碳循环示意图——大气CO₂通过光合作用进入生物体，经呼吸/分解返回大气；海洋是最大碳库；化石燃料燃烧是人为碳源</figcaption>
 </div>
 
+<div class="topic-header"><h3>6.4 双碳目标(碳达峰、碳中和)</h3></div>
 <div class="note-block">
   <div class="note-content">
-    <p><span class="key-point">氮循环（Nitrogen Cycle）</span>——五个关键过程：</p>
+    <p><b>"双碳目标"</b>(2021 年两会列入政府工作报告,上升为国家战略):</p>
     <ul>
-      <li><span class="key-point">固氮作用（nitrogen fixation）</span>：N₂ → NH₃/NH₄⁺。生物固氮（<span class="u">固氮酶nitrogenase复合体</span>，含Fe-Mo辅因子，消耗ATP）：共生固氮（根瘤菌Rhizobium+豆科植物、弗兰克氏菌Frankia+非豆科植物、蓝藻+水生蕨类满江红Azolla）、自生固氮（固氮菌Azotobacter、梭菌Clostridium、蓝藻）。工业固氮（Haber-Bosch法，N₂+3H₂→2NH₃，高温高压铁催化剂，1913年发明，Fritz Haber获1918年诺贝尔奖，Carl Bosch获1931年诺贝尔奖）。高能固氮（闪电）。</li>
-      <li><span class="key-point">硝化作用（nitrification）</span>：NH₄⁺ → NO₂⁻ → NO₃⁻。两步：①氨氧化细菌（Nitrosomonas亚硝化单胞菌等）→NH₄⁺→NO₂⁻；②亚硝酸氧化细菌（Nitrobacter硝化杆菌等）→NO₂⁻→NO₃⁻。硝化细菌为化能自养型（利用无机物氧化能量）。好氧过程。</li>
-      <li><span class="key-point">反硝化作用（denitrification）</span>：NO₃⁻ → NO₂⁻ → NO → N₂O → N₂。反硝化细菌（假单胞菌Pseudomonas等）在缺氧条件下将硝酸盐还原为N₂。兼性厌氧过程。N₂O是强温室气体（温室效应强度是CO₂的约300倍）和臭氧层破坏物质。</li>
-      <li><span class="key-point">氨化作用（ammonification）</span>：有机氮 → NH₄⁺。分解者（细菌、真菌）将蛋白质、核酸等有机氮化合物分解为NH₄⁺。与硝化作用不同，氨化作用不产生能量，是分解代谢的副产物。</li>
-      <li><span class="key-point">同化作用（assimilation）</span>：NH₄⁺/NO₃⁻ → 有机氮（氨基酸、蛋白质）。植物和微生物吸收无机氮合成有机氮化合物。</li>
+      <li><b>"2030 碳达峰"</b>:在某地某时,CO₂ 排放达到峰值,由增转降的拐点——<span class="u">CO₂ 排放从增加到减少的转折点</span></li>
+      <li><b>"2060 碳中和"</b>:排出的 CO₂ 被植树、减排等形式抵消</li>
     </ul>
-    <div class="expand-block">氮循环的人为干扰：Haber-Bosch法固氮量已超过全球自然固氮总量（约150 Tg N/yr人为vs约100 Tg N/yr自然）。氮输入的后果：①富营养化（水体N/P过量→藻类爆发→缺氧死区）；②酸雨（NOx→HNO₃）；③N₂O温室效应（农业施肥是N₂O主要排放源）；④地下水硝酸盐污染（井水NO₃⁻超标→高铁血红蛋白血症/"蓝婴综合征"blue baby syndrome）。</div>
+    <p>实现双碳目标技术途径 2 大类:</p>
+    <ol>
+      <li><b>碳封存(carbon sequestration)</b>:由土壤、森林和海洋等天然碳汇吸收储存——人类做的是植树造林</li>
+      <li><b>碳抵消(carbon offset)</b>:开发可再生能源和低碳清洁技术</li>
+    </ol>
+    <p>关键概念:</p>
+    <ul>
+      <li><b>碳汇(carbon sink)</b>:森林吸收并储存 CO₂ 的能力</li>
+      <li><b>碳源(carbon source)</b>:释放 CO₂ 的来源(化石燃料燃烧、土壤、湿地)</li>
+    </ul>
+    <p>📌 <span class="key-point">奥赛易错</span>:
+    <ul>
+      <li>碳达峰不是"植物对碳水化合物的合成达到最高值"(那是光合作用)</li>
+      <li>碳达峰不是"人体对碳水化合物的利用达到最高值"(那是代谢)</li>
+      <li>碳中和 = 排出的 CO₂ 被植树/减排等形式抵消</li>
+    </ul>
+    </p>
   </div>
-  <div class="annotation">氮循环五步是联赛超高频考点。固氮（N₂→NH₃/固氮酶/共生/自生/Haber-Bosch）、硝化（NH₄⁺→NO₂⁻→NO₃⁻/Nitrosomonas+Nitrobacter/化能自养/好氧）、反硝化（NO₃⁻→N₂/缺氧/假单胞菌/N₂O温室气体×300）、氨化（有机N→NH₄⁺/分解者）、同化（NH₄⁺/NO₃⁻→有机N）。Haber-Bosch法固氮>自然固氮总量。记忆口诀："固氮硝化反硝化，氨化同化共五步，Haber工业超自然"。</div>
+</div>
+
+<div class="topic-header"><h3>6.5 氮循环</h3></div>
+<div class="note-block">
+  <div class="note-content">
+    <p><b>氮循环(nitrogen cycle)</b>的关键过程:</p>
+    <ol>
+      <li><b>固氮(nitrogen fixation)</b>:N₂ → NH₃/NH₄⁺
+        <ul>
+          <li><b>生物固氮</b>:根瘤菌(豆科共生)、蓝藻(念珠藻)、固氮菌(自生)、弗兰克氏菌(非豆科共生)</li>
+          <li><b>工业固氮</b>(哈柏法):N₂ + 3H₂ → 2NH₃(高温高压催化剂)</li>
+          <li><b>高能固氮</b>:闪电、宇宙射线——N₂ + O₂ → NO</li>
+        </ul>
+      </li>
+      <li><b>硝化作用(nitrification)</b>:NH₄⁺ → NO₂⁻ → NO₃⁻(硝化细菌)</li>
+      <li><b>反硝化作用(denitrification)</b>:NO₃⁻ → N₂/N₂O(反硝化细菌,在厌氧条件下进行)</li>
+      <li><b>氨化作用(ammonification)</b>:有机氮 → NH₃(分解者分解含氮有机物)</li>
+    </ol>
+    <p>📌 <span class="key-point">奥赛易错</span>:
+    <ul>
+      <li>硝化作用是<b>化能自养</b>(硝化细菌为化能自养细菌)——产物 NO₃⁻ 是植物主要氮源</li>
+      <li>反硝化作用需要<b>厌氧条件</b>——这是"水淹稻田"等湿地产生 N₂O 温室气体的原因</li>
+    </ul>
+    </p>
+  </div>
 </div>
 
 <div class="diagram">
   <img src="assets/fig_eco_nitrogen_cycle.jpg" alt="氮循环" style="max-width:100%;border:1px solid var(--rule);border-radius:4px;">
-  <figcaption>图5：氮循环——固氮→硝化→同化→氨化→反硝化五步过程，涉及大气库N₂与土壤NH₄⁺/NO₃⁻的转化</figcaption>
+  <figcaption>图5：氮循环——固氮（N₂→NH₃）、硝化（NH₄⁺→NO₂⁻→NO₃⁻）、反硝化（NO₃⁻→N₂）、氨化（有机氮→NH₃）四大过程</figcaption>
 </div>
 
+<div class="topic-header"><h3>6.6 磷循环(沉积型)</h3></div>
 <div class="note-block">
   <div class="note-content">
-    <p><span class="key-point">磷循环（Phosphorus Cycle）</span>——无气相阶段，典型的沉积型循环：</p>
+    <p><b>磷循环(phosphorus cycle)</b>特点:</p>
     <ul>
-      <li>磷的主要储存库：<span class="u">磷酸盐岩石</span>（磷灰石Ca₅(PO₄)₃(F,Cl,OH)）。磷无稳定气态化合物（PH₃极不稳定，自然界中微量存在但无生态意义）。</li>
-      <li>磷的释放：风化（磷酸盐岩→可溶性磷酸盐PO₄³⁻）→被植物吸收→沿食物链传递→死亡后分解→返回土壤或沉积。磷是大多数陆地和水体生态系统的<span class="key-point">限制性营养元素</span>（尤其在热带老土壤和淡水湖泊中）。</li>
-      <li>磷的人为干扰：①磷矿开采（不可再生资源，全球磷矿储量约可维持50-100年）；②农业施肥→磷流失→水体富营养化（淡水系统中P通常是限制因子）；③洗涤剂中的磷酸盐（许多国家已禁止或限制）。</li>
+      <li><b>沉积型循环</b>——磷以磷酸盐形式存在于岩石中</li>
+      <li>主要贮存库:岩石、土壤</li>
+      <li><b>不完全循环</b>:磷容易随水由陆到海,而很难从海返陆(海底沉积)——海洋系统中,P 被生物吸收,死后沉入海底,未及分解就被泥沙覆盖在海底积存,脱离了循环</li>
+      <li>鸟捕鱼可使海中磷返陆——鸟减少使磷循环更不完全</li>
     </ul>
-    <p><span class="key-point">硫循环（Sulfur Cycle）</span>：</p>
-    <ul>
-      <li>硫的主要储存库：岩石圈（石膏CaSO₄·2H₂O、黄铁矿FeS₂）、海洋（SO₄²⁻，海水第二大阴离子）、大气（SO₂、H₂S、DMS二甲基硫）。</li>
-      <li>关键过程：硫氧化（H₂S→S→SO₄²⁻，硫细菌）、硫酸盐还原（SO₄²⁻→H₂S，硫酸盐还原菌SRB，厌氧）、DMS释放（海洋浮游植物→DMS→大气→SO₂→硫酸盐气溶胶→云凝结核→影响气候——CLAW假说，Charlson, Lovelock, Andreae & Warren 1987）。</li>
-      <li>酸雨：SO₂+NOx→大气氧化→H₂SO₄+HNO₃→pH<5.6的降水。酸雨影响：湖泊酸化、森林衰亡（Al³⁺毒害）、建筑腐蚀（CaCO₃+H₂SO₄→CaSO₄+CO₂+H₂O）。</li>
-    </ul>
-    <div class="expand-block">CLAW假说（Charlson, Lovelock, Andreae, Warren, 1987）：海洋浮游植物释放DMS→大气中氧化为硫酸盐气溶胶→增加云凝结核（CCN）→增加云的反射率→地球降温→浮游植物活动减少→DMS释放减少→负反馈。这是Gaia假说（地球生命系统自我调节）最具代表性的生物地球化学反馈机制。CLAW假说至今仍有争议，但DMS对气候的影响已被广泛接受。</div>
+    <p>📌 <span class="key-point">奥赛典型</span>:磷循环是<b>典型不完全循环</b>(易陆→海,难海→陆)。在生物地化循环中,不完全循环的是磷循环。</p>
   </div>
-  <div class="annotation">磷循环：无气相/沉积型/磷酸盐岩石库/磷是大多数生态系统限制因子。磷矿不可再生（~50-100年）。硫循环：岩石+海洋库/SO₂+H₂S+DMS/酸雨（pH<5.6）。CLAW假说（1987）：DMS→云凝结核→降温→负反馈。记忆口诀："磷无气相沉积型，硫有DMS调气候，酸雨pH五点六"。</div>
 </div>
 
-<!-- 五、生态系统功能与服务 -->
-<div class="topic-header"><h3>五、生态系统功能与生态系统服务</h3></div>
-
+<div class="topic-header"><h3>6.7 硫循环</h3></div>
 <div class="note-block">
   <div class="note-content">
-    <p><span class="u-double">生态系统功能（ecosystem function）</span>是生态系统中发生的生物、化学和物理过程，包括能量流动、物质循环和信息传递。生态系统功能是生态系统服务的基础。生态系统功能可以分为四大类：①调节功能（regulation，如气候调节、洪水调节）；②供给功能（provisioning，如食物、水、木材）；③支持功能（supporting，如土壤形成、养分循环）；④文化功能（cultural，如休闲、美学、教育）。这一分类框架来源于千年生态系统评估（Millennium Ecosystem Assessment, MA, 2005），是联合国主导的全球生态系统评估项目。</p>
-    <p><span class="key-point">生态系统服务（Ecosystem Services）</span>：人类从生态系统中获得的各种惠益。关键概念：①生态系统服务的价值——Costanza等人（1997）在Nature上发表论文，首次尝试估算全球生态系统服务的总价值（约33万亿美元/年，约为当时全球GNP的1.8倍），引发了全球对生态系统服务经济价值的高度重视；②生态系统服务付费（Payment for Ecosystem Services, PES）——通过经济手段激励生态系统保护，如碳交易、水权交易等；③自然资本（Natural Capital）——将生态系统视为一种资本存量，其提供的服务相当于"利息"。</p>
-    <div class="expand-block">Costanza等人（1997）的生态系统服务价值评估虽然引起争议（被认为过高估计），但其方法论和概念框架极大地推动了生态经济学和环境保护政策的发展。The Economics of Ecosystems and Biodiversity（TEEB, 2010）是继MA之后的又一重要全球生态系统服务评估项目。中国的"生态文明建设"和"绿水青山就是金山银山"理念与生态系统服务价值评估框架高度一致。</div>
+    <p><b>硫循环(sulfur cycle)</b>特点:</p>
+    <ul>
+      <li>既属于沉积型(以硫酸盐形式在沉积物中 CaSO₄、FeS₂),又涉及大气循环(SO₂、H₂S)</li>
+      <li>火山活动、化石燃料燃烧、海洋藻类(DMSP → DMS)释放硫</li>
+      <li>硫以 SO₄²⁻(硫化物→硫酸盐)形式被植物吸收</li>
+    </ul>
   </div>
-  <div class="annotation">生态系统服务是联赛新热点。MA（2005）四类服务：调节/供给/支持/文化。Costanza等人（1997/Nature）：全球生态系统服务~33万亿美元/年。自然资本概念。PES（生态系统服务付费）。中国"生态文明建设"与生态系统服务理念一致。记忆口诀："MA四类调供支文，Costanza三十三万亿，自然资本PES生态补偿"。</div>
 </div>
 
-<!-- 六、水循环 -->
-<div class="topic-header"><h3>六、水循环（Hydrological Cycle）</h3></div>
-
+<div class="topic-header"><h3>6.8 水循环</h3></div>
 <div class="note-block">
   <div class="note-content">
-    <p><span class="u-double">水循环（hydrological cycle）</span>是地球最重要的物质循环之一，也是连接其他生物地球化学循环的纽带。水循环的驱动力是太阳能（蒸发）和重力（降水、径流）。</p>
+    <p><b>水循环</b>是物质循环中最重要的循环之一。</p>
+    <p>主要过程:</p>
     <ul>
-      <li><span class="key-point">水循环的主要过程</span>：蒸发（evaporation，海洋是主要蒸发源，约占总蒸发量86%）→水汽输送（atmospheric transport）→降水（precipitation）→地表径流（surface runoff）→地下渗透（infiltration）→地下水（groundwater）→植物蒸腾（transpiration）→返回大气。蒸发和蒸腾合称"蒸散发"（evapotranspiration）。</li>
-      <li><span class="key-point">水循环的全球格局</span>：海洋蒸发量>海洋降水量（净蒸发）——多余水汽输送到陆地；陆地降水量>陆地蒸发量（净降水）——多余水通过径流返回海洋。全球水循环周转时间：大气水约9天，河水约12-20天，土壤水约1-2个月，湖泊水约1-100年（取决于湖泊大小），地下水约300-10000年，海洋水约3000年，极地冰盖约10000年。</li>
-      <li><span class="key-point">人类活动对水循环的影响</span>：①修建水库和引水——改变河流流量和下游生态系统（如三峡大坝、科罗拉多河断流）；②抽取地下水——导致地下水位下降（如中国华北平原地下水漏斗）、地面沉降；③土地利用变化——森林砍伐减少蒸腾，增加径流和土壤侵蚀；④气候变化——温度升高加速水循环，极端降水事件增加，许多地区面临更严重的水资源短缺。</li>
+      <li><b>蒸发</b>:海洋、陆地表面水蒸发→大气圈</li>
+      <li><b>降水</b>:大气水汽→海洋或陆地</li>
+      <li><b>径流</b>:陆地地表水+地下水→河流→海洋</li>
     </ul>
-    <div class="expand-block">植被与水循环的相互作用：森林的蒸腾作用将大量水分从土壤输送到大气（"森林抽水机"假说），维持了局地气候的湿润。亚马逊雨林约50%的降水来自其自身的蒸腾作用。如果森林大面积消失，蒸腾减少→降水减少→森林进一步退化，形成恶性循环（"森林-降水正反馈"）。这一机制解释了为什么大规模毁林可能导致不可逆的生态系统变化。</div>
+    <p>📌 <span class="key-point">奥赛判断</span>:
+    <ul>
+      <li>水循环的主要路线不只是"陆地→大气→陆地"——也包括海洋循环(海洋蒸发→大气→海洋)和陆海循环(海洋→大气→陆地)</li>
+      <li>陆地的蒸发量<span class="u">略大于</span>大气圈的降水量(差额由海洋水汽补充)</li>
+      <li>陆地的地表径流是水循环的一部分</li>
+      <li>水循环带动了大量物质在地球上运动</li>
+    </ul>
+    </p>
   </div>
-  <div class="annotation">水循环是生物地球化学循环的纽带。驱动：太阳能（蒸发）+重力（降水/径流）。海洋净蒸发，陆地净降水。水周转时间：大气~9天，河水~12-20天，海洋~3000年。人类活动影响：水库/地下水/土地利用/气候变化。森林-降水正反馈：亚马逊50%降水来自自身蒸腾。记忆口诀："水循环太阳能蒸发重力降水，海洋蒸发陆地降，大气九天海洋三千年"。</div>
 </div>
 
 <div class="summary-box">
-  <h4>第四节 生态系统 — 必背考点总结</h4>
+  <h4>§6 物质循环小结</h4>
   <ul>
-    <li><strong>生态系统概念</strong>：Tansley（1935）。四大成分：非生物环境+生产者+消费者+分解者。能量单向，物质循环。</li>
-    <li><strong>食物链</strong>：捕食链（活体）、碎屑链（死有机质/森林>90%NPP）、寄生链（生物量倒置）。食物网=食物链交织。食物链长度3-5级，受能量限制。</li>
-    <li><strong>生态金字塔</strong>：数量金字塔（可倒）、生物量金字塔（陆正海倒/浮游植物周转快）、能量金字塔（永远正/热力学第二定律/Lindeman 1942）。林德曼效率≈10%。</li>
-    <li><strong>初级生产量</strong>：GPP（总固定）、NPP=GPP-R_a（净初级）、NEP=NPP-R_h（净生态系）、NBP=NEP-干扰（净生物群系）。NPP最高：热带雨林/湿地。海洋NPP限制：N/P/Fe（HNLC）。</li>
-    <li><strong>碳循环</strong>：岩石圈>99.9%碳。CO₂ 280→420ppm。碳-气候反馈（正反馈占主导）。碳在大气中停留约5年。</li>
-    <li><strong>氮循环</strong>：固氮（N₂→NH₃/固氮酶/Haber-Bosch法）、硝化（NH₄⁺→NO₂⁻→NO₃⁻/Nitrosomonas+Nitrobacter/好氧）、反硝化（NO₃⁻→N₂/缺氧/Pseudomonas/N₂O温室气体×300）、氨化（有机N→NH₄⁺）、同化（NH₄⁺/NO₃⁻→有机N）。Haber-Bosch>自然固氮。</li>
-    <li><strong>磷/硫循环</strong>：磷无气相/沉积型/磷矿不可再生。硫循环DMS/CLAW假说/酸雨pH<5.6。</li>
+    <li><b>生物富集(体内浓度超过环境,单营养级)/ 生物放大(食物链上浓度随营养级增大,跨营养级)/ 生物积累(同一营养级浓度随时间增大)</b></li>
+    <li>3 大循环类型:<b>水循环 / 气体型循环(C、N、O)/ 沉积型循环(磷、硫、钙、钾、钠、镁)</b></li>
+    <li>碳循环:CO₂ 为主,化石燃料燃烧=主要人类干扰,大气-海洋-生物-岩石圈间循环</li>
+    <li><b>双碳目标</b>:2030 碳达峰(CO₂ 排放由增转降的拐点) + 2060 碳中和(排出的被植树/减排抵消);实现途径:碳封存(植树造林)+ 碳抵消(可再生能源)</li>
+    <li>氮循环关键过程:固氮(生物/工业/高能)+ 硝化(化能自养)+ 反硝化(厌氧,N₂O 温室气体)+ 氨化</li>
+    <li>磷循环:<b>沉积型 + 不完全循环</b>(易陆→海,难海→陆);海底沉积脱离循环</li>
+    <li>硫循环:沉积型+大气型双重,化石燃料燃烧、火山、海洋藻类</li>
+    <li>水循环:蒸发+降水+径流,水循环带动大量物质运动</li>
   </ul>
 </div>
 
-<!-- ====== 高中衔接 ====== -->
-<div class="section-header">
-  <div class="sec-num">高中衔接</div>
-  <h2>高中教材衔接 · 课标对应</h2>
-</div>
+</div><!-- /.main-layout -->
 
-<div class="note-block">
-  <div class="note-content">
-    <p><span class="u-double">本章在人教版高中生物教材中的对应</span>：</p>
-    <ul>
-      <li><span class="key-point">选择性必修2《生物与环境》第4章"生态系统及其稳定性"</span>——生态系统概念（Tansley 1935）、结构（组成成分+营养结构食物链/食物网）、能量流动（单向递减、林德曼效率10-20%）、物质循环（碳/氮/磷/硫/水循环）、信息传递（物理/化学/行为信息）、生态系统的稳定性（抵抗力稳定性+恢复力稳定性，自我调节能力为基础）。</li>
-      <li><span class="key-point">选择性必修2第4章第2节"生态系统的能量流动"</span>——能量流动的过程（输入→传递→转化→散失）、能量流动的特点（单向流动、逐级递减、传递效率10%~20%）、研究意义（合理调整能量流动关系、提高能量利用率）。能量金字塔（数量、生物量、能量三种金字塔类型辨析是高考常考易错点）。</li>
-      <li><span class="key-point">选择性必修2第4章第3节"生态系统的物质循环"</span>——碳循环（CO₂在生物群落与无机环境间的循环，化石燃料燃烧打破循环）、氮循环（生物固氮/高能固氮/工业固氮→氮化→硝化→反硝化）、循环特点（全球性、反复利用）。</li>
-      <li><span class="key-point">选择性必修3第4章"生态系统的信息传递与稳定性"</span>——信息的种类（物理信息如光声电、化学信息如性外激素、行为信息如蜜蜂舞蹈）、信息传递在生态系统中的作用（维持生命活动正常进行、种间关系调节、维持稳定）。</li>
-    </ul>
-  </div>
-  <div class="annotation">高中课标对应：选择性必修2第4章是生态系统主章节，要求掌握：①生态系统四成分（非生物+生产者+消费者+分解者）；②食物链/食物网（营养结构）；③能量流动（单向递减，10-20%效率）；④物质循环（碳/氮/水循环，全球性）；⑤信息传递（物理/化学/行为）；⑥自我调节能力（负反馈为基础）。高考常考三种生态金字塔辨析：数量金字塔可倒置、生物量金字塔海洋中可倒置、能量金字塔永远正立（热力学第二定律）。</div>
-</div>
+<footer><a href="index.html" style="color:var(--accent);text-decoration:none;margin-right:1rem;">← 返回目录</a>
+  ch11-4-1 · 生态系统 · 参考:苏州州《基础生态学-2》PPT(2026)
+</footer>
 
-<!-- ====== 2025/2026 联赛真题 ====== -->
-<div class="section-header">
-  <div class="sec-num">竞赛真题</div>
-  <h2>2025 / 2026 联赛 · 初赛真题链接</h2>
-</div>
-
-<div class="expand-block">
-<p><strong>2026联赛Q15（能量流动）</strong>：下列关于生态系统能量流动的叙述，错误的是：</p>
-<p>A. 能量流动是单向的，只能从第一营养级流向第二、三营养级</p>
-<p>B. 能量在相邻两个营养级间的传递效率约为10%~20%</p>
-<p>C. 流入某一营养级的能量等于该营养级所有生物的同化量</p>
-<p>D. 分解者所利用的能量属于生产者所固定能量的一部分</p>
-<p>【解析】选D。能量流动的特点是单向流动、逐级递减，传递效率10-20%。A正确，能量只能沿食物链单向流动，不能循环。B正确，林德曼效率约10%。C正确，流入某一营养级的能量=该营养级生物的同化量（包括呼吸消耗+用于生长发育繁殖）。D错误，分解者利用的是各营养级生物的遗体残骸、粪便等，其能量来源于各营养级生物的同化量，而非仅来自生产者。</p>
-<p><strong>2026联赛Q7（逻辑斯谛增长，延伸至能量流动与种群相互作用）</strong>：在某一淡水生态系统中，由于生活污水大量排入，N、P含量激增，引发严重的水华。下列分析合理的是：</p>
-<p>A. 水华藻类作为生产者增加了生态系统的总能量输入</p>
-<p>B. 水华藻类的大量繁殖提高了生态系统的能量传递效率</p>
-<p>C. 分解者分解死亡藻类时大量消耗O₂，导致鱼类因缺氧死亡</p>
-<p>D. 该过程是生态系统自我调节能力的体现，无需人为干预</p>
-<p>【解析】选C。生活污水富营养化引发水华——蓝藻/绿藻爆发→死亡藻类被分解者分解→好氧分解消耗大量O₂→水体溶氧下降→鱼类等需氧生物死亡（形成"死区"dead zone）。A错，水华藻类虽是生产者，但其快速增长不是"增加总能量输入"——光合固定总量由光照和营养限制，水华只是物种组成变化。B错，能量传递效率（10-20%）由热力学限制，不会因物种变化而提高。D错，富营养化已超出生态系统的自我调节能力（抵抗力稳定性），需要人为干预（如控源、截污、恢复湿地）。</p>
-<p><strong>本章联赛高频考点</strong>：①Tansley生态系统概念（1935）；②四种成分（非生物/生产者/消费者/分解者）；③食物链/食物网（3-5级限制）；④三种生态金字塔辨析（数量可倒/生物量海洋中可倒/能量永正）；⑤GPP/NPP/R_A区分；⑥林德曼效率10-20%；⑦碳/氮/磷/硫/水循环细节（特别是氮循环的固氮/硝化/反硝化及微生物）；⑧富营养化机制；⑨生物放大（如DDT）；⑩生态系统的自我调节能力（抵抗力稳定性+恢复力稳定性）。</p>
-</div>
-
-<!-- ====== 重难点深度解析 ====== -->
-<div class="section-header">
-  <div class="sec-num">重难点</div>
-  <h2>本章重难点深度解析</h2>
-</div>
-
-<div class="note-block">
-  <div class="note-content">
-<p><span class="u-double">重难点一：三种生态金字塔的辨析（高考与联赛超高频）</span></p>
-<ul>
-  <li><span class="key-point">数量金字塔（pyramid of numbers）</span>：以个体数表示。多数情况下正金字塔形，但<span class="u">可倒置</span>。倒置典型案例：①一棵树（生产者=1）→植食性昆虫（消费者=数千）→食虫鸟（第三营养级更少）；②寄生食物链——寄生虫数量大于寄主。判断关键：营养级越高的生物个体通常越大（代谢需要），但单位能量支持更少个体。</li>
-  <li><span class="key-point">生物量金字塔（pyramid of biomass）</span>：以单位面积干重表示。陆地生态系统一般为正金字塔（生产者生物量>消费者）。但<span class="u">海洋生态系统常倒置</span>——浮游植物生物量小于浮游动物。原因：浮游植物（生产者）世代短、周转快（turnover rate高），其总产量大但瞬时生物量小；浮游动物世代长、生物量积累较大。如英国北海英吉利海峡冬季浮游植物生物量约5 gC/m²，而浮游动物达20 gC/m²。</li>
-  <li><span class="key-point">能量金字塔（pyramid of energy）</span>：以单位时间单位面积的能量表示。<span class="u">永远正金字塔形，不会倒置</span>。这是热力学第二定律（能量守恒与耗散）的必然结果——每营养级的能量都来自前一营养级，传递效率<100%。能量金字塔是最严谨的生态系统度量。</li>
-</ul>
-<p><span class="u-double">重难点二：初级生产力的概念体系（GPP/NPP/NEP/NBP）</span></p>
-<ul>
-  <li><span class="key-point">总初级生产量GPP（Gross Primary Productivity）</span>：单位时间单位面积生产者光合作用固定的总能量（或总有机碳量）。包含呼吸消耗部分。</li>
-  <li><span class="key-point">净初级生产量NPP（Net Primary Productivity）</span>：NPP = GPP - R_A（自养呼吸autotrophic respiration）。NPP是真正可用于消费者和分解者的能量，是生态系统功能的核心指标。NPP=0的极端情况：沙漠、地下无光生境。</li>
-  <li><span class="key-point">净生态系统生产量NEP（Net Ecosystem Productivity）</span>：NEP = NPP - R_H（异养呼吸heterotrophic respiration）。NEP反映生态系统的净碳吸收——NEP>0表示碳汇，NEP<0表示碳源。森林NEP通常为正（成熟林NEP接近0，因为R_H≈NPP）。</li>
-  <li><span class="key-point">净生物群系生产量NBP（Net Biome Productivity）</span>：NBP = NEP - 干扰损失（火灾、采伐、病虫害等）。NBP最严格地反映生态系统的净碳平衡。</li>
-  <li><span class="key-point">NPP的全球分布</span>：①陆地NPP最高的生态系统是热带雨林（约2000-3000 gC/m²/yr）和湿地；②海洋NPP最高的区域是上升流海域（秘鲁、加利福尼亚、本格拉寒流）和大陆架（约500-1000 gC/m²/yr）；③开阔海洋（远洋）大部分区域为"海洋沙漠"，NPP<50 gC/m²/yr；④海洋NPP的限制因素：N、P营养盐（特别是铁Fe——HNLC区域"高营养低叶绿素"high-nutrient low-chlorophyll区域如南大洋）。</li>
-</ul>
-<p><span class="u-double">重难点三：氮循环的微生物学机制（联赛高频）</span></p>
-<ul>
-  <li><span class="key-point">固氮（nitrogen fixation）</span>：N₂→NH₃，<span class="u">由固氮酶（nitrogenase）</span>催化。固氮酶对O₂敏感（不可逆失活），需要厌氧/微氧环境。生物固氮微生物：①共生固氮——根瘤菌（Rhizobium）与豆科植物、弗兰克氏放线菌（Frankia）与非豆科植物（如桤木）、蓝藻（Anabaena）与满江红（蕨类）；②自生固氮——固氮菌（Azotobacter）、梭菌（Clostridium）、蓝藻（念珠藻Nostoc、鱼腥藻Anabaena）。工业固氮（Haber-Bosch法）每年固氮量已超过自然生物固氮，是"人类世"的标志之一。</li>
-  <li><span class="key-point">硝化（nitrification）</span>：NH₄⁺→NO₂⁻→NO₃⁻。两步好氧反应：①氨氧化细菌（ammonia-oxidizing bacteria, AOB）如亚硝化单胞菌（Nitrosomonas）将NH₄⁺→NO₂⁻；②亚硝酸氧化细菌（nitrite-oxidizing bacteria, NOB）如硝化杆菌（Nitrobacter）将NO₂⁻→NO₃⁻。现代发现氨氧化古菌（AOA, ammonia-oxidizing archaea）也参与此过程——挑战"硝化由细菌完成"的传统认识。</li>
-  <li><span class="key-point">反硝化（denitrification）</span>：NO₃⁻→N₂（严格厌氧）。由反硝化细菌（如假单胞菌Pseudomonas）依次催化：NO₃⁻→NO₂⁻→NO→N₂O→N₂。中间产物N₂O（氧化亚氮）是温室气体，GWP（全球变暖潜势）约为CO₂的300倍。N₂O也是平流层臭氧破坏的元凶之一。</li>
-  <li><span class="key-point">氨化作用（ammonification）</span>：有机氮→NH₄⁺，由多种腐生细菌和真菌完成，是分解者核心功能之一。陆地生态系统中，氨化作用产生的NH₄⁺大部分被植物直接吸收（"铵态氮偏好"），而非进入硝化作用。</li>
-  <li><span class="key-point">植物对氮源的偏好</span>：陆生植物偏好NH₄⁺（吸收耗能少，但高浓度NH₄⁺有毒）；水生植物（如水稻）偏好NO₃⁻（先还原为NH₄⁺再同化）。这是铵态氮和硝态氮肥料的施用策略基础。</li>
-</ul>
-<p><span class="u-double">重难点四：碳循环与全球变化</span></p>
-<ul>
-  <li><span class="key-point">碳库（carbon pool）的全球分布</span>：①岩石圈（沉积碳酸盐岩）~99.9%——周转时间长达数百万年；②海洋溶解无机碳（DIC）~38000 GtC；③陆地生态系统（植被+土壤）~2300 GtC（其中土壤~1500 GtC是大气碳的~2倍）；④大气CO₂~870 GtC（2024年约420 ppm）；⑤化石燃料~10000 GtC。</li>
-  <li><span class="key-point">碳-气候反馈（carbon-climate feedback）</span>：①正反馈：温度升高→有机物分解加快→CO₂释放增加→温室效应增强→温度再升高。永冻土（permafrost）融化释放甲烷（CH₄，GWP=CO₂的~28倍）是关键正反馈机制之一。②负反馈：CO₂浓度升高→光合作用增强（CO₂施肥效应）→植被碳吸收增加。但此效应受N/P养分限制，会饱和。</li>
-  <li><span class="key-point">"碳中和"的科学内涵</span>：CO₂净排放为零——即排放量=吸收量。实现路径：①能源转型（化石能源→可再生能源）；②碳捕集与封存（CCS、CCUS）；③自然碳汇（森林、海洋、土壤、湿地）。中国承诺2030年前达峰、2060年前碳中和。蓝碳（blue carbon）——红树林、海草床、盐沼的碳储能力是陆地森林的~5倍，是海岸带NbS（基于自然的解决方案）核心。</li>
-</ul>
-<p><span class="u-double">重难点五：生物放大（biomagnification）vs生物累积（bioaccumulation）</span></p>
-<ul>
-  <li><span class="key-point">生物放大</span>：污染物在食物链中浓度逐级升高的现象。经典案例：DDT——1940s作为农药广泛使用，1962年Rachael Carson《寂静的春天》揭示其危害。DDT脂溶性强、不易分解，沿食物链逐级放大：水中0.003 ppm→浮游生物0.04 ppm→小鱼0.5 ppm→食肉鱼2.0 ppm→海鸟（游隼、褐鹈鹕）25 ppm。海鸟体内高浓度DDT干扰钙代谢，蛋壳变薄→繁殖失败→种群崩溃。</li>
-  <li><span class="key-point">生物放大 vs 生物累积</span>：生物累积（bioaccumulation）是单个生物体内浓度随时间积累；生物放大是食物链中浓度逐级放大。两者经常共存但概念不同。生物放大主要发生在<span class="u">脂溶性、难降解的持久性有机污染物</span>（POPs）中——DDT、PCBs、二噁英（dioxin）、多溴联苯醚（PBDEs）。水俣病（甲基汞）是日本Chisso公司排放造成的著名公害事件，甲基汞沿水生食物链放大。</li>
-  <li><span class="key-point">新兴污染物的生物放大</span>：微塑料（microplastics, &lt;5 mm）——已在多种海洋生物（包括深海生物、极地生物、人类）体内检出。其表面的POPs可"吸附-释放"，可能成为POPs的新载体。PFAS（全氟/多氟烷基物质，号称"forever chemicals"）——因极强的C-F键而难以降解，已在全球范围内扩散，生物放大效应明显。</li>
-</ul>
-  </div>
-  <div class="annotation">本章重难点核心是：①三种生态金字塔的辨析（数量可倒/生物量海洋中可倒/能量永正——这是高考和联赛超高频）；②初级生产力概念体系GPP/NPP/NEP/NBP的递进（注意自养呼吸R_A vs 异养呼吸R_H的区分）；③氮循环的微生物过程（固氮酶O₂敏感/Haber-Bosch已超过生物固氮/反硝化产生N₂O是温室气体）；④碳-气候反馈（正反馈主导：永冻土CH₄是定时炸弹；负反馈有限：CO₂施肥受N/P限制）；⑤生物放大（DDT是经典案例，水俣病是历史警示，PFAS和微塑料是当代挑战）。备考策略：①熟练绘制碳/氮/水循环示意图（每年联赛必考）；②掌握至少3个数字（林德曼效率10-20%/CO₂ 280→420 ppm/N₂O GWP=300）；③能解释富营养化机理（这是联赛和高考的常客）。</div>
-</div>
-
-</div>
-
-<footer><a href="index.html" style="color:var(--accent);text-decoration:none;margin-right:1rem;">← 返回目录</a><p>参考资料：孙儒泳《基础生态学》第3版（高等教育出版社）· 李博《生态学》· OpenStax Biology 2e (CC BY 4.0)。仅用于学习交流。</p></footer>
 </body>
 </html>

@@ -1,0 +1,27 @@
+{
+  "version": "2.0.0",
+  "updated_at": "2026-06-28",
+  "changes": [
+    {
+      "date": "2026-06-28",
+      "version": "2.0.0",
+      "description": "P0-4 题库清洗：crawled_competition.json 移除 2017/2019 年题目及含图题目（272 题留存），109 题无解析的补全 AI 引导提示；quiz_auto_generated.json 749 题全量标记 _needs_review（选项污染待人工校验）"
+    }
+  ],
+  "active_sources": [
+    "pool.json (330 题，联赛真题)",
+    "data/questions.json",
+    "data/quiz.json",
+    "data/quiz_m1.json",
+    "data/quiz_m2.json",
+    "data/quiz_m3.json",
+    "data/quiz_m4.json",
+    "data/exam_sample.json",
+    "data/logic_questions.json",
+    "data/cards.json (200 张知识卡片)"
+  ],
+  "quarantined_sources": [
+    "data/quiz_auto_generated.json (_needs_review=true，选项污染待修复)",
+    "data/crawled_competition.json (_unverified 题目已标记)"
+  ]
+}

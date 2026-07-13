@@ -4,561 +4,754 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>第七章 生态学 · 种群生态学 — 生物集训营笔记</title>
+<title>第八章 生态学 · 二、种群生态学 — 生物集训营笔记</title>
 <style>
-:root {--bg:#fdfbf7;--bg2:#f5f0e8;--ink:#2c2416;--muted:#7a6e5e;--rule:#d6ccc0;--accent:#c0392b;--accent2:#8b4513;--highlight:#fff3cd;--note-bg:#fff8e7;--note-border:#e8c84a;}
-*{box-sizing:border-box;margin:0;padding:0;}
-body{font-family:"Noto Sans CJK SC","WenQuanYi Micro Hei","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;font-size:16px;line-height:1.8;color:var(--ink);background:var(--bg);}
-.cover{text-align:center;padding:4rem 2rem 3rem;border-bottom:3px double var(--rule);margin-bottom:0;background:linear-gradient(180deg,var(--bg2) 0%,var(--bg) 100%);}
-.cover .ch-num{font-size:1rem;color:var(--accent);letter-spacing:0.15em;text-transform:uppercase;margin-bottom:0.3rem;}
-.cover h1{font-size:2.2rem;font-weight:800;color:var(--ink);margin-bottom:0.5rem;letter-spacing:0.03em;}
-.cover .subtitle{font-size:1rem;color:var(--muted);}
-.cover .meta{margin-top:1.2rem;font-size:0.85rem;color:var(--muted);display:flex;justify-content:center;gap:2rem;flex-wrap:wrap;}
-.main-layout{max-width:1060px;margin:0 auto;padding:0 1.5rem;}
-.section-header{border-bottom:3px solid var(--accent);padding:2rem 0 0.6rem;margin-bottom:1.5rem;}
-.section-header .sec-num{font-size:0.9rem;color:var(--accent);font-weight:700;letter-spacing:0.08em;}
-.section-header h2{font-size:1.6rem;font-weight:800;color:var(--ink);margin-top:0.15rem;}
-.topic-header{margin:2rem 0 1rem;padding-left:0.8rem;border-left:4px solid var(--accent);}
-.topic-header h3{font-size:1.25rem;font-weight:700;color:var(--ink);}
-.subtopic-header{margin:1.5rem 0 0.8rem;}
-.subtopic-header h4{font-size:1.1rem;font-weight:700;color:var(--accent2);}
-.note-block{display:flex;gap:1.5rem;margin-bottom:1.2rem;align-items:flex-start;}
-.note-content{flex:1;padding:0.8rem 1rem;background:var(--bg2);border-radius:6px;border:1px solid var(--rule);}
-.note-content p{margin-bottom:0.5rem;}
-.note-content p:last-child{margin-bottom:0;}
-.note-content ul,.note-content ol{padding-left:1.5rem;margin:0.4rem 0;}
-.note-content li{margin-bottom:0.25rem;}
-.annotation{width:240px;flex-shrink:0;background:var(--note-bg);border:1px solid var(--note-border);border-radius:6px;padding:0.6rem 0.8rem;font-size:0.82rem;line-height:1.6;color:var(--accent2);position:relative;align-self:flex-start;}
-.annotation::before{content:"📝 批注";display:block;font-size:0.7rem;font-weight:700;color:var(--accent);letter-spacing:0.06em;margin-bottom:0.3rem;text-transform:uppercase;}
-.u{text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:3px;font-weight:600;}
-.u-double{text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:3px;text-decoration-style:double;font-weight:700;}
-.key-point{background:var(--highlight);padding:0.1em 0.3em;border-radius:3px;font-weight:600;border-bottom:1.5px solid var(--accent);}
-.table-wrap{overflow-x:auto;overflow-y:auto;max-height:600px;margin:1.5rem 0;border:1px solid var(--rule);border-radius:6px;}
-table{width:100%;border-collapse:collapse;font-size:0.9rem;min-width:800px;}
-table thead th{background:var(--accent);color:#fff;padding:0.6rem 0.8rem;font-weight:700;text-align:center;white-space:nowrap;}
-table tbody td{padding:0.5rem 0.8rem;border-bottom:1px solid var(--rule);vertical-align:top;}
-table tbody tr:nth-child(even){background:var(--bg2);}
-table tbody tr:last-child td{border-bottom:none;}
-table tbody td:first-child{font-weight:600;white-space:nowrap;text-align:center;background:var(--bg2);}
-figcaption{text-align:center;font-size:0.85rem;color:var(--muted);margin-top:0.4rem;}
-.diagram{margin:1.2rem 0;text-align:center;}.diagram img{max-width:100%;height:auto;border:1px solid var(--rule);border-radius:4px;}
-.summary-box{background:linear-gradient(135deg,#fdf2f2 0%,#fef9e7 100%);border:2px solid var(--accent);border-radius:8px;padding:1.2rem 1.5rem;margin:2rem 0;}
-.summary-box h4{color:var(--accent);font-size:1rem;margin-bottom:0.6rem;}
-.expand-block{background:#f0f7f4;border:1px dashed #7cb342;border-radius:6px;padding:0.5rem 0.9rem;margin:0.6rem 0 0;font-size:0.83rem;line-height:1.6;color:#3e6b3e;}
-.expand-block::before{content:"🔍 拓展";display:block;font-size:0.7rem;font-weight:700;color:#558b2f;letter-spacing:0.06em;margin-bottom:0.2rem;}
-.flow-box{background:var(--bg);border:1px solid var(--rule);border-radius:8px;padding:1.2rem;margin:1.2rem 0;text-align:center;}
-.flow-box .flow-title{font-size:0.85rem;font-weight:700;color:var(--accent);margin-bottom:0.8rem;}
-.flow-row{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:0.3rem;font-size:0.85rem;}
-.flow-item{background:var(--bg2);border:1px solid var(--rule);border-radius:4px;padding:0.25rem 0.6rem;white-space:nowrap;}
-.flow-arrow{color:var(--accent);font-weight:700;font-size:1.1rem;}
-footer{margin-top:3rem;padding:1.5rem;border-top:1px solid var(--rule);text-align:center;font-size:0.8rem;color:var(--muted);}
-@media(max-width:768px){.cover h1{font-size:1.5rem;}.note-block{flex-direction:column;}.annotation{width:100%;}.main-layout{padding:0 0.8rem;}table{font-size:0.78rem;min-width:600px;}}
+:root {
+  --bg: #fdfbf7; --bg2: #f5f0e8; --ink: #2c2416; --muted: #7a6e5e;
+  --rule: #d6ccc0; --accent: #c0392b; --accent2: #8b4513;
+  --highlight: #fff3cd; --note-bg: #fff8e7; --note-border: #e8c84a;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: "Noto Sans CJK SC", "WenQuanYi Micro Hei", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  font-size: 16px; line-height: 1.8; color: var(--ink); background: var(--bg);
+}
+.cover { text-align: center; padding: 4rem 2rem 3rem; border-bottom: 3px double var(--rule); margin-bottom: 0; background: linear-gradient(180deg, var(--bg2) 0%, var(--bg) 100%); }
+.cover .ch-num { font-size: 1rem; color: var(--accent); letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.3rem; }
+.cover h1 { font-size: 2.2rem; font-weight: 800; color: var(--ink); margin-bottom: 0.5rem; letter-spacing: 0.03em; }
+.cover .subtitle { font-size: 1rem; color: var(--muted); }
+.cover .meta { margin-top: 1.2rem; font-size: 0.85rem; color: var(--muted); display: flex; justify-content: center; gap: 2rem; flex-wrap: wrap; }
+.main-layout { max-width: 1060px; margin: 0 auto; padding: 0 1.5rem; }
+.section-header { border-bottom: 3px solid var(--accent); padding: 2rem 0 0.6rem; margin-bottom: 1.5rem; }
+.section-header .sec-num { font-size: 0.9rem; color: var(--accent); font-weight: 700; letter-spacing: 0.08em; }
+.section-header h2 { font-size: 1.6rem; font-weight: 800; color: var(--ink); margin-top: 0.15rem; }
+.topic-header { margin: 2rem 0 1rem; padding-left: 0.8rem; border-left: 4px solid var(--accent); }
+.topic-header h3 { font-size: 1.25rem; font-weight: 700; color: var(--ink); }
+.subtopic-header { margin: 1.5rem 0 0.8rem; }
+.subtopic-header h4 { font-size: 1.1rem; font-weight: 700; color: var(--accent2); }
+.note-block { display: flex; gap: 1.5rem; margin-bottom: 1.2rem; align-items: flex-start; }
+.note-content { flex: 1; padding: 0.8rem 1rem; background: var(--bg2); border-radius: 6px; border: 1px solid var(--rule); }
+.note-content p { margin-bottom: 0.5rem; }
+.note-content p:last-child { margin-bottom: 0; }
+.note-content ul, .note-content ol { padding-left: 1.5rem; margin: 0.4rem 0; }
+.note-content li { margin-bottom: 0.25rem; }
+.annotation { width: 240px; flex-shrink: 0; background: var(--note-bg); border: 1px solid var(--note-border); border-radius: 6px; padding: 0.6rem 0.8rem; font-size: 0.82rem; line-height: 1.6; color: var(--accent2); align-self: flex-start; }
+.annotation::before { content: "📝 批注"; display: block; font-size: 0.7rem; font-weight: 700; color: var(--accent); letter-spacing: 0.06em; margin-bottom: 0.3rem; text-transform: uppercase; }
+.u { text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 3px; font-weight: 600; }
+.u-double { text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 3px; text-decoration-style: double; font-weight: 700; }
+.key-point { background: var(--highlight); padding: 0.1em 0.3em; border-radius: 3px; font-weight: 600; border-bottom: 1.5px solid var(--accent); }
+.table-wrap { overflow-x: auto; overflow-y: auto; max-height: 600px; margin: 1.5rem 0; border: 1px solid var(--rule); border-radius: 6px; }
+table { width: 100%; border-collapse: collapse; font-size: 0.9rem; min-width: 800px; }
+table thead th { background: var(--accent); color: #fff; padding: 0.6rem 0.8rem; font-weight: 700; text-align: center; white-space: nowrap; }
+table tbody td { padding: 0.5rem 0.8rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
+table tbody tr:nth-child(even) { background: var(--bg2); }
+table tbody tr:last-child td { border-bottom: none; }
+table tbody td:first-child { font-weight: 600; white-space: nowrap; text-align: center; background: var(--bg2); }
+figcaption { text-align: center; font-size: 0.85rem; color: var(--muted); margin-top: 0.4rem; }
+.diagram { margin: 1.2rem 0; text-align: center; }
+.diagram img { max-width: 100%; height: auto; border: 1px solid var(--rule); border-radius: 4px; }
+.summary-box { background: linear-gradient(135deg, #fdf2f2 0%, #fef9e7 100%); border: 2px solid var(--accent); border-radius: 8px; padding: 1.2rem 1.5rem; margin: 2rem 0; }
+.summary-box h4 { color: var(--accent); font-size: 1rem; margin-bottom: 0.6rem; }
+.expand-block { background: #f0f7f4; border: 1px dashed #7cb342; border-radius: 6px; padding: 0.5rem 0.9rem; margin: 0.6rem 0 0; font-size: 0.83rem; line-height: 1.6; color: #3e6b3e; }
+.expand-block::before { content: "🔍 拓展"; display: block; font-size: 0.7rem; font-weight: 700; color: #558b2f; letter-spacing: 0.06em; margin-bottom: 0.2rem; }
+footer { margin-top: 3rem; padding: 1.5rem; border-top: 1px solid var(--rule); text-align: center; font-size: 0.8rem; color: var(--muted); }
+@media (max-width: 768px) {
+  .cover h1 { font-size: 1.5rem; }
+  .note-block { flex-direction: column; }
+  .annotation { width: 100%; }
+  .main-layout { padding: 0 0.8rem; }
+  table { font-size: 0.78rem; min-width: 600px; }
+}
 </style>
 </head>
 <body>
 
+<!-- ====== COVER ====== -->
 <div class="cover">
   <div class="ch-num">高中生物竞赛讲义 · 集训营</div>
-  <h1>第七章 生态学</h1>
-  <div class="subtitle">第一节 种群生态学（Population Ecology）</div>
+  <h1>第八章 生态学</h1>
+  <div class="subtitle">第二节 种群生态学</div>
   <div class="meta">
-    <span>参考教材: 孙儒泳《基础生态学》第3版 · 李博《生态学》 · OpenStax Biology 2e (CC BY 4.0)</span>
-    <span>整理日期: 2026年7月5日</span>
+    <span>📅 整理日期: 2026年7月8日</span>
+    <span>📚 参考: 苏州州《基础生态学-1》PPT(2026)</span>
   </div>
 </div>
+
 
 <div class="main-layout">
 
+<!-- ====== 二、种群生态学 ====== -->
+<h3>二、种群生态学</h3>
+
 <div class="section-header">
-  <div class="sec-num">7.1</div>
-  <h2>第一节 种群生态学（Population Ecology）</h2>
+  <div class="sec-num">§1 种群的概念与特征</div>
+  <h2>种群——同种个体的有机统一体</h2>
 </div>
 
 <div class="note-block">
   <div class="note-content">
-    <p><span class="u-double">种群（population）</span>是特定时间、特定空间中同种个体的集合。种群是生态学研究的三个基本层次之一（个体→种群→群落→生态系统）。种群生态学是研究种群的数量、结构、动态及其与环境相互关系的学科。种群生态学在生态学中占据核心地位，因为它连接了个体水平（个体生态学）和群落水平（群落生态学），是理解生态学基本规律（如增长、调节、竞争）的关键层面。</p>
-    <p>种群的基本特征：①数量特征（密度、出生率、死亡率）；②空间特征（分布格局）；③遗传特征（基因频率、遗传多样性）；④年龄结构。种群不是个体的简单集合，而是具有<span class="u">涌现性质（emergent properties）</span>的有机整体。</p>
-  </div>
-  <div class="annotation">种群生态学是生态学核心。种群四大特征：数量特征（密度/出生率/死亡率）、空间特征（分布格局）、遗传特征（基因频率）、年龄结构。涌现性质：整体大于部分之和。种群连接个体和群落两大层次。</div>
-</div>
-
-<!-- 一、种群基本特征 -->
-<div class="topic-header"><h3>一、种群的基本特征</h3></div>
-
-<div class="note-block">
-  <div class="note-content">
-    <p><span class="key-point">种群密度（population density）</span>：单位面积或单位体积中的个体数量。绝对密度（absolute density）——实际个体数/单位面积；相对密度（relative density）——相对指标（如每100个诱捕器捕获的个体数）。种群密度是种群最基本的数量特征。</p>
-    <p><span class="key-point">种群的统计学参数</span>：</p>
+    <p><span class="u-double">种群(population)</span>是<span class="u">在一定时空格局中,同种个体通过种内关系组成的一个有机统一体</span>。</p>
+    <p>种群的核心特征:</p>
     <ul>
-      <li><span class="key-point">出生率（natality/birth rate）</span>：单位时间内新生个体数占总数的比例。最大出生率（maximum natality）——在理想条件下（无限制资源）的生理最大出生率；实际出生率（ecological/realized natality）——在自然条件下的实际出生率。</li>
-      <li><span class="key-point">死亡率（mortality/death rate）</span>：单位时间内死亡个体数占总数的比例。最小死亡率（minimum mortality）——在理想条件下的生理最小死亡率；实际死亡率（ecological/realized mortality）——在自然条件下的实际死亡率。</li>
-      <li><span class="key-point">性比（sex ratio）</span>：种群中雌雄个体的比例。通常用雄性:雌性或雌性/(雄性+雌性)表示。性比影响种群的繁殖潜力。Fisher（1930）性比理论：在随机交配种群中，自然选择倾向于使亲代在雄性和雌性后代上的投资相等，即1:1性比（Fisher's principle）。</li>
-      <li><span class="key-point">年龄结构（age structure）</span>：种群中各年龄组个体的比例。年龄结构是预测种群未来趋势的重要指标。年龄锥体（age pyramid）三种基本类型：增长型（基部宽/幼年个体多/金字塔形）、稳定型（各年龄组均匀/钟形）、衰退型（基部窄/幼年个体少/壶形）。</li>
+      <li>具有群体的信息传递、行为适应与数量反馈控制的功能</li>
+      <li>是一个能维持自身稳定性的<span class="u">自我调节系统</span></li>
+      <li>是自然界物种生存、进化、种间互作的基本单位</li>
+      <li>是生物群落、生态系统的基本组成成分</li>
+      <li>是生物资源保护利用和有害生物综合管理的具体对象</li>
     </ul>
-    <div class="expand-block">种群空间分布格局（spatial distribution pattern）：①随机分布（random distribution）——个体在空间中随机分布，个体间无相互作用，环境均质。罕见（如某些种子随风随机散布）。②均匀分布（uniform distribution）——个体间距离相等，通常由竞争或领域行为（territoriality）导致。如沙漠灌木（根系竞争水分）、企鹅筑巢。③集群分布（clumped/aggregated distribution）——最常见，个体聚集成群。原因：资源分布不均、繁殖方式（营养繁殖、集群育雏）、社会行为（群居）。</div>
+    <p>种群 vs 群落:种群是<span class="u">同种</span>个体的集合;群落是<span class="u">不同种</span>种群的集合。</p>
   </div>
-  <div class="annotation">种群基本特征：密度（绝对/相对）、出生率（最大/实际）、死亡率（最小/实际）、性比（Fisher 1:1原则）、年龄结构（增长型/稳定型/衰退型）。空间分布：随机（罕见）、均匀（竞争/领域）、集群（最常见/资源不均）。记忆口诀："密度出生死亡性比年龄，空间分布随机均匀集群"。</div>
+</div>
+
+<div class="topic-header"><h3>1.1 种群密度的调查方法</h3></div>
+<div class="note-block">
+  <div class="note-content">
+    <p><b>多度</b>(abundance)= 一定范围内的个体数 = 种群密度;<b>丰富度</b>(richness)= 物种数多寡。</p>
+    <p>种群密度估计分 2 大类:</p>
+    <ul>
+      <li><b>绝对密度</b>(absolute density):单位面积或空间上的个体数量</li>
+      <li><b>相对密度</b>(relative density):个体数量多少的相对指标(如尿迹、粪堆、鸣声频次)</li>
+    </ul>
+    <p><b>3 种主要调查方法</b>:</p>
+    <ol>
+      <li><b>样方法(quadrat method)</b>:用样方覆盖部分群落,统计其中的物种数和个体数,推算整体
+        <ul>
+          <li>适用:植物、活动范围小的动物(如蚯蚓、土壤小动物)</li>
+          <li><b>样方设计原则</b>:典型性(代表性) + 自然性(人为干扰少) + 安全性(易调查取样)</li>
+          <li><b>样方面积</b>:乔木 400 m² / 灌木 16-1 m² / 草本(或蕨类) 4-0.25 m² / 湿地固定样地 ≥10 hm² / 监测位点 ≥1 hm²</li>
+          <li>最小样方面积(s)确定:
+            <ul>
+              <li><b>种-面积曲线法</b>(species-area curve):以"种的数目与样方面积增加的折点"作为 s</li>
+              <li>前人在当地的样方面积为参照</li>
+              <li>有些学者将 s 定义为<span class="u">包含 95% 物种总数的地区</span></li>
+              <li>用优势种的"重要值-面积曲线"确定</li>
+            </ul>
+          </li>
+          <li>调查季节选择:生物量最高和/或开花结实期(一年生) / 多年生选开花结实期 / 多年多次选代表性时期</li>
+        </ul>
+      </li>
+      <li><b>标志重捕法(mark-recapture, Lincoln 指数法)</b>:先捕一部分个体标记再放回,经一定时间后重捕,根据重捕中标记个体的比例估计种群数量
+        <ul>
+          <li><b>Lincoln 公式</b>:N = (M × n) / m,其中 N=种群总数,M=标记数,n=重捕数,m=重捕中标记数</li>
+          <li>使用假设:① 种群在调查区域内是均匀分布的(放松)② 调查期无新的出生、迁入和死亡、迁出(可计数)③ 标记方法不能影响动物的被捕机会④ 标记需要维持足够时间,重捕期间不能脱落</li>
+        </ul>
+      </li>
+      <li><b>去除取样法(removal method)</b>:连续多次捕捉,根据累计捕获数与捕获率的关系推算 N</li>
+    </ol>
+    <p>📌 <span class="key-point">奥赛易错</span>:"样方"不应用于活动能力强的动物——"活动能力强的土壤动物"用"采集罐"或"诱捕法",不是"样方法"。</p>
+  </div>
+</div>
+
+<div class="topic-header"><h3>1.2 种群的空间分布类型(3 种)</h3></div>
+<div class="note-block">
+  <div class="note-content">
+    <p>种群的 3 种空间分布:</p>
+    <ul>
+      <li><b>均匀分布(uniform / regular distribution)</b>:个体之间距离大致相等——资源均一时或种内竞争激烈时(如荒漠灌木)</li>
+      <li><b>随机分布(random distribution)</b>:个体在空间中完全随机——资源均一并缺少种内种间竞争时(如某些植物种子)</li>
+      <li><b>聚集分布(aggregated / clumped distribution)</b>:个体在空间呈斑块状聚集——资源不均、社会性群居、生殖策略(家庭)等</li>
+    </ul>
+    <p><span class="u-double">David-Moore 聚集指数(D)</span>判断:</p>
+    <p><b>D = S² / x̄</b></p>
+    <p>其中 S² = ∑(xᵢ - x̄)² / (n-1) 是方差,x̄ 是平均数。</p>
+    <ul>
+      <li><b>D < 1</b>:均匀分布</li>
+      <li><b>D = 1</b>:随机分布</li>
+      <li><b>D > 1</b>:聚集分布</li>
+    </ul>
+    <p>📌 <span class="key-point">奥赛易错</span>:</p>
+    <ul>
+      <li>若 D=1 不一定真的是随机分布,需查 F 分布表作显著性检验</li>
+      <li>家庭型群居的动物(如池鹭)倾向于聚集分布</li>
+    </ul>
+  </div>
+</div>
+
+<div class="topic-header"><h3>1.3 年龄结构与年龄锥体</h3></div>
+<div class="note-block">
+  <div class="note-content">
+    <p><span class="u-double">年龄锥体(age pyramid)</span>:种群各年龄组的个体数或百分比的分布呈金字塔形,横柱位置表示不同年龄组,横柱高度表示该年龄组个体所占百分比。</p>
+    <p>3 种基本类型:</p>
+    <ul>
+      <li><b>增长型种群(increasing)</b>:幼年组个体多,老年组少,死亡率 < 出生率,种群迅速增长——金字塔基部宽阔、顶部窄</li>
+      <li><b>稳定型种群(stable)</b>:各年龄组个体数较均匀,出生率 ≈ 死亡率,种群数量稳定——金字塔上下宽度大体一致(钟形)</li>
+      <li><b>下降型种群(declining)</b>:幼年组少,老年组多,死亡率 > 出生率,种群趋向减少——金字塔基部窄、顶部宽(倒置)</li>
+    </ul>
+    <p>📌 <span class="key-point">奥赛判断</span>:稳定型"钟形"(上下宽度一致),不是"金字塔形";增长型才是"金字塔形"(基部宽顶部窄)。</p>
+  </div>
 </div>
 
 <div class="diagram">
-<svg viewBox="0 0 800 440" style="width:100%;max-width:700px;margin:1rem auto;display:block;font-family:sans-serif;">
-  <rect x="0" y="0" width="800" height="440" fill="#fdfbf7" stroke="#d6ccc0" rx="8"/>
-  <text x="400" y="32" text-anchor="middle" font-size="18" font-weight="700" fill="#2c2416">种群年龄结构（年龄锥体）三型对比</text>
-  <text x="400" y="52" text-anchor="middle" font-size="12" fill="#7a6e5e">横轴：个体比例（左♂ 右♀） · 纵轴：年龄组（下幼 上老）</text>
-
-  <!-- 年龄组标签 -->
-  <text x="22" y="153" font-size="11" fill="#7a6e5e">0–14</text>
-  <text x="22" y="213" font-size="11" fill="#7a6e5e">15–44</text>
-  <text x="22" y="273" font-size="11" fill="#7a6e5e">45–64</text>
-  <text x="22" y="333" font-size="11" fill="#7a6e5e">65+</text>
+<svg viewBox="0 0 800 380" style="width:100%;max-width:700px;margin:1rem auto;display:block;font-family:sans-serif;">
+  <rect x="0" y="0" width="800" height="380" fill="#fdfbf7" stroke="#d6ccc0" rx="8"/>
+  <text x="400" y="30" text-anchor="middle" font-size="18" font-weight="700" fill="#2c2416">种群年龄结构三型（年龄锥体）</text>
 
   <!-- 增长型 -->
-  <text x="160" y="80" text-anchor="middle" font-size="15" font-weight="700" fill="#c0392b">增长型</text>
-  <text x="160" y="97" text-anchor="middle" font-size="11" fill="#7a6e5e">Expanding</text>
-  <line x1="160" y1="110" x2="160" y2="355" stroke="#8b4513" stroke-width="1.2"/>
-  <rect x="80" y="122" width="160" height="55" fill="#c0392b" fill-opacity="0.85"/>
-  <rect x="102" y="182" width="116" height="55" fill="#c0392b" fill-opacity="0.7"/>
-  <rect x="122" y="242" width="76" height="55" fill="#c0392b" fill-opacity="0.55"/>
-  <rect x="142" y="302" width="36" height="55" fill="#c0392b" fill-opacity="0.4"/>
-  <text x="160" y="378" text-anchor="middle" font-size="12" fill="#2c2416">基部宽·幼年个体多</text>
-  <text x="160" y="396" text-anchor="middle" font-size="11" fill="#7a6e5e">出生率&gt;死亡率 → 增长</text>
+  <text x="140" y="58" text-anchor="middle" font-size="14" font-weight="700" fill="#c0392b">增长型（Increasing）</text>
+  <text x="140" y="76" text-anchor="middle" font-size="11" fill="#7a6e5e">基部宽 · 顶部窄（金字塔形）</text>
+  <rect x="70" y="300" width="140" height="20" fill="#c0392b" opacity="0.9"/>
+  <rect x="80" y="278" width="120" height="20" fill="#c0392b" opacity="0.8"/>
+  <rect x="95" y="256" width="90" height="20" fill="#c0392b" opacity="0.7"/>
+  <rect x="108" y="234" width="64" height="20" fill="#c0392b" opacity="0.6"/>
+  <rect x="120" y="212" width="40" height="20" fill="#c0392b" opacity="0.5"/>
+  <line x1="140" y1="200" x2="140" y2="324" stroke="#2c2416" stroke-width="1"/>
+  <text x="140" y="340" text-anchor="middle" font-size="10" fill="#2c2416">幼年 ↑ 老年</text>
+  <text x="140" y="360" text-anchor="middle" font-size="11" fill="#558b2f" font-weight="600">出生率 > 死亡率</text>
 
   <!-- 稳定型 -->
-  <text x="400" y="80" text-anchor="middle" font-size="15" font-weight="700" fill="#8b4513">稳定型</text>
-  <text x="400" y="97" text-anchor="middle" font-size="11" fill="#7a6e5e">Stationary</text>
-  <line x1="400" y1="110" x2="400" y2="355" stroke="#8b4513" stroke-width="1.2"/>
-  <rect x="330" y="122" width="140" height="55" fill="#8b4513" fill-opacity="0.8"/>
-  <rect x="328" y="182" width="144" height="55" fill="#8b4513" fill-opacity="0.7"/>
-  <rect x="335" y="242" width="130" height="55" fill="#8b4513" fill-opacity="0.55"/>
-  <rect x="350" y="302" width="100" height="55" fill="#8b4513" fill-opacity="0.4"/>
-  <text x="400" y="378" text-anchor="middle" font-size="12" fill="#2c2416">各年龄组比例均匀</text>
-  <text x="400" y="396" text-anchor="middle" font-size="11" fill="#7a6e5e">出生率≈死亡率 → 稳定</text>
+  <text x="400" y="58" text-anchor="middle" font-size="14" font-weight="700" fill="#8b4513">稳定型（Stable）</text>
+  <text x="400" y="76" text-anchor="middle" font-size="11" fill="#7a6e5e">钟形 · 上下等宽</text>
+  <rect x="335" y="300" width="130" height="20" fill="#8b4513" opacity="0.9"/>
+  <rect x="338" y="278" width="124" height="20" fill="#8b4513" opacity="0.85"/>
+  <rect x="340" y="256" width="120" height="20" fill="#8b4513" opacity="0.8"/>
+  <rect x="338" y="234" width="124" height="20" fill="#8b4513" opacity="0.75"/>
+  <rect x="335" y="212" width="130" height="20" fill="#8b4513" opacity="0.7"/>
+  <line x1="400" y1="200" x2="400" y2="324" stroke="#2c2416" stroke-width="1"/>
+  <text x="400" y="340" text-anchor="middle" font-size="10" fill="#2c2416">幼年 ↑ 老年</text>
+  <text x="400" y="360" text-anchor="middle" font-size="11" fill="#558b2f" font-weight="600">出生率 ≈ 死亡率</text>
 
-  <!-- 衰退型 -->
-  <text x="640" y="80" text-anchor="middle" font-size="15" font-weight="700" fill="#2c2416">衰退型</text>
-  <text x="640" y="97" text-anchor="middle" font-size="11" fill="#7a6e5e">Declining</text>
-  <line x1="640" y1="110" x2="640" y2="355" stroke="#8b4513" stroke-width="1.2"/>
-  <rect x="600" y="122" width="80" height="55" fill="#2c2416" fill-opacity="0.45"/>
-  <rect x="575" y="182" width="130" height="55" fill="#2c2416" fill-opacity="0.6"/>
-  <rect x="570" y="242" width="140" height="55" fill="#2c2416" fill-opacity="0.5"/>
-  <rect x="585" y="302" width="110" height="55" fill="#2c2416" fill-opacity="0.4"/>
-  <text x="640" y="378" text-anchor="middle" font-size="12" fill="#2c2416">基部窄·幼年个体少</text>
-  <text x="640" y="396" text-anchor="middle" font-size="11" fill="#7a6e5e">出生率&lt;死亡率 → 衰退</text>
-
-  <text x="400" y="424" text-anchor="middle" font-size="11" fill="#7a6e5e">年龄结构是预测种群未来数量趋势的关键指标（竞赛高频考点）</text>
+  <!-- 下降型 -->
+  <text x="660" y="58" text-anchor="middle" font-size="14" font-weight="700" fill="#1565c0">下降型（Declining）</text>
+  <text x="660" y="76" text-anchor="middle" font-size="11" fill="#7a6e5e">基部窄 · 顶部宽（倒置）</text>
+  <rect x="630" y="300" width="60" height="20" fill="#1565c0" opacity="0.5"/>
+  <rect x="620" y="278" width="80" height="20" fill="#1565c0" opacity="0.6"/>
+  <rect x="608" y="256" width="104" height="20" fill="#1565c0" opacity="0.7"/>
+  <rect x="596" y="234" width="128" height="20" fill="#1565c0" opacity="0.8"/>
+  <rect x="585" y="212" width="150" height="20" fill="#1565c0" opacity="0.9"/>
+  <line x1="660" y1="200" x2="660" y2="324" stroke="#2c2416" stroke-width="1"/>
+  <text x="660" y="340" text-anchor="middle" font-size="10" fill="#2c2416">幼年 ↑ 老年</text>
+  <text x="660" y="360" text-anchor="middle" font-size="11" fill="#c0392b" font-weight="600">出生率 < 死亡率</text>
 </svg>
-  <figcaption>图1：种群年龄锥体三型——增长型（金字塔形）、稳定型（钟形）、衰退型（壶形）</figcaption>
+  <figcaption>图1：种群年龄结构三型——增长型（金字塔形，基部宽顶部窄）、稳定型（钟形，上下等宽）、下降型（倒置，基部窄顶部宽），横柱宽度代表各年龄组个体百分比</figcaption>
 </div>
 
-<!-- 二、种群增长模型 -->
-<div class="topic-header"><h3>二、种群增长模型</h3></div>
-
-<div class="subtopic-header"><h4>（一）指数增长模型（Exponential Growth）</h4></div>
+<div class="topic-header"><h3>1.4 存活曲线(3 种类型)</h3></div>
 <div class="note-block">
   <div class="note-content">
-    <p><span class="u-double">指数增长模型（Malthus模型）</span>：在资源无限、环境无限制的假设下，种群以恒定速率增长。微分方程：<span class="key-point">dN/dt = rN</span>（r为内禀增长率intrinsic rate of increase）。积分形式：N_t = N_0·e^{rt}。当r>0时，种群呈J型增长；当r=0时，种群稳定；当r<0时，种群衰减。</p>
-    <p><span class="key-point">内禀增长率r</span>：r = b - d（b=瞬时出生率，d=瞬时死亡率）。r是种群在理想条件下的最大增长速率，由物种的遗传特性决定（受繁殖力、世代时间等影响）。r值越大，种群增长越快的物种称为"r-选择物种"。</p>
-    <p><span class="key-point">指数增长在自然界中的实例</span>：①新入侵物种在缺乏天敌和竞争者的初期阶段（如澳大利亚野兔）；②小型生物在短暂的有利条件下（如细菌在新鲜培养基中、浮游植物在春季水华期）；③人类人口在工业革命后经历了约200年的近似指数增长期（从约10亿增至约80亿）。</p>
-    <div class="expand-block">为什么指数增长不可持续？因为任何种群最终都会受到资源限制（食物、空间、水）、天敌、疾病等密度制约因素的约束。Malthus（1798）在《人口论》中已经预见到这一问题——人口以几何级数增长，食物以算术级数增长，最终必然导致资源危机。Darwin正是受到Malthus的启发，将"过度繁殖导致生存斗争"纳入自然选择学说。</div>
-  </div>
-  <div class="annotation">指数增长是联赛基础考点。dN/dt=rN。N_t=N_0·e^{rt}。r=b-d。J型曲线。r>0增长，r=0稳定，r<0衰减。实例：入侵物种初期、细菌培养、人类人口。Malthus《人口论》（1798）启发Darwin。记忆口诀："指数增长J型线，r正增长负衰减，Malthus启发Darwin"。</div>
-</div>
-
-<div class="subtopic-header"><h4>（二）逻辑斯谛增长模型（Logistic Growth）</h4></div>
-<div class="note-block">
-  <div class="note-content">
-    <p><span class="u-double">逻辑斯谛增长模型（Logistic方程）</span>由<span class="u">Verhulst（1838）</span>首次提出，后由<span class="u">Pearl & Reed（1920）</span>重新发现并推广。逻辑斯谛模型考虑了环境容纳量对种群增长的限制：<span class="key-point">dN/dt = rN(1 - N/K) = rN(K-N)/K</span>。</p>
+    <p>存活曲线(survivorship curve)用对数坐标展示 Nx(=x 年龄开始时的存活数)与年龄 x 的关系。3 种类型:</p>
     <ul>
-      <li><span class="key-point">环境容纳量K（carrying capacity）</span>：特定环境条件下所能维持的最大种群数量。K不是固定值——随环境条件变化（季节、年份、资源波动）。K由资源（食物、空间、水、巢穴等）和环境条件共同决定。</li>
-      <li><span class="u">逻辑斯谛增长曲线（S型曲线）</span>：①初期（N远小于K）——近似指数增长，dN/dt≈rN（因为(1-N/K)≈1）；②K/2处——种群增长速度最快（dN/dt的最大值在N=K/2处）；③接近K时——增长减缓，dN/dt→0（因为(1-N/K)→0）；④N=K时——种群稳定，dN/dt=0。</li>
+      <li><b>Ⅰ型(凸型)</b>:幼体和中年个体存活率相对高,老年个体死亡率高——大型哺乳动物(牛、马、人、羊、象、鲸)</li>
+      <li><b>Ⅱ型(对角线型 / 直线型)</b>:各年龄段死亡率恒定,曲线呈对角线——某些鸟类、啮齿类</li>
+      <li><b>Ⅲ型(凹型)</b>:极高幼体死亡率时期后,存活率相对高——海洋无脊椎动物(牡蛎、藤壶、海洋鱼类)、寄生虫(血吸虫、蛔虫)、昆虫、乌贼</li>
     </ul>
-    <p><span class="key-point">逻辑斯谛增长的生态意义</span>：①K/2点的意义——最大持续产量（Maximum Sustainable Yield, MSY）。在渔业和野生动物管理中，维持种群在K/2可以获得最大的持续产量。②密度制约（density dependence）——(1-N/K)项体现了密度制约效应：种群密度越高，每个个体可获得的资源越少，增长率越低。③逻辑斯谛模型是最简单的密度制约种群增长模型，虽然过于简化，但反映了种群增长的基本规律。</p>
-    <div class="expand-block">逻辑斯谛模型的局限性：①假设r和K为常数（但实际中r和K随环境变化）；②假设所有个体对密度制约的响应相同（但实际中不同年龄、不同大小的个体对资源限制的响应不同）；③假设种群即时调整到环境容纳量（但实际中存在时滞time lag）；④忽略了年龄结构、空间异质性等。因此，更复杂的模型（如含时滞的逻辑斯谛模型、Leslie矩阵模型、阶段结构模型等）被开发用于更准确地描述种群动态。</div>
+    <p>📌 <span class="key-point">奥赛典型</span>:</p>
+    <ul>
+      <li><b>Ⅰ型</b>:牛、马、菜粉蝶(?)、人、大象(人属 Ⅰ 型偏多)</li>
+      <li><b>Ⅲ型</b>:牡蛎、海洋鱼类、血吸虫、藤壶、蛔虫、乌贼</li>
+    </ul>
   </div>
-  <div class="annotation">逻辑斯谛增长是联赛超高频考点。Verhulst（1838）/Pearl & Reed（1920）。dN/dt=rN(1-N/K)。S型曲线。K=环境容纳量（非恒定）。K/2处增长最快且MSY最大持续产量。密度制约：(1-N/K)项。记忆口诀："逻辑斯谛S型线，Verhulst方程K/2最快，MSY在K/2取"。</div>
+</div>
+
+<div class="topic-header"><h3>1.5 生命表与种群统计参数</h3></div>
+<div class="note-block">
+  <div class="note-content">
+    <p><b>生命表(life table)</b>:统计种群各年龄段的存活率、死亡率、出生率、期望寿命等参数。</p>
+    <p>关键参数:</p>
+    <ul>
+      <li><b>lx</b>(survivorship at age x):存活到 x 年龄的概率</li>
+      <li><b>dx</b>(mortality at age x):x 年龄的死亡数</li>
+      <li><b>qx</b>(age-specific mortality):x 年龄的死亡率 = dx/lx</li>
+      <li><b>mx</b>(age-specific fecundity):x 年龄的出生率</li>
+      <li><b>R₀</b>(net reproductive rate):净增殖率 = ∑lx·mx</li>
+      <li><b>λ</b>(finite rate of increase):周限增长率 = Nₜ₊₁/Nₜ</li>
+      <li><b>r</b>(intrinsic rate of increase):内禀增长率,瞬时增长率</li>
+      <li><b>ex</b>(life expectancy):x 年龄的生命期望</li>
+    </ul>
+    <p>种群加倍时间 t = ln(2) / r ≈ 0.693 / r。</p>
+  </div>
+</div>
+
+<div class="summary-box">
+  <h4>§1 种群特征小结</h4>
+  <ul>
+    <li>种群 = 同种个体的有机统一体,基本单位是群落/生态系统的组成成分</li>
+    <li>3 大调查方法:<b>样方法(植物+活动范围小的动物)/ 标志重捕法(Lincoln 指数)/ 去除取样法</b></li>
+    <li>样方面积:乔木 400 m² / 灌木 16-1 m² / 草本 4-0.25 m²;湿地固定样地 ≥10 hm²</li>
+    <li>3 大空间分布:<b>均匀 / 随机 / 聚集</b>;David-Moore 指数 D = S²/x̄,>1 聚集,<1 均匀,=1 随机</li>
+    <li>年龄锥体 3 型:<b>增长型(基宽顶窄)/ 稳定型(钟形)/ 下降型(基窄顶宽)</b></li>
+    <li>存活曲线 3 型:<b>Ⅰ型(凸,大型哺乳)/ Ⅱ型(对角线)/ Ⅲ型(凹,海洋无脊椎+寄生虫+昆虫)</b></li>
+    <li>生命表关键参数:lx、dx、qx、mx、R₀、λ、r、ex;种群加倍时间 t=ln2/r</li>
+  </ul>
+</div>
+
+
+<!-- ====== 2. 种群数量动态 ====== -->
+<div class="section-header">
+  <div class="sec-num">§2 种群数量动态与增长模型</div>
+  <h2>种群增长——J 型、Logistic S 型与捕获模型</h2>
+</div>
+
+<div class="topic-header"><h3>2.1 指数增长(J 型)——Malthus 模型</h3></div>
+<div class="note-block">
+  <div class="note-content">
+    <p><span class="u-double">指数增长模型(exponential growth, J 型)</span>:</p>
+    <p>假设:无资源限制、无天敌、无种内竞争,种群在无限环境中按恒定增长率 r 增长。</p>
+    <p>数学表达式:</p>
+    <ul>
+      <li><b>微分形式</b>:dN/dt = rN</li>
+      <li><b>积分形式</b>:Nₜ = N₀ · eʳᵗ (e 指数)</li>
+      <li><b>离散形式(周限增长)</b>:Nₜ = N₀ · λᵗ (λ = eʳ)</li>
+    </ul>
+    <p>其中 Nₜ = t 时刻种群数量,N₀ = 初始数量,r = 内禀增长率(瞬时增长率),λ = 周限增长率(每代倍增数)。</p>
+    <p><b>种群持续递减的条件</b>(λ 范围判断):</p>
+    <ul>
+      <li>λ = 0:种群灭绝</li>
+      <li><b>0 < λ < 1:种群逐代持续递减</b>(下代 < 上代)</li>
+      <li>λ = 1:种群数量稳定(出生 = 死亡)</li>
+      <li>λ > 1:种群逐代增长</li>
+    </ul>
+    <p>📌 <span class="key-point">奥赛易错</span>:Malthus 模型是<span class="u">非密度制约</span>增长——"无限制环境"下 J 型增长是种群增长的上限,实际自然种群很少长期保持 J 型。</p>
+  </div>
+</div>
+
+<div class="topic-header"><h3>2.2 逻辑斯谛增长(S 型)——Logistic 模型</h3></div>
+<div class="note-block">
+  <div class="note-content">
+    <p><span class="u-double">逻辑斯谛增长模型(logistic growth, S 型)</span>是自然种群的典型增长模式——随着资源消耗,种群增长率变慢并趋于停止,呈 S 型曲线。</p>
+    <p><b>模型前提</b>:</p>
+    <ul>
+      <li>有限环境——有一个环境条件所允许的最大种群值,即<b>环境容纳量(environmental carrying capacity, K)</b></li>
+      <li>种群增长率随种群密度增加而线性下降</li>
+    </ul>
+    <p><b>微分方程</b>:dN/dt = rN(1 - N/K) = rN(K-N)/K</p>
+    <p><b>积分形式</b>:</p>
+    <p style="text-align:center"><b>Nₜ = K / (1 + eᵃ⁻ʳᵗ)</b></p>
+    <p>其中 a = ln((K-N₀)/N₀) 是积分常数。</p>
+    <p><b>关键拐点(inflection point)</b>:在 N = <b>K/2</b> 处,dN/dt 达到最大值(种群增长最快)。</p>
+    <ul>
+      <li>拐点前(N < K/2):dN/dt 随 N 增加而上升</li>
+      <li>拐点后(N > K/2):dN/dt 随 N 增加而下降</li>
+      <li>N = K 时:dN/dt = 0,种群停止增长(达到环境容纳量)</li>
+    </ul>
+  </div>
+</div>
+
+<div class="topic-header"><h3>2.3 逻辑斯谛增长的 5 个时期</h3></div>
+<div class="note-block">
+  <div class="note-content">
+    <p>S 型曲线可分 5 个时期:</p>
+    <ul>
+      <li><b>A 开始期</b>(lag phase):种群增长慢,适应环境</li>
+      <li><b>B 加速期</b>(exponential phase):N 较小,接近指数增长</li>
+      <li><b>C 转折期</b>(inflection):N = K/2,增长速率最大</li>
+      <li><b>D 减速期</b>(deceleration phase):增长速率下降</li>
+      <li><b>E 饱和期</b>(asymptotic phase):N 接近 K,增长近零</li>
+    </ul>
+  </div>
 </div>
 
 <div class="diagram">
   <img src="assets/fig_eco_logistic_growth.jpg" alt="逻辑斯谛增长曲线" style="max-width:100%;border:1px solid var(--rule);border-radius:4px;">
-  <figcaption>图2：逻辑斯谛增长（S型）曲线——随种群密度增大，增长率受环境容纳量K制约而递减</figcaption>
+  <figcaption>图2：逻辑斯谛增长（S型）曲线——含5个时期与环境容纳量K</figcaption>
 </div>
 
 <div class="diagram">
-<svg viewBox="0 0 800 440" style="width:100%;max-width:700px;margin:1rem auto;display:block;font-family:sans-serif;">
-  <rect x="0" y="0" width="800" height="440" fill="#fdfbf7" stroke="#d6ccc0" rx="8"/>
-  <text x="400" y="32" text-anchor="middle" font-size="18" font-weight="700" fill="#2c2416">种群增长模型对比：J型（指数）vs S型（逻辑斯谛）</text>
+<svg viewBox="0 0 800 420" style="width:100%;max-width:700px;margin:1rem auto;display:block;font-family:sans-serif;">
+  <defs>
+    <marker id="ah2" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><polygon points="0 0, 9 4.5, 0 9" fill="#2c2416"/></marker>
+  </defs>
+  <rect x="0" y="0" width="800" height="420" fill="#fdfbf7" stroke="#d6ccc0" rx="8"/>
+  <text x="400" y="30" text-anchor="middle" font-size="18" font-weight="700" fill="#2c2416">种群增长模型对比：J型 vs S型</text>
 
   <!-- 坐标轴 -->
-  <line x1="90" y1="80" x2="90" y2="370" stroke="#2c2416" stroke-width="1.5"/>
-  <line x1="90" y1="370" x2="730" y2="370" stroke="#2c2416" stroke-width="1.5"/>
-  <polygon points="90,72 86,82 94,82" fill="#2c2416"/>
-  <polygon points="738,370 728,366 728,374" fill="#2c2416"/>
-  <text x="62" y="76" font-size="13" fill="#2c2416" font-weight="600">N</text>
-  <text x="744" y="386" font-size="13" fill="#2c2416" font-weight="600">t</text>
-  <text x="60" y="386" font-size="11" fill="#7a6e5e">0</text>
+  <line x1="100" y1="360" x2="740" y2="360" stroke="#2c2416" stroke-width="1.5" marker-end="url(#ah2)"/>
+  <line x1="100" y1="360" x2="100" y2="60" stroke="#2c2416" stroke-width="1.5" marker-end="url(#ah2)"/>
+  <text x="745" y="375" font-size="12" fill="#2c2416">t（时间）</text>
+  <text x="90" y="55" font-size="12" fill="#2c2416" text-anchor="end">N</text>
 
-  <!-- K 线（环境容纳量） -->
-  <line x1="90" y1="100" x2="720" y2="100" stroke="#8b4513" stroke-width="1.4" stroke-dasharray="7 4"/>
-  <text x="725" y="104" font-size="13" fill="#8b4513" font-weight="700">K</text>
-  <text x="100" y="94" font-size="11" fill="#8b4513">环境容纳量 carrying capacity</text>
+  <!-- K 环境容纳量线 -->
+  <line x1="100" y1="100" x2="730" y2="100" stroke="#c0392b" stroke-width="1.2" stroke-dasharray="6,4"/>
+  <text x="735" y="104" font-size="12" fill="#c0392b" font-weight="700">K（环境容纳量）</text>
 
-  <!-- K/2 线 -->
-  <line x1="90" y1="232" x2="720" y2="232" stroke="#7a6e5e" stroke-width="1" stroke-dasharray="4 4"/>
-  <text x="725" y="236" font-size="12" fill="#7a6e5e">K/2</text>
-  <text x="100" y="226" font-size="11" fill="#7a6e5e">K/2 处 dN/dt 最大（MSY）</text>
+  <!-- K/2 拐点线 -->
+  <line x1="100" y1="230" x2="730" y2="230" stroke="#8b4513" stroke-width="1" stroke-dasharray="4,3"/>
+  <text x="735" y="234" font-size="11" fill="#8b4513">K/2（拐点）</text>
 
-  <!-- J 型曲线（指数增长，红色） -->
-  <path d="M 90 365 C 340 363 540 355 640 290 C 700 230 720 150 718 78" fill="none" stroke="#c0392b" stroke-width="3"/>
-  <text x="600" y="120" font-size="14" fill="#c0392b" font-weight="700">J型（指数）</text>
-  <text x="600" y="138" font-size="11" fill="#c0392b">dN/dt = rN</text>
-  <text x="600" y="154" font-size="11" fill="#c0392b">N_t = N₀·e^(rt)</text>
+  <!-- J型曲线（指数增长）- 红色 -->
+  <path d="M 100 340 Q 400 335 550 310 Q 650 270 680 200 Q 700 130 705 65" fill="none" stroke="#c0392b" stroke-width="2.5"/>
+  <text x="680" y="58" font-size="13" font-weight="700" fill="#c0392b">J型（指数）</text>
+  <text x="680" y="74" font-size="10" fill="#c0392b">dN/dt = rN</text>
 
-  <!-- S 型曲线（逻辑斯谛增长，棕色） -->
-  <path d="M 90 365 C 250 363 360 330 440 232 C 520 150 600 112 718 102" fill="none" stroke="#8b4513" stroke-width="3"/>
-  <text x="250" y="300" font-size="14" fill="#8b4513" font-weight="700">S型（逻辑斯谛）</text>
-  <text x="250" y="318" font-size="11" fill="#8b4513">dN/dt = rN(1−N/K)</text>
+  <!-- S型曲线（逻辑斯谛增长）- 棕色 -->
+  <path d="M 100 345 Q 250 338 350 310 Q 420 270 450 230 Q 480 190 550 160 Q 620 135 700 125" fill="none" stroke="#8b4513" stroke-width="2.5"/>
+  <text x="690" y="118" font-size="13" font-weight="700" fill="#8b4513">S型（Logistic）</text>
+  <text x="690" y="148" font-size="10" fill="#8b4513">dN/dt = rN(1-N/K)</text>
 
   <!-- 拐点标记 -->
-  <circle cx="440" cy="232" r="5" fill="#c0392b"/>
-  <line x1="440" y1="232" x2="440" y2="370" stroke="#c0392b" stroke-width="1" stroke-dasharray="3 3"/>
-  <text x="448" y="250" font-size="11" fill="#c0392b" font-weight="600">拐点（K/2）</text>
-  <text x="448" y="265" font-size="10" fill="#c0392b">增长速率最大</text>
+  <circle cx="450" cy="230" r="5" fill="#8b4513" stroke="#fff" stroke-width="1.5"/>
+  <text x="455" y="252" font-size="11" fill="#8b4513" font-weight="600">C 拐点 N=K/2</text>
 
-  <!-- 下方注释 -->
-  <rect x="110" y="392" width="600" height="38" rx="5" fill="#fff8e7" stroke="#e8c84a"/>
-  <text x="410" y="409" text-anchor="middle" font-size="11" fill="#8b4513">J型：资源无限，r恒定，无上限 → 不可持续（入侵初期/实验室）</text>
-  <text x="410" y="424" text-anchor="middle" font-size="11" fill="#8b4513">S型：资源有限，密度制约 (1−N/K)，K/2处MSY最大持续产量</text>
+  <!-- 5个时期标注 -->
+  <text x="170" y="332" font-size="10" fill="#2c2416" text-anchor="middle">A开始期</text>
+  <text x="290" y="332" font-size="10" fill="#2c2416" text-anchor="middle">B加速期</text>
+  <text x="450" y="282" font-size="10" fill="#2c2416" text-anchor="middle">C转折期</text>
+  <text x="560" y="175" font-size="10" fill="#2c2416" text-anchor="middle">D减速期</text>
+  <text x="670" y="140" font-size="10" fill="#2c2416" text-anchor="middle">E饱和期</text>
+
+  <!-- 底部对比说明 -->
+  <rect x="60" y="378" width="680" height="32" rx="5" fill="#fff8e7" stroke="#e8c84a"/>
+  <text x="400" y="398" text-anchor="middle" font-size="11" fill="#2c2416"><tspan font-weight="700" fill="#c0392b">J型：</tspan>无K限制，非密度制约，理想上限 │ <tspan font-weight="700" fill="#8b4513">S型：</tspan>有K限制，密度制约，拐点K/2处增长最快</text>
 </svg>
-  <figcaption>图3：J型（指数）与S型（逻辑斯谛）增长曲线对比——注意S型曲线在K/2处的拐点</figcaption>
+  <figcaption>图3：J型（指数）与S型（逻辑斯谛）增长曲线对比——S型拐点在N=K/2处dN/dt最大，5个时期：A开始期→B加速期→C转折期→D减速期→E饱和期</figcaption>
 </div>
 
-<!-- 三、r-K选择 -->
-<div class="topic-header"><h3>三、r-K选择理论（r-K Selection）</h3></div>
-
+<div class="topic-header"><h3>2.4 收获与捕获模型</h3></div>
 <div class="note-block">
   <div class="note-content">
-    <p><span class="u-double">r-K选择理论</span>由<span class="u">MacArthur & Wilson（1967）</span>在《岛屿生物地理学理论》中提出，后由<span class="u">Pianka（1970）</span>系统阐述。r-选择（r-selection）和K-选择（K-selection）代表了两种极端的生活史策略（life history strategy），大多数物种介于两者之间，形成r-K连续谱。</p>
-    <p><span class="key-point">r-选择vs K-选择在10个维度上的对比</span>：</p>
+    <p>📌 <span class="key-point">奥赛核心:持续最大捕获量</span></p>
+    <p>在 Logistic 模型中,捕获后种群增长率为 dN/dt = rN(1 - N/K) - H,其中 H 为捕获率。</p>
+    <p>持续获得最大收益的捕获量 = 种群在 N = K/2 时的最大持续产量 = <b>rK/4</b></p>
+    <p>即"捕获后剩余种群在 K/2 时,增长速率最大,捕获量也最大"。</p>
+    <p>例:环境容纳量 15000 吨,瞬时增长率为 0.04 吨/年,持续获得最大收益的年捕获量 = 0.04 × 15000 / 4 = <b>150 吨</b>。</p>
   </div>
-  <div class="annotation">r-K选择是联赛超高频考点。MacArthur & Wilson（1967）/Pianka（1970）。r-选择：高繁殖力、小体型、短寿命、不稳定环境。K-选择：低繁殖力、大体型、长寿命、稳定环境。大多物种在r-K连续谱上。记忆口诀："r高生快小短命，K低生慢大长命，连续谱上取中间"。</div>
 </div>
 
+<div class="topic-header"><h3>2.5 增长模型对比与选择</h3></div>
 <div class="table-wrap">
-  <table>
-    <thead><tr><th>特征</th><th>r-选择（r-strategist）</th><th>K-选择（K-strategist）</th></tr></thead>
-    <tbody>
-      <tr><td>环境</td><td>不稳定、不可预测、经常被干扰</td><td>稳定、可预测</td></tr>
-      <tr><td>种群大小</td><td>波动大，通常远低于K</td><td>相对稳定，接近K</td></tr>
-      <tr><td>种内/种间竞争</td><td>弱，通常不激烈</td><td>强，通常激烈</td></tr>
-      <tr><td>死亡率</td><td>高，非密度制约（灾难性）</td><td>低，密度制约</td></tr>
-      <tr><td>体型</td><td>小</td><td>大</td></tr>
-      <tr><td>寿命</td><td>短（通常<1年）</td><td>长（通常>1年）</td></tr>
-      <tr><td>繁殖次数</td><td>一次繁殖（semelparity）</td><td>多次繁殖（iteroparity）</td></tr>
-      <tr><td>后代数量</td><td>多</td><td>少</td></tr>
-      <tr><td>后代体型</td><td>小</td><td>大</td></tr>
-      <tr><td>亲代抚育</td><td>无或极少</td><td>有，通常很充分</td></tr>
-      <tr><td>代表生物</td><td>昆虫、杂草、细菌、一年生植物</td><td>大象、鲸、人类、橡树、大型猛禽</td></tr>
-    </tbody>
-  </table>
+<table>
+<thead><tr><th>模型</th><th>方程</th><th>曲线</th><th>适用</th><th>限制</th></tr></thead>
+<tbody>
+<tr><td><b>J 型(指数,Malthus)</b></td><td>dN/dt = rN</td><td>J 型</td><td>无限制环境的"理想"种群(如细菌初期、引进物种初期)</td><td>无 K 限制,长期看不可持续</td></tr>
+<tr><td><b>S 型(逻辑斯谛,Logistic)</b></td><td>dN/dt = rN(1-N/K)</td><td>S 型</td><td>自然种群有限环境,密度制约增长</td><td>假设 r、K 不变,与现实有偏差</td></tr>
+<tr><td><b>Allen 模型</b></td><td>——</td><td>——</td><td>(注:此为医学神经科学中的"大鼠脊髓损伤评分模型",非生态学增长模型)</td><td>奥赛易混点</td></tr>
+<tr><td><b>Levins 模型</b></td><td>——</td><td>——</td><td>2 物种相互作用集合种群模型(异质种群)</td><td>奥赛易混点</td></tr>
+</tbody>
+</table>
+</div>
+<figcaption>表 2-1 4 种种群增长模型对比</figcaption>
+
+<div class="summary-box">
+  <h4>§2 种群增长小结</h4>
+  <ul>
+    <li><b>J 型(Malthus)</b>:dN/dt = rN,Nₜ = N₀λᵗ 或 N₀eʳᵗ;非密度制约,λ 范围 0~1 递减,=1 稳定,>1 增长</li>
+    <li><b>S 型(Logistic)</b>:dN/dt = rN(1-N/K),Nₜ = K/(1+eᵃ⁻ʳᵗ);<b>拐点 N = K/2,此处 dN/dt 最大</b></li>
+    <li>S 型 5 期:开始期 A / 加速期 B / 转折期 C(K/2)/ 减速期 D / 饱和期 E(≈K)</li>
+    <li>持续最大捕获量 = <b>rK/4</b>(捕获后剩余 N=K/2 时获得);例:K=15000,r=0.04,最大捕获=150 吨/年</li>
+    <li>奥赛易混:Allen(医学)与 Levins(集合种群)非生态学增长模型,容易误选</li>
+  </ul>
 </div>
 
-<div class="diagram">
-<svg viewBox="0 0 950 460" style="width:100%;max-width:700px;margin:1rem auto;display:block;font-family:sans-serif;">
-  <rect x="0" y="0" width="800" height="460" fill="#fdfbf7" stroke="#d6ccc0" rx="8"/>
-  <text x="400" y="30" text-anchor="middle" font-size="18" font-weight="700" fill="#2c2416">r-对策 vs K-对策 生活史策略对比</text>
-  <text x="400" y="48" text-anchor="middle" font-size="11" fill="#7a6e5e">MacArthur &amp; Wilson (1967) · Pianka (1970) · 大多物种位于r-K连续谱中间</text>
 
-  <!-- 左栏 r-对策 -->
-  <rect x="30" y="64" width="360" height="380" rx="8" fill="#fdf2f2" stroke="#c0392b" stroke-width="1.5"/>
-  <rect x="30" y="64" width="360" height="34" rx="8" fill="#c0392b"/>
-  <rect x="30" y="86" width="360" height="12" fill="#c0392b"/>
-  <text x="210" y="86" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">r-对策（r-strategist）</text>
-  <!-- 图标：多个小圆代表高繁殖力 -->
-  <g fill="#c0392b" fill-opacity="0.7">
-    <circle cx="70" cy="120" r="6"/><circle cx="90" cy="120" r="6"/><circle cx="110" cy="120" r="6"/>
-    <circle cx="130" cy="120" r="6"/><circle cx="70" cy="140" r="6"/><circle cx="90" cy="140" r="6"/>
-    <circle cx="110" cy="140" r="6"/><circle cx="130" cy="140" r="6"/><circle cx="80" cy="160" r="6"/>
-    <circle cx="100" cy="160" r="6"/><circle cx="120" cy="160" r="6"/>
-  </g>
-  <text x="320" y="135" font-size="12" fill="#c0392b" font-weight="700">高繁殖力 · 小体型</text>
-  <text x="320" y="153" font-size="11" fill="#7a6e5e">代表：昆虫、杂草、细菌</text>
-  <line x1="50" y1="178" x2="370" y2="178" stroke="#d6ccc0"/>
-  <text x="50" y="200" font-size="12" fill="#2c2416"><tspan font-weight="700" fill="#c0392b">环境：</tspan>不稳定、多变、常受干扰</text>
-  <text x="50" y="222" font-size="12" fill="#2c2416"><tspan font-weight="700" fill="#c0392b">种群：</tspan>波动大，远低于K</text>
-  <text x="50" y="244" font-size="12" fill="#2c2416"><tspan font-weight="700" fill="#c0392b">体型：</tspan>小 · 寿命短（&lt;1年）</text>
-  <text x="50" y="266" font-size="12" fill="#2c2416"><tspan font-weight="700" fill="#c0392b">繁殖：</tspan>一次繁殖（semelparity）</text>
-  <text x="50" y="288" font-size="12" fill="#2c2416"><tspan font-weight="700" fill="#c0392b">后代：</tspan>多、小、无亲代抚育</text>
-  <text x="50" y="310" font-size="12" fill="#2c2416"><tspan font-weight="700" fill="#c0392b">死亡：</tspan>高，非密度制约（灾难性）</text>
-  <text x="50" y="332" font-size="12" fill="#2c2416"><tspan font-weight="700" fill="#c0392b">竞争：</tspan>弱</text>
-  <text x="50" y="354" font-size="12" fill="#2c2416"><tspan font-weight="700" fill="#c0392b">扩散：</tspan>强，快速占据新生境</text>
-  <text x="50" y="376" font-size="12" fill="#2c2416"><tspan font-weight="700" fill="#c0392b">存活曲线：</tspan>III型（凹型）</text>
-  <rect x="50" y="392" width="320" height="40" rx="5" fill="#fff8e7" stroke="#e8c84a"/>
-  <text x="210" y="408" text-anchor="middle" font-size="11" fill="#8b4513">策略核心：以量取胜，快速增殖</text>
-  <text x="210" y="424" text-anchor="middle" font-size="11" fill="#8b4513">"机会主义" / 杂草型策略</text>
-
-  <!-- 右栏 K-对策 -->
-  <rect x="410" y="64" width="360" height="380" rx="8" fill="#f5f0e8" stroke="#8b4513" stroke-width="1.5"/>
-  <rect x="410" y="64" width="360" height="34" rx="8" fill="#8b4513"/>
-  <rect x="410" y="86" width="360" height="12" fill="#8b4513"/>
-  <text x="590" y="86" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">K-对策（K-strategist）</text>
-  <!-- 图标：一个大圆代表低繁殖力大体型 -->
-  <circle cx="470" cy="135" r="26" fill="#8b4513" fill-opacity="0.65"/>
-  <circle cx="475" cy="130" r="4" fill="#fff8e7"/>
-  <text x="690" y="135" font-size="12" fill="#8b4513" font-weight="700">低繁殖力 · 大体型</text>
-  <text x="690" y="153" font-size="11" fill="#7a6e5e">代表：象、鲸、人、橡树</text>
-  <line x1="430" y1="178" x2="750" y2="178" stroke="#d6ccc0"/>
-  <text x="430" y="200" font-size="12" fill="#2c2416"><tspan font-weight="700" fill="#8b4513">环境：</tspan>稳定、可预测</text>
-  <text x="430" y="222" font-size="12" fill="#2c2416"><tspan font-weight="700" fill="#8b4513">种群：</tspan>稳定，接近K</text>
-  <text x="430" y="244" font-size="12" fill="#2c2416"><tspan font-weight="700" fill="#8b4513">体型：</tspan>大 · 寿命长（&gt;1年）</text>
-  <text x="430" y="266" font-size="12" fill="#2c2416"><tspan font-weight="700" fill="#8b4513">繁殖：</tspan>多次繁殖（iteroparity）</text>
-  <text x="430" y="288" font-size="12" fill="#2c2416"><tspan font-weight="700" fill="#8b4513">后代：</tspan>少、大、亲代抚育充分</text>
-  <text x="430" y="310" font-size="12" fill="#2c2416"><tspan font-weight="700" fill="#8b4513">死亡：</tspan>低，密度制约</text>
-  <text x="430" y="332" font-size="12" fill="#2c2416"><tspan font-weight="700" fill="#8b4513">竞争：</tspan>强，激烈</text>
-  <text x="430" y="354" font-size="12" fill="#2c2416"><tspan font-weight="700" fill="#8b4513">扩散：</tspan>弱，依赖特定生境</text>
-  <text x="430" y="376" font-size="12" fill="#2c2416"><tspan font-weight="700" fill="#8b4513">存活曲线：</tspan>I型（凸型）</text>
-  <rect x="430" y="392" width="320" height="40" rx="5" fill="#fff8e7" stroke="#e8c84a"/>
-  <text x="590" y="408" text-anchor="middle" font-size="11" fill="#8b4513">策略核心：以质取胜，高效竞争</text>
-  <text x="590" y="424" text-anchor="middle" font-size="11" fill="#8b4513">"平衡" / 竞争型策略</text>
-</svg>
-  <figcaption>图4：r-对策与K-对策生活史策略对比——两者代表连续谱的两端，存在繁殖-生存权衡</figcaption>
+<!-- ====== 3. 种群数量调节 ====== -->
+<div class="section-header">
+  <div class="sec-num">§3 种群数量调节</div>
+  <h2>6 大学派——气候、生物、自动、行为、内分泌、遗传</h2>
 </div>
 
 <div class="note-block">
   <div class="note-content">
-    <p><span class="key-point">r-K选择理论的生态学意义</span>：r-选择策略在频繁干扰、种群远低于K的环境中占优势；K-选择策略在稳定、种群接近K的环境中占优势。Grime（1977）的CSR三角理论将植物策略分为三类：竞争者（C/Competitor，对应K-选择）、耐胁迫者（S/Stress-tolerator）、杂草者（R/Ruderal，对应r-选择），是对r-K选择理论在植物生态学中的重要扩展。</p>
-    <div class="expand-block">一次性繁殖（semelparity）vs多次繁殖（iteroparity）：一次性繁殖（如太平洋鲑鱼、一年生植物、竹）——繁殖一次后死亡，将全部能量投入一次繁殖；多次繁殖（如大多数哺乳动物、多年生植物）——一生中多次繁殖。Cole（1954）的经典分析表明，如果一次性繁殖者的每次繁殖后代数比多次繁殖者多1个，则一次性繁殖的适合度更高。但为什么多次繁殖更普遍？因为环境波动带来的不确定性（"bet-hedging"策略）——将繁殖分散到多年，降低了某一年繁殖完全失败的风险。</div>
+    <p>种群数量受 6 大学派调节:</p>
+    <ol>
+      <li><b>气候学派</b>:种群数量受天气的强烈影响——非密度制约</li>
+      <li><b>生物学派</b>:捕食、寄生、竞争、食物等生物因素对种群起调节作用——密度制约</li>
+      <li><b>自动调节学说</b>:种内成员的异质性</li>
+      <li><b>行为调节学说</b>:社群的等级和领域性</li>
+      <li><b>内分泌调节学说</b>:激素分泌的反馈调节机制</li>
+      <li><b>遗传调节学说</b>:遗传多态性</li>
+    </ol>
+    <p>📌 <span class="key-point">奥赛判断</span>:</p>
+    <ul>
+      <li>密度制约因子:种内竞争、种间竞争、捕食、寄生、食物——<b>天敌数量、食物数量</b>(种内不构成密度制约)</li>
+      <li>非密度制约因子:<b>降雨量、年温差</b>等气候因子</li>
+      <li>在环境极不稳定条件下,非密度制约因素起主要作用;反之亦然</li>
+    </ul>
   </div>
-  <div class="annotation">r-K选择理论的重要扩展：Grime（1977）CSR三角：C（竞争者/K-选择）、S（耐胁迫者）、R（杂草者/r-选择）。一次性繁殖（semelparity）vs多次繁殖（iteroparity）。Cole（1954）经典分析。Bet-hedging策略：分散繁殖降低风险。记忆口诀："r小短快多，K大长慢少，Grime CSR三角，Cole一次多一次"。</div>
-</div>
-
-<!-- 四、种群调节 -->
-<div class="topic-header"><h3>四、种群调节（Population Regulation）</h3></div>
-
-<div class="note-block">
-  <div class="note-content">
-    <p><span class="u-double">种群调节</span>是指种群数量在环境容纳量附近波动的机制。种群调节是生态学中一个长期争论的话题——什么是控制种群数量的主要因素？</p>
-    <ul>
-      <li><span class="key-point">密度制约因素（density-dependent factors）</span>：随种群密度变化而改变其影响强度的因素。①竞争（食物、空间、配偶）；②捕食（捕食者更倾向于捕食高密度猎物）；③疾病和寄生（在高密度种群中传播更快）；④社会行为（领域行为、社会压力）。密度制约因素通常将种群稳定在K附近（负反馈调节）。</li>
-      <li><span class="key-point">非密度制约因素（density-independent factors）</span>：其影响强度不随种群密度变化。①自然灾害（火灾、洪水、干旱、暴风雪）；②极端温度（严冬、酷暑）；③人类活动（农药、污染）。非密度制约因素通常导致种群数量剧烈波动，甚至种群崩溃。</li>
-    </ul>
-    <p><span class="key-point">关于种群调节的经典争论</span>：</p>
-    <ul>
-      <li><span class="u">Nicholson（1933, 1954）</span>主张密度制约因素（特别是竞争）是种群调节的主要机制。他认为非密度制约因素只能改变种群数量，但不能"调节"种群（即不能将种群维持在某平衡水平）。</li>
-      <li><span class="u">Andrewartha & Birch（1954）</span>主张非密度制约因素（特别是气候）是控制种群数量的主要因素。他们的经典著作《动物的分布与丰度》基于对蓟马（Thrips imaginis）的长期研究，认为气候因素比密度制约更重要。</li>
-      <li><span class="u">现代共识</span>：两者都重要。密度制约因素将种群"调节"在K附近，非密度制约因素决定了K本身和种群的短期波动。在温带和寒带，非密度制约因素（气候）的影响更大；在热带，密度制约因素（竞争/捕食/寄生）的影响更大。</li>
-    </ul>
-    <div class="expand-block">自我稀疏法则（Self-thinning Rule）：Yoda（1963）发现，植物种群在密度过高时会发生"自我稀疏"——部分个体死亡，使存活个体的平均重量与密度遵循-3/2幂律关系：log(w) = -3/2·log(N) + C，即w ∝ N^{-3/2}。这个规律在植物种群中极为普遍，是密度制约调节的经典案例。自我稀疏的原因是：随着植物生长，个体需要更多空间和资源，密度过高导致部分个体死亡，存活个体获得更多资源。</div>
-  </div>
-  <div class="annotation">种群调节是联赛高频考点。密度制约（随密度变化/竞争捕食疾病/负反馈/稳定在K）vs非密度制约（不随密度变化/自然灾害/气候/剧烈波动）。Nicholson（密度制约论）vs Andrewartha & Birch（非密度制约论）经典争论。现代共识：两者都重要。自我稀疏法则（Yoda 1963）：w∝N^{-3/2}。记忆口诀："密度制约稳在K，非密度制约波动大，Nicholson安Andrewartha争论久"。</div>
-</div>
-
-<!-- 五、存活曲线 -->
-<div class="topic-header"><h3>五、存活曲线（Survivorship Curve）</h3></div>
-
-<div class="note-block">
-  <div class="note-content">
-    <p><span class="u-double">存活曲线（survivorship curve）</span>由<span class="u">Pearl（1928）</span>和<span class="u">Deevey（1947）</span>系统阐述。存活曲线以对数标度绘制存活个体数随年龄的变化，是描述种群死亡模式的基本工具。Deevey（1947）将存活曲线分为三种类型：</p>
-    <ul>
-      <li><span class="key-point">I型（凸型）</span>：大多数个体活到生理寿命末期，老年死亡率高。代表：大型哺乳动物（人类、大象、鲸）、K-选择物种。特征：亲代抚育充分、低出生率、长寿。</li>
-      <li><span class="key-point">II型（直线型）</span>：各年龄段的死亡率大致相等。代表：许多鸟类、一些爬行动物、成年啮齿类。特征：中等寿命、中等繁殖力。</li>
-      <li><span class="key-point">III型（凹型）</span>：幼年死亡率极高，少数存活个体在成年后死亡率低。代表：大多数鱼类、许多无脊椎动物（牡蛎、昆虫）、大多数植物（产生大量种子但只有极少数能萌发成苗）。r-选择物种。特征：高繁殖力、无亲代抚育、短寿命。</li>
-    </ul>
-    <p><span class="key-point">存活曲线与r-K选择的关系</span>：r-选择物种通常为III型存活曲线（高幼年死亡率、高繁殖力），K-选择物种通常为I型存活曲线（低幼年死亡率、低繁殖力）。存活曲线不是绝对的——许多物种的存活曲线是混合型（如II型在早期阶段偏向III型）。</p>
-    <div class="expand-block">生命表（Life Table）：系统记录种群各年龄组存活率和繁殖力的表格。分为：①静态生命表（static/vertical life table）——在某一时刻对种群所有年龄组进行横截面调查，假设各年龄组的存活率恒定；②动态生命表（cohort/horizontal life table）——从出生开始跟踪同一队列（cohort）个体，记录其存活和繁殖情况。动态生命表更准确但更难获得。生命表的关键参数：l_x（x年龄存活率）、m_x（x年龄繁殖力）、R_0=Σl_x·m_x（净生殖率，net reproductive rate）、T（世代时间）、r≈ln(R_0)/T。</div>
-  </div>
-  <div class="annotation">存活曲线是联赛必考。Pearl（1928）/Deevey（1947）。I型（凸/大型哺乳动物/K-选择/老年死亡率高）、II型（直线/鸟类/各年龄死亡率相等）、III型（凹/鱼类植物/r-选择/幼年死亡率极高）。生命表：静态（横截面）vs动态（队列）。R_0=Σl_x·m_x，r≈ln(R_0)/T。记忆口诀："I凸大哺乳K，II直鸟中命，III凹鱼植r"。</div>
-</div>
-
-<!-- 六、生命表与种群动态预测 -->
-<div class="topic-header"><h3>六、生命表与种群动态预测</h3></div>
-
-<div class="note-block">
-  <div class="note-content">
-    <p><span class="u-double">生命表（Life Table）</span>是种群生态学最重要的分析工具之一，由<span class="u">Pearl & Parker（1921）</span>首次应用于果蝇种群研究。生命表系统记录了种群各年龄组的存活率、死亡率和繁殖力，是预测种群未来动态的基础。</p>
-    <p><span class="key-point">生命表的关键参数</span>：</p>
-    <ul>
-      <li><span class="u">x</span>：年龄组（age class）。</li>
-      <li><span class="u">n_x</span>：x年龄开始时存活个体数。</li>
-      <li><span class="u">l_x = n_x/n_0</span>：x年龄存活率（从出生到x年龄的存活概率）。</li>
-      <li><span class="u">d_x = n_x - n_{x+1}</span>：x年龄期间死亡个体数。</li>
-      <li><span class="u">q_x = d_x/n_x</span>：x年龄期间的死亡率（age-specific mortality rate）。</li>
-      <li><span class="u">m_x</span>：x年龄的繁殖力（age-specific fecundity，每个雌性产生的后代数）。</li>
-      <li><span class="key-point">R_0 = Σ l_x·m_x</span>：<span class="u">净生殖率（Net Reproductive Rate）</span>——每个雌性一生平均产生的雌性后代数。R_0>1种群增长，R_0=1种群稳定，R_0<1种群衰减。</li>
-      <li><span class="key-point">T = Σ x·l_x·m_x / Σ l_x·m_x</span>：<span class="u">世代时间（Generation Time）</span>——从出生到产生后代的平均年龄。</li>
-      <li><span class="key-point">r ≈ ln(R_0)/T</span>：近似内禀增长率（当R_0≈1时近似准确）。</li>
-    </ul>
-    <p><span class="key-point">静态生命表 vs 动态生命表</span>：</p>
-    <ul>
-      <li><span class="u">静态生命表（static life table/vertical life table）</span>：在某一时刻对种群所有年龄组进行横截面调查。假设各年龄组的存活率在时间上恒定（即过去出生的个体与现在出生的个体经历相同的死亡模式）。优点：只需一次调查，快速获得数据。缺点：存活率恒定的假设常不成立（环境变化导致不同年份出生的个体存活率不同）。</li>
-      <li><span class="u">动态生命表（cohort life table/horizontal life table）</span>：从出生开始跟踪同一队列（cohort）的所有个体，记录每个个体的存活和繁殖情况。优点：准确反映该队列的真实存活和繁殖模式。缺点：耗时长（对于长寿物种几乎不可行），难以追踪所有个体。</li>
-    </ul>
-    <div class="expand-block">Leslie矩阵模型（Leslie Matrix Model）：Leslie（1945, 1948）提出了一种基于年龄结构的种群增长矩阵模型。将种群按年龄分组，每组有特定的存活率（P_i）和繁殖力（F_i），通过矩阵乘法预测种群随时间的年龄结构变化：N(t+1) = L·N(t)，其中L为Leslie矩阵。Leslie矩阵模型可以预测种群年龄结构的动态变化，而不仅仅是种群总数，是现代种群生态学和保护生物学中不可或缺的工具。Lewis（1942）和Leslie（1945）独立提出了矩阵种群模型，但Leslie的贡献更为系统和完善。</div>
-  </div>
-  <div class="annotation">生命表是联赛计算题必考。Pearl & Parker（1921）。R_0=Σl_x·m_x（净生殖率，>1增长=1稳定<1衰减）。T=Σx·l_x·m_x/R_0（世代时间）。r≈ln(R_0)/T。静态（横截面/一次调查）vs动态（队列/跟踪）。Leslie矩阵模型（1945/1948）：N(t+1)=L·N(t)。记忆口诀："生命表R_0净生殖，大于1增长小于1减，静态横截面动态跟队列"。</div>
-</div>
-
-<!-- 七、集合种群 -->
-<div class="topic-header"><h3>七、集合种群（Metapopulation）</h3></div>
-
-<div class="note-block">
-  <div class="note-content">
-    <p><span class="u-double">集合种群（metapopulation）</span>概念由<span class="u">Levins（1969, 1970）</span>提出，是指由多个局部种群（local population）通过个体迁移（dispersal）连接而成的"种群中的种群"。集合种群理论是理解生境片段化（habitat fragmentation）下种群动态的关键框架。</p>
-    <ul>
-      <li><span class="key-point">Levins经典集合种群模型</span>：dp/dt = cp(1-p) - ep，其中p=被占据的生境斑块比例，c=迁入率（colonization rate），e=灭绝率（extinction rate）。平衡时：p* = 1 - e/c。当c > e时，集合种群可以持续存在。当c < e时，集合种群走向灭绝。</li>
-      <li><span class="key-point">集合种群的四类条件</span>（Hanski 1999）：①存在离散的生境斑块；②局部种群存在灭绝风险；③斑块间有迁移连接；④局部种群的动态不同步（异步性）。集合种群的持续存在依赖于"灭绝-再迁入"的平衡——即使每个局部种群最终都会灭绝，只要迁入率足够高，集合种群整体可以持续存在。这就是"迁移-灭绝平衡"（colonization-extinction balance）。</li>
-      <li><span class="key-point">源-汇动态（Source-Sink Dynamics）</span>：Pulliam（1988）提出。源种群（source population）——出生率>死亡率，向外输出个体；汇种群（sink population）——出生率<死亡率，依赖源种群的迁入维持。源-汇动态在保护生物学中有重要意义：保护源种群比保护汇种群更重要。</li>
-    </ul>
-    <div class="expand-block">集合种群理论在保护生物学中的应用：生境片段化导致斑块面积减小、斑块间距离增加→迁移率降低（c减小）→集合种群灭绝风险增加。因此，保护生物学的核心策略之一是维持斑块间的连通性（connectivity）——通过生态廊道（ecological corridor）连接隔离的生境斑块，增加迁移率，降低灭绝风险。Levins（1969）的原始模型虽然简单，但它奠定了现代景观生态学和保护生物学的重要理论基础。</div>
-  </div>
-  <div class="annotation">集合种群是联赛新热点。Levins（1969/1970）。dp/dt=cp(1-p)-ep。平衡p*=1-e/c。Hanski（1999）四条件：离散斑块+局部灭绝+迁移+异步。源-汇动态（Pulliam 1988）：源种群输出个体，汇种群依赖输入。生态廊道增加连通性。记忆口诀："Levins集合种群，斑块灭绝再迁入，源汇动态廊道连"。</div>
 </div>
 
 <div class="summary-box">
-  <h4>第一节 种群生态学 — 必背考点总结</h4>
+  <h4>§3 种群数量调节小结</h4>
   <ul>
-    <li><strong>种群特征</strong>：密度（绝对/相对）、出生率（最大/实际）、死亡率（最小/实际）、性比（Fisher 1:1原则）、年龄结构（增长型/稳定型/衰退型）。空间分布：随机（罕见）、均匀（竞争/领域）、集群（最常见）。</li>
-    <li><strong>指数增长</strong>：dN/dt=rN。N_t=N_0·e^{rt}。r=b-d。J型曲线。Malthus《人口论》（1798）启发Darwin。</li>
-    <li><strong>逻辑斯谛增长</strong>：Verhulst（1838）/Pearl & Reed（1920）。dN/dt=rN(1-N/K)。S型曲线。K=环境容纳量。K/2处增长最快且MSY最大持续产量。密度制约：(1-N/K)项。</li>
-    <li><strong>r-K选择</strong>：MacArthur & Wilson（1967）/Pianka（1970）。r-选择：高繁殖力、小体型、短寿命、不稳定环境。K-选择：低繁殖力、大体型、长寿命、稳定环境。Grime（1977）CSR三角。一次性繁殖vs多次繁殖。Cole（1954）。</li>
-    <li><strong>种群调节</strong>：密度制约（竞争/捕食/疾病/负反馈）vs非密度制约（自然灾害/气候/剧烈波动）。Nicholson vs Andrewartha & Birch经典争论。自我稀疏法则（Yoda 1963）：w∝N^{-3/2}。</li>
-    <li><strong>存活曲线</strong>：Pearl（1928）/Deevey（1947）。I型（凸/大型哺乳动物/K-选择）、II型（直线/鸟类）、III型（凹/鱼类植物/r-选择）。生命表：静态vs动态。R_0=Σl_x·m_x。r≈ln(R_0)/T。</li>
+    <li>6 大学派:气候(非密度制约)/ 生物(密度制约)/ 自动 / 行为 / 内分泌 / 遗传</li>
+    <li>密度制约:天敌数量、食物数量、种间竞争、种内竞争</li>
+    <li>非密度制约:降雨量、年温差、温度极端值</li>
+    <li>环境稳定→密度制约主导;环境不稳定→非密度制约主导</li>
   </ul>
 </div>
 
-<!-- ====== 高中衔接 ====== -->
+
+<!-- ====== 4. r-K 对策 ====== -->
 <div class="section-header">
-  <div class="sec-num">高中衔接</div>
-  <h2>高中教材衔接 · 课标对应</h2>
+  <div class="sec-num">§4 生态对策(r-K 选择)</div>
+  <h2>r-选择 vs K-选择——从杂草到大型动物</h2>
+</div>
+
+<div class="topic-header"><h3>4.1 r-选择 vs K-选择对比</h3></div>
+<div class="table-wrap">
+<table>
+<thead><tr><th>特征</th><th>r-选择(r-strategist)</th><th>K-选择(K-strategist)</th></tr></thead>
+<tbody>
+<tr><td><b>环境</b></td><td>条件严酷、不可预测</td><td>条件优越、可预测</td></tr>
+<tr><td><b>死亡率</b></td><td>高,与密度无关</td><td>低,与密度相关(竞争激烈)</td></tr>
+<tr><td><b>能量分配</b></td><td>多用于生殖,少用于生长</td><td>多用于生殖外的活动(生长、护幼)</td></tr>
+<tr><td><b>寿命</b></td><td>短命</td><td>长命</td></tr>
+<tr><td><b>成熟</b></td><td>早熟</td><td>晚熟</td></tr>
+<tr><td><b>生殖率</b></td><td>高</td><td>低</td></tr>
+<tr><td><b>体型</b></td><td>小</td><td>大</td></tr>
+<tr><td><b>种群稳定性</b></td><td>不稳定,大起大落</td><td>稳定,接近 K</td></tr>
+<tr><td><b>竞争力</b></td><td>弱</td><td>强</td></tr>
+<tr><td><b>亲代关怀</b></td><td>少</td><td>多</td></tr>
+<tr><td><b>代表</b></td><td>杂草、昆虫、细菌、小型鱼类</td><td>大型哺乳动物(象、鲸)、大型乔木、人</td></tr>
+</tbody>
+</table>
+</div>
+<figcaption>表 4-1 r-选择 vs K-选择对比(奥赛核心表)</figcaption>
+
+<div class="diagram">
+<svg viewBox="0 0 800 460" style="width:100%;max-width:700px;margin:1rem auto;display:block;font-family:sans-serif;">
+  <rect x="0" y="0" width="800" height="460" fill="#fdfbf7" stroke="#d6ccc0" rx="8"/>
+  <text x="400" y="30" text-anchor="middle" font-size="18" font-weight="700" fill="#2c2416">r-对策 vs K-对策 对比</text>
+
+  <!-- 左列：r-选择 -->
+  <rect x="30" y="48" width="350" height="392" rx="8" fill="#fff8e7" stroke="#c0392b" stroke-width="1.5"/>
+  <rect x="30" y="48" width="350" height="36" rx="8" fill="#c0392b"/>
+  <text x="205" y="72" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">r-对策（r-strategist）</text>
+  <!-- 小体型图标 -->
+  <circle cx="205" cy="115" r="18" fill="#c0392b" opacity="0.15" stroke="#c0392b" stroke-width="1.5"/>
+  <circle cx="205" cy="115" r="6" fill="#c0392b"/>
+  <text x="205" y="150" text-anchor="middle" font-size="11" fill="#7a6e5e">杂草 · 昆虫 · 细菌 · 小型鱼类</text>
+
+  <text x="55" y="178" font-size="12" font-weight="700" fill="#c0392b">环境：严酷、不可预测</text>
+  <text x="55" y="200" font-size="12" font-weight="700" fill="#c0392b">死亡率：高，非密度制约</text>
+  <text x="55" y="222" font-size="12" font-weight="700" fill="#c0392b">能量：多用于生殖</text>
+  <text x="55" y="244" font-size="12" font-weight="700" fill="#c0392b">寿命：短命 · 早熟</text>
+  <text x="55" y="266" font-size="12" font-weight="700" fill="#c0392b">生殖率：高 · 一次大量</text>
+  <text x="55" y="288" font-size="12" font-weight="700" fill="#c0392b">体型：小</text>
+  <text x="55" y="310" font-size="12" font-weight="700" fill="#c0392b">竞争力：弱</text>
+  <text x="55" y="332" font-size="12" font-weight="700" fill="#c0392b">亲代关怀：少 / 无</text>
+  <text x="55" y="354" font-size="12" font-weight="700" fill="#c0392b">种群：不稳定，大起大落</text>
+  <text x="55" y="376" font-size="12" font-weight="700" fill="#c0392b">恢复力：强（扩散快）</text>
+
+  <rect x="50" y="396" width="310" height="32" rx="5" fill="#fdecea" stroke="#c0392b"/>
+  <text x="205" y="416" text-anchor="middle" font-size="11" fill="#c0392b" font-weight="700">📌 竞赛：r对策"种群密度常激烈变动"</text>
+
+  <!-- 右列：K-选择 -->
+  <rect x="420" y="48" width="350" height="392" rx="8" fill="#f0f7f4" stroke="#558b2f" stroke-width="1.5"/>
+  <rect x="420" y="48" width="350" height="36" rx="8" fill="#558b2f"/>
+  <text x="595" y="72" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">K-对策（K-strategist）</text>
+  <!-- 大体型图标 -->
+  <circle cx="595" cy="115" r="26" fill="#558b2f" opacity="0.15" stroke="#558b2f" stroke-width="1.5"/>
+  <circle cx="595" cy="115" r="12" fill="#558b2f"/>
+  <text x="595" y="150" text-anchor="middle" font-size="11" fill="#7a6e5e">大型哺乳 · 大型乔木 · 人</text>
+
+  <text x="445" y="178" font-size="12" font-weight="700" fill="#558b2f">环境：优越、可预测</text>
+  <text x="445" y="200" font-size="12" font-weight="700" fill="#558b2f">死亡率：低，密度制约</text>
+  <text x="445" y="222" font-size="12" font-weight="700" fill="#558b2f">能量：多用于生长 / 护幼</text>
+  <text x="445" y="244" font-size="12" font-weight="700" fill="#558b2f">寿命：长命 · 晚熟</text>
+  <text x="445" y="266" font-size="12" font-weight="700" fill="#558b2f">生殖率：低 · 多次少量</text>
+  <text x="445" y="288" font-size="12" font-weight="700" fill="#558b2f">体型：大</text>
+  <text x="445" y="310" font-size="12" font-weight="700" fill="#558b2f">竞争力：强</text>
+  <text x="445" y="332" font-size="12" font-weight="700" fill="#558b2f">亲代关怀：多</text>
+  <text x="445" y="354" font-size="12" font-weight="700" fill="#558b2f">种群：稳定，接近K</text>
+  <text x="445" y="376" font-size="12" font-weight="700" fill="#558b2f">恢复力：弱（扩散慢）</text>
+
+  <rect x="440" y="396" width="310" height="32" rx="5" fill="#e8f5e9" stroke="#558b2f"/>
+  <text x="595" y="416" text-anchor="middle" font-size="11" fill="#558b2f" font-weight="700">📌 竞赛：K对策"发育速度通常较慢"</text>
+</svg>
+  <figcaption>图4：r-对策与K-对策对比——r对策适应严酷不可预测环境（短命、高繁殖、无护幼），K对策适应优越稳定环境（长命、低繁殖、强护幼）</figcaption>
+</div>
+
+<div class="topic-header"><h3>4.2 r-K 连续体(Grime CSR 三角)</h3></div>
+<div class="note-block">
+  <div class="note-content">
+    <p><b>r-K 连续体</b>(r-K continuum):从极端 r-选择到极端 K-选择之间有许多过渡类型。</p>
+    <p><b>Grime CSR 模型</b>(三角模型):</p>
+    <ul>
+      <li><b>R(Ruderal 杂草对策)</b>:低严峻度 + 高干扰 + 高繁殖率</li>
+      <li><b>C(Competitive 竞争对策)</b>:低严峻度 + 低干扰 + 成体间竞争度最大化</li>
+      <li><b>S(Stress-tolerant 胁迫忍耐对策)</b>:高严峻度 + 低干扰度</li>
+    </ul>
+  </div>
+</div>
+
+<div class="summary-box">
+  <h4>§4 r-K 对策小结</h4>
+  <ul>
+    <li>r-对策:严酷不可预测环境、短命早熟高繁殖率、体小、无亲代关怀(杂草、昆虫)</li>
+    <li>K-对策:优越可预测环境、长命晚熟低繁殖率、体大、亲代关怀多(大型动物、乔木)</li>
+    <li>奥赛判断:r-对策"种群密度经常激烈变动"是缺点;K-对策"发育速度通常较慢"是特点</li>
+    <li>Grime CSR:R(低严酷+高干扰) / C(低严酷+低干扰+高竞争) / S(高严酷+低干扰)</li>
+  </ul>
+</div>
+
+
+<!-- ====== 5. 种间关系 ====== -->
+<div class="section-header">
+  <div class="sec-num">§5 种间关系</div>
+  <h2>种间关系全谱——从竞争到共生 8 大类型</h2>
 </div>
 
 <div class="note-block">
   <div class="note-content">
-    <p><span class="u-double">人教版高中生物</span>对种群生态学的覆盖：</p>
+    <p>种间关系 8 大类型(从负作用到正作用):</p>
     <ul>
-      <li><span class="key-point">选择性必修2《生物与环境》第1章"种群及其动态"</span>：种群（population）的概念——在一定空间范围内同种生物个体的总和。种群特征：①<span class="key-point">数量特征</span>——种群密度、出生率、死亡率、迁入率、迁出率、年龄结构（增长型/稳定型/衰退型）、性别比例；②<span class="key-point">空间特征</span>——均匀分布、随机分布、集群分布；③<span class="key-point">遗传特征</span>——基因频率、基因型频率。</li>
-      <li><span class="key-point">选择性必修2第1章"种群数量的变化"</span>：种群增长模型——<span class="key-point">"J"型增长</span>（理想条件，dN/dt = rN，N = N<sub>0</sub>e<sup>rt</sup>，如澳大利亚野兔入侵、岛屿移民、实验室培养）和<span class="key-point">"S"型增长</span>（自然条件，dN/dt = rN(K-N)/K，达到环境容纳量 K 值）。</li>
-      <li><span class="key-point">选择性必修2第1章"影响种群数量变化的因素"</span>：①非生物因素——阳光、温度、水、食物、空间；②生物因素——种内关系（种内竞争、种内互助、性别比例、领域行为）、种间关系（见 ch7-1-2）。</li>
-      <li><span class="key-point">选择性必修2第4章"人类活动对生物多样性的影响"</span>：人口增长模型（马尔萨斯 Trap、Hulbert "鱼钩曲线" 资源约束增长）、人口老龄化、迁入/迁出对人口结构的影响。</li>
-      <li><span class="key-point">必修3（已废止）补充</span>：以前旧教材的"种群与群落"内容与现行选择性必修2 第1-3 章对应。</li>
-    </ul>
-    <p><span class="u-double">课标 vs 竞赛的差距</span>：</p>
-    <ul>
-      <li>课标要求"理解 J 型和 S 型增长模型"、"计算 K 值"，<span class="key-point">竞赛</span>要求：①<strong>种群生命表（life table）</strong>——x 年龄、l<sub>x</sub> 存活率、d<sub>x</sub> 死亡数、q<sub>x</sub> 死亡率、e<sub>x</sub> 期望寿命、净生殖率 R<sub>0</sub> = Σl<sub>x</sub>m<sub>x</sub>、世代时间 T = Σxl<sub>x</sub>m<sub>x</sub>/R<sub>0</sub>、内禀增长率 r<sub>m</sub> = ln R<sub>0</sub>/T。②<strong>存活曲线（survivorship curve）</strong>——I 型（凸型，如人类、哺乳类，老年死亡多）、II 型（对角线型，如水螅、一些鸟类，任意年龄死亡概率相等）、III 型（凹型，如鱼类、昆虫、贝类，幼体死亡极高）。③<strong>关键概念</strong>——<span class="key-point">K 选择（K-selected）</span> vs <span class="key-point">r 选择（r-selected）</span>：K 选择是长寿命、低生育、稳态（象、鲸、人）；r 选择是短寿命、高生育、波动（昆虫、细菌、杂草）。④<strong>年龄锥体（age pyramid）</strong>——增长型（年轻个体多，底宽顶尖）、稳定型（各年龄段均匀）、衰退型（年轻个体少，老年个体多）。⑤<strong>复合种群（metapopulation）</strong>——Levins 模型 dP/dt = cP(1-P) - eP，P 为已占据生境比例，c 为殖民率，e 为局部灭绝率，平衡 P = 1 - e/c。⑥<strong>集合种群 vs 异质种群 vs 大种群</strong>——小种群遗传学（genetic drift, 近交衰退 inbreeding depression）；⑦<strong>性别进化</strong>——性比（Fisher 原理：自然选择倾向于 1:1 性别比）、性分配理论。</li>
-      <li>课标不涉及的：①Allee 效应（稀疏时种群增长率降低，存在"最小存活种群 MVP"和"最小可行种群 MVP"）；②密度依赖 vs 密度独立因素；③种群周期（Lotka-Volterra 捕食者-猎物周期、3-10 年旅鼠周期、12-14 年雪兔-猞猁 10 年周期）；④集合种群（metapopulation）的 Levins 模型；⑤物种分布模型（SDMs）——CLIMEX、MaxEnt；⑥种群脆弱性分析（PVA）、最小存活种群（MVP）、最小可行种群（MVP）；⑦亲代投资理论（Trivers）、生活史理论的进化（r/K 选择的扩展——"快-慢连续谱"）。</li>
+      <li><b>竞争(competition)</b>:-/- 双方有害——争夺资源(食物、空间、光、水)</li>
+      <li><b>捕食(predation)</b>:-/- 一方捕食另一方</li>
+      <li><b>寄生(parasitism)</b>:-/- 寄主受损、寄生物受益</li>
+      <li><b>偏害共生(amensalism)</b>:0/- 一方受抑制,另一方无影响(化感作用)</li>
+      <li><b>偏利共生(commensalism)</b>:+/0 一方受益,另一方无影响(藤壶附螺、鮣鱼附鲨鱼)</li>
+      <li><b>互利共生(mutualism)</b>:+/+ 双方互惠(豆科+根瘤菌、地衣、白蚁+鞭毛虫)</li>
+      <li><b>中性(neutralism)</b>:0/0 双方无影响(同域但无相互作用)</li>
     </ul>
   </div>
-  <div class="annotation">
-    课标衔接关键点：①种群密度 = 个体数 / 面积（粗密度）vs 个体数 / 实际栖息面积（生态密度）——高中常考标志重捕法（K = M×n/m）；②J 型增长是 r 选择，S 型增长是 K 选择——高中常考两者公式；③年龄结构分增长型、稳定型、衰退型——决定种群未来数量趋势；④环境容纳量 K 是 S 型曲线的渐近线——可通过控制食物、天敌、空间等调整；⑤竞赛中种群生态学每年考 1-2 题，需深入到生命表、存活曲线、Allee 效应、复合种群。
+</div>
+
+<div class="topic-header"><h3>5.1 竞争(Lotka-Volterra 模型)</h3></div>
+<div class="note-block">
+  <div class="note-content">
+    <p><span class="u-double">Lotka-Volterra 竞争方程</span>(1925, 1926 独立提出):</p>
+    <p style="text-align:center">物种甲: dN₁/dt = r₁N₁(K₁ - N₁ - αN₂)/K₁</p>
+    <p style="text-align:center">物种乙: dN₂/dt = r₂N₂(K₂ - N₂ - βN₁)/K₂</p>
+    <p>其中 α = 物种乙对物种甲的竞争系数,β = 物种甲对物种乙的竞争系数。</p>
+    <p><b>4 种结局</b>(按 K₁/K₂ 与 α/β 比较):</p>
+    <ul>
+      <li>若 K₁ > K₂/β:甲胜(乙绝)</li>
+      <li>若 K₁ < K₂/β 且 K₂ > K₁/α:共存(稳定)</li>
+      <li>若 K₁ < K₂/β 且 K₂ < K₁/α:不稳定(谁先占优势谁赢)</li>
+      <li>若 K₂ < K₁/α:乙胜(甲绝)</li>
+    </ul>
+    <p>📌 <span class="key-point">奥赛易错</span>:在判断"<span class="u">种内 vs 种间竞争强度</span>"时,需比较 K 与 N(实际密度),而非单纯看 K 数值。</p>
   </div>
 </div>
 
-<!-- ====== 2025/2026 联赛真题 ====== -->
-<div class="section-header">
-  <div class="sec-num">竞赛真题</div>
-  <h2>2025 / 2026 联赛 · 初赛真题链接</h2>
+<div class="topic-header"><h3>5.2 捕食与植物的诱导防御</h3></div>
+<div class="note-block">
+  <div class="note-content">
+    <p><b>捕食者策略</b>:</p>
+    <ul>
+      <li><b>广食性(generalist)</b>:捕食多种猎物——瓢虫、草蛉</li>
+      <li><b>狭食性(specialist)</b>:捕食特定猎物——食蚁兽、专性捕食某种昆虫的拟寄生蜂</li>
+    </ul>
+    <p><b>植物的诱导防御(induced defense)</b>(被啃食后的响应):</p>
+    <ul>
+      <li>形态防御:长出更尖更硬的荆棘(悬钩子)</li>
+      <li>化学防御:产生更多蛋白酶抑制物(颠茄)、丹宁、强心苷(马利筋)、生物碱</li>
+      <li>诱导抗性:产生隐蔽性拟态、刺激性物质以减少再被采食</li>
+    </ul>
+    <p><b>斑蝶-马利筋-强心苷</b>经典案例:</p>
+    <ul>
+      <li>马利筋产生强心苷(对动物有毒)</li>
+      <li>斑蝶摄食马利筋后,能将强心苷储存体内,鸟兽不敢捕食</li>
+      <li>该现象属于<span class="u-double">协同进化(coevolution)</span>——植物的防御机制被斑蝶利用</li>
+      <li>一些不吃马利筋的蝴蝶模仿斑蝶形态——<span class="u-double">贝茨拟态(Batesian mimicry)</span></li>
+    </ul>
+    <p>📌 <span class="key-point">奥赛判断</span>:
+    <ul>
+      <li>动物次生代谢产物(丹宁、强心苷、生物碱)主要作用对象是动物/病原体</li>
+      <li>化感物质(allelochemicals,酚类/萜类/生物碱)主要作用对象是植物/微生物</li>
+      <li>化感作用(allelopathy)主要用于<span class="u">抵御其他植物的竞争</span>——不是"防御食草动物"(那是化学防御)</li>
+      <li>化感自毒:有的化感物质同样抑制植物自身——连作障碍的成因之一</li>
+    </ul>
+    </p>
+  </div>
 </div>
 
-<div class="expand-block">
-  <p><strong>2026 联赛（Q7 种群生态类改编）</strong>：逻辑斯蒂增长（logistic growth）模型 dN/dt = rN(K-N)/K 中，r 是内禀增长率，K 是环境容纳量。下列叙述正确的是：</p>
-  <ul>
-    <li>A. 当 N = K/2 时，种群增长速率最大</li>
-    <li>B. 当 N = K 时，种群数量稳定不变（增长速率为 0）</li>
-    <li>C. 当 N → K 时，密度依赖因素（食物、空间、捕食）逐渐成为主要限制因素</li>
-    <li>D. r 选择物种的 r 值显著大于 K 选择物种</li>
-  </ul>
-  <p>正确答案：<span class="key-point">ABCD</span>。①N = K/2 时，dN/dt = rN(K-N)/K = r×(K/2)×(K/2)/K = rK/4，是最大值；②N = K 时，dN/dt = rK(K-K)/K = 0；③N 接近 K 时，种内竞争（食物、空间、领域）加剧，捕食者聚集，疾病传播增强，密度依赖因素（density-dependent）起主导；④r 选择物种（如昆虫、细菌、杂草）r 值高（年增长率 1-100 倍以上），K 选择物种（如象、鲸、人）r 值低（年增长率 0.01-0.1）。</p>
-
-  <p><strong>2026 联赛（种群统计学类改编）</strong>：关于生命表（life table）和存活曲线（survivorship curve），下列叙述错误的是：</p>
-  <ul>
-    <li>A. 净生殖率 R<sub>0</sub> = Σl<sub>x</sub>m<sub>x</sub> 表示一个雌性个体一生中产生的平均雌性后代数</li>
-    <li>B. 内禀增长率 r<sub>m</sub> = ln R<sub>0</sub> / T，其中 T 为平均世代时间</li>
-    <li>C. I 型存活曲线（凸型）以人类为代表，幼年死亡率高，老年死亡率高</li>
-    <li>D. III 型存活曲线（凹型）以鱼、贝类为代表，幼体死亡极高</li>
-  </ul>
-  <p>正确答案：<span class="key-point">C</span>。C 错在 I 型存活曲线（凸型）以人类、大型哺乳类为代表，<span class="key-point">幼年和中年死亡低，老年死亡高</span>（呈"L"形，到达老年才大量死亡）。其他选项均正确：R<sub>0</sub> = Σl<sub>x</sub>m<sub>x</sub> 是净生殖率（每代增殖倍数）；r<sub>m</sub> = ln R<sub>0</sub> / T 是内禀增长率（考虑年龄结构的瞬时增长率）；III 型存活曲线（凹型）以鱼、贝类、昆虫、栎树（oak）等为代表，幼体死亡极高（鱼苗 99% 死亡，栎树橡子 90% 被吃掉），少数活到成年。</p>
-
-  <p><strong>联赛高频考点（2025-2026）</strong>：</p>
-  <ol>
-    <li>J 型 vs S 型增长模型（公式、曲线特征、K 值的意义）</li>
-    <li>种群生命表（l<sub>x</sub>, m<sub>x</sub>, R<sub>0</sub>, T, r<sub>m</sub>）和存活曲线（I/II/III 型）</li>
-    <li>Allee 效应——稀疏时增长率为负，最小存活种群（MSP）</li>
-    <li>年龄结构三种类型（增长/稳定/衰退）和性比（Fisher 1:1 原理）</li>
-    <li>复合种群（metapopulation）——Levins 模型 dP/dt = cP(1-P) - eP</li>
-    <li>K 选择 vs r 选择的对比特征</li>
-    <li>种群周期——旅鼠 3-4 年、北方雪兔 10 年（与猞猁 9-10 年滞后周期）、蝉 13/17 年周期</li>
-    <li>标志重捕法（Lincoln 指数 K = M×n/m）和样方法</li>
-  </ol>
+<div class="topic-header"><h3>5.3 寄生与宿主协同进化</h3></div>
+<div class="note-block">
+  <div class="note-content">
+    <p><b>寄生(parasitism)</b>关键特征:</p>
+    <ul>
+      <li>寄生物通常比宿主小,通常不立即杀死宿主</li>
+      <li>寄生物高度特化,常仅寄生于一种或少数宿主</li>
+      <li>共同进化:寄生毒力越来越强,宿主反杀力也越来越强(红皇后效应)</li>
+    </ul>
+    <p><b>寄生类型</b>:</p>
+    <ul>
+      <li><b>体外寄生(ectoparasitism)</b>:虱、蚤、蜱、螨</li>
+      <li><b>体内寄生(endoparasitism)</b>:蠕虫、疟原虫、绦虫、血吸虫</li>
+      <li><b>拟寄生(parisitoid)</b>:寄生蜂、寄生蝇——最终杀死宿主(介于寄生和捕食之间)</li>
+      <li><b>社会性寄生</b>:杜鹃巢寄生(把卵产在其他鸟巢中)</li>
+    </ul>
+  </div>
 </div>
 
-<!-- ====== 重难点深度解析 ====== -->
+<div class="topic-header"><h3>5.4 共生(mutualism)分类</h3></div>
+<div class="note-block">
+  <div class="note-content">
+    <p><b>互利共生(mutualism)</b>的 7 大类型:</p>
+    <ol>
+      <li><b>行为互利共生</b>:鼓虾和丝鱼</li>
+      <li><b>种植和饲养</b>:白蚁和真菌(白蚁培养真菌作为食物)</li>
+      <li><b>传粉共生</b>:有花植物和传粉动物(蜜蜂)</li>
+      <li><b>消化道共生</b>:反刍动物和胃纤毛虫(帮助分解纤维素)</li>
+      <li><b>菌根共生</b>:高等植物与真菌(95% 陆生植物有菌根)</li>
+      <li><b>内共生</b>:纤毛虫和藻类(地衣 = 真菌+藻类)</li>
+      <li><b>细胞内共生</b>:线粒体起源于 α-变形菌(内共生学说);叶绿体起源于蓝藻</li>
+    </ol>
+    <p><b>偏利共生(commensalism)</b>的典型:</p>
+    <ul>
+      <li>藤壶附着在螺壳上</li>
+      <li>鮣鱼(印鱼)附在鲨鱼腹部(借鲨鱼游动免费旅行,吃鲨鱼剩饵)</li>
+      <li>人类肠道中的大肠杆菌(对人无害、对菌有益)</li>
+    </ul>
+  </div>
+</div>
+
+<div class="topic-header"><h3>5.5 化感作用(allelopathy)详解</h3></div>
+<div class="note-block">
+  <div class="note-content">
+    <p><span class="u-double">化感作用(allelopathy)</span>:植物通过释放化学物质到环境中,对周围其他植物(或微生物)的生长产生抑制或促进的作用。</p>
+    <p>主要化感物质:</p>
+    <ul>
+      <li><b>酚类</b>(phenolics):没食子酸、单宁等</li>
+      <li><b>萜类</b>(terpenes):桉树脑、薄荷脑</li>
+      <li><b>生物碱</b>(alkaloids):咖啡因、奎宁</li>
+    </ul>
+    <p>📌 <span class="key-point">奥赛易错</span>:
+    <ul>
+      <li>化感作用主要用于<span class="u">抵御其他植物的竞争</span>(不是动物采食,那是化学防御)</li>
+      <li>化感物质也具有双重性:低浓度促进、高浓度抑制</li>
+      <li>化感自毒(self-toxicity):有些化感物质同样抑制自身——连作障碍主因</li>
+    </ul>
+    </p>
+  </div>
+</div>
+
+<div class="summary-box">
+  <h4>§5 种间关系小结</h4>
+  <ul>
+    <li>8 大种间关系:竞争/捕食/寄生/偏害/偏利/互利/中性/合作</li>
+    <li><b>Lotka-Volterra 竞争模型</b>:dN/dt = rN(K-N-αN₂)/K,4 结局(甲胜/共存/不稳定/乙胜)</li>
+    <li>植物的诱导防御:形态(荆棘) + 化学(丹宁、强心苷、生物碱、化感物质) + 拟态</li>
+    <li><b>协同进化经典</b>:马利筋(强心苷) → 斑蝶(储存) → 鸟兽不敢捕食 → 不吃的蝴蝶模仿(<b>贝茨拟态</b>)</li>
+    <li>化感作用 vs 植物次生代谢物质:前者作用对象是植物/微生物(竞争),后者作用对象是动物/病原体(防御)</li>
+    <li>化感自毒 = 连作障碍主因</li>
+    <li>互利共生 7 类型:行为/种植/传粉/消化道/菌根/内共生/细胞内共生</li>
+  </ul>
+</div>
+
+
+<!-- ====== 6. 关键种与群落成员型 ====== -->
 <div class="section-header">
-  <div class="sec-num">重难点</div>
-  <h2>本章重难点深度解析</h2>
+  <div class="sec-num">§6 关键种与群落成员型</div>
+  <h2>关键种、优势种、冗余种——维持群落稳定的"核心"</h2>
 </div>
 
 <div class="note-block">
   <div class="note-content">
-    <p><span class="u-double">重难点 1：种群生命表（life table）与存活曲线（survivorship curve）</span></p>
-    <p>生命表是研究种群数量动态的核心工具，由 Raymond Pearl 1921 年借鉴人类保险精算表引入生物学。生命表分为：①<span class="key-point">同生群生命表（cohort life table）</span>——跟踪同一批出生的个体（cohort）从出生到全部死亡的全过程，记录每一年龄 x 的 l<sub>x</sub>（存活率）、d<sub>x</sub>（死亡数）、q<sub>x</sub>（死亡率 = d<sub>x</sub>/l<sub>x</sub>）、e<sub>x</sub>（期望寿命）；②<span class="key-point">静态生命表（static life table）</span>——某一时间截面上各年龄段的个体数（适合长寿命物种）。</p>
+    <p>群落成员按功能分 4 类:</p>
     <ul>
-      <li><span class="key-point">关键参数</span>：<br>
-      ①<span class="key-point">净生殖率</span> R<sub>0</sub> = Σl<sub>x</sub>m<sub>x</sub>，m<sub>x</sub> 是 x 年龄每个雌性平均产生的雌性后代数。R<sub>0</sub> = 1 表示种群稳定，> 1 表示增长，< 1 表示衰退。<br>
-      ②<span class="key-point">世代时间</span> T = Σxl<sub>x</sub>m<sub>x</sub> / R<sub>0</sub>（平均加权年龄）。<br>
-      ③<span class="key-point">内禀增长率</span> r<sub>m</sub> = ln R<sub>0</sub> / T（考虑年龄结构的瞬时增长率，最大化增长率）。<br>
-      ④<span class="key-point">种群倍增时间</span> t<sub>d</sub> = ln 2 / r ≈ 0.693 / r。</li>
-      <li><span class="key-point">存活曲线三型（Pearl & Deevey 1935）</span>：<br>
-      ①<span class="key-point">I 型（凸型，convex）</span>——幼年死亡少，老年死亡多。人类、大型哺乳类（象、鲸）、实验室小鼠（无疾病、无捕食）。<br>
-      ②<span class="key-point">II 型（对角线型，diagonal）</span>——各年龄死亡概率相等。水螅（Hydra）、一些鸟类（鸵鸟）、小型哺乳类（松鼠）。<br>
-      ③<span class="key-point">III 型（凹型，concave）</span>——幼体死亡极高（90%+），成年后死亡少。鱼类（鱼苗 99% 死亡）、海洋无脊椎动物（贝类、海星幼虫）、昆虫、栎树（oak, 橡子被松鼠等吃掉 90%+）。多数野生动物是 III 型。</li>
+      <li><b>优势种(dominant species)</b>:对群落结构和环境形成起决定性作用,通常数量多、生物量大——云杉林中的云杉</li>
+      <li><b>关键种(keystone species)</b>:其消失将使整个群落发生根本性变化——不一定数量多,通常体积小(如海獭、海星)</li>
+      <li><b>稀有种(rare species)</b>:数量稀少,在群落中作用不显著</li>
+      <li><b>冗余种(redundant species)</b>:在群落中功能可被其他物种替代,作用不显著</li>
     </ul>
-
-    <p><span class="u-double">重难点 2：Allee 效应与种群调节</span></p>
-    <p>Allee 效应（Allee effect, 1931）是种群生态学的重要概念：<span class="key-point">当种群密度过低时，种群增长率反而降低（甚至变为负），存在一个"最小存活种群（minimum viable population, MVP）"</span>。Allee 效应与小种群灭绝的"灭绝漩涡（extinction vortex）"密切相关：</p>
-    <ul>
-      <li><span class="key-point">强 Allee 效应</span>：当 N < A（Allee 阈值）时，dN/dt < 0（种群衰退）。当 N > A 时，dN/dt > 0（种群增长）。A 是"临界密度"，低于此值种群必然走向灭绝。</li>
-      <li><span class="key-point">Allee 效应的机制</span>：①<span class="key-point">配偶难以寻找</span>（稀疏时难以找到异性，繁殖率下降）——这是最经典的机制，如大熊猫因栖息地破碎、种群稀疏、繁殖率低而濒危；②<span class="key-point">合作行为失败</span>（如狼群集体狩猎，至少 4-5 只才能猎杀大型猎物；集群防御被打破）；③<span class="key-point">近交衰退（inbreeding depression）</span>——小种群中近亲繁殖增加，隐性有害基因纯合导致繁殖力、生存力下降；④<span class="key-point">遗传漂变（genetic drift）</span>——小种群基因频率随机波动，有利等位基因可能丢失；⑤<span class="key-point">性别比例失调</span>——尤其是一夫多妻制物种，少数雄性垄断交配，其他雄性不育（如狮子、灵长类），种群稀疏时容易"无雄性"灭绝。</li>
-      <li><span class="key-point">Allee 阈值估算</span>：通过种群动态模型（dN/dt = rN(N-A)(K-N)/K）拟合实际数据，得到临界密度 A。保护生物学中通常需要维持种群在远高于 A 的水平（50/500 规则：50 短时间避免近交，500 长时间避免漂变）。</li>
-      <li><span class="key-point">种群调节</span>：①<span class="key-point">密度依赖因素（density-dependent）</span>——食物、空间、捕食、疾病、种内竞争——影响出生率或死亡率，与种群密度正相关；②<span class="key-point">密度独立因素（density-independent）</span>——气候、天气、自然灾害——与种群密度无关。两种因素共同调节种群大小，Nicholson（密度依赖）和 Andrewartha & Birch（密度独立）曾就此长期争论。</li>
-    </ul>
-
-    <p><span class="u-double">重难点 3：K 选择 vs r 选择的扩展——生活史理论</span></p>
-    <p>MacArthur & Wilson 1967 年提出 r-K 选择理论（r-strategy vs K-strategy），是生活史（life history）理论的基础。后续 Pianka（1970）、Stearns（1976）扩展为更细致的"快-慢连续谱（fast-slow continuum）"：</p>
-    <ul>
-      <li><span class="key-point">r 选择（r-selected species）</span>：生活在不可预测的临时环境，依赖高繁殖率维持种群。特征：<br>
-      ①体型小、世代时间短（短寿命，< 1 年）；<br>
-      ②生育力极高（一次产大量后代，如鱼产 10<sup>6</sup> 卵）；<br>
-      ③发育快、性早熟（很多在出生后几天或几周就性成熟）；<br>
-      ④后代小、无亲代抚育；<br>
-      ⑤扩散力强（殖民新栖息地）；<br>
-      ⑥种群数量波动大（boom-bust 周期）。<br>
-      代表：昆虫（蝗虫、蚜虫、果蝇）、一年生植物（蒲公英、狗尾巴草）、细菌、浮游生物、杂草、啮齿类（小家鼠）。</li>
-      <li><span class="key-point">K 选择（K-selected species）</span>：生活在稳定可预测的环境，依赖高竞争能力和低死亡率。特征：<br>
-      ①体型大、世代时间长（长寿命，> 10 年）；<br>
-      ②生育力低（一次产少数后代，如象 4-5 年产 1 仔）；<br>
-      ③发育慢、性晚熟（数年后才性成熟）；<br>
-      ④后代大、有亲代抚育（哺乳类育幼、鸟类孵卵）；<br>
-      ⑤扩散力弱（高度依赖特定栖息地）；<br>
-      ⑥种群数量稳定，接近 K 值。<br>
-      代表：象、鲸、灵长类、人类、老鹰、信天翁、橡树（10-15 年才结实）。</li>
-      <li><span class="key-point">扩展——生活史关键参数</span>：①<span class="key-point">年龄首次繁殖（age at first reproduction, α）</span>；②<span class="key-point">生育力（fecundity, m<sub>x</sub>）</span>；③<span class="key-point">生育次数（semelparity 一次 vs iteroparity 多次）</span>；④<span class="key-point">成体死亡率（adult mortality, p<sub>α</sub>）</span>；⑤<span class="key-point">亲代投资（parental investment, Trivers 1972）</span>。多个参数之间存在<span class="key-point">权衡（trade-off）</span>——增加生育必然降低亲代投资和成体生存（"繁殖-生存权衡"）；增大体型必然延缓性成熟和降低生育数（"大小-数量权衡"）。最优生活史是<span class="key-point">自然选择对各参数权衡的优化解</span>。</li>
-    </ul>
-
-    <p><span class="u-double">重难点 4：复合种群（metapopulation）与种群周期</span></p>
-    <ul>
-      <li><span class="key-point">复合种群（metapopulation, Levins 1969）</span>：<span class="key-point">由若干空间分离的局部种群（local populations）通过个体扩散（dispersal）连接形成的种群系统</span>。在破碎化生境中尤为重要（如岛屿、池塘、栖息地斑块）。<span class="key-point">Levins 模型</span>：dP/dt = cP(1-P) - eP，P 为已占据生境比例（0-1），c 为殖民率（colonization rate），e 为局部灭绝率（local extinction rate）。平衡时 P* = 1 - e/c。P* > 0 需要 c > e（殖民率 > 灭绝率）。</li>
-      <li><span class="key-point">复合种群结构与集合种群类型</span>：①<span class="key-point">经典复合种群（Levins metapopulation）</span>——所有斑块大小相似，灭绝率相似；②<span class="key-point">大陆-岛屿模型（mainland-island）</span>——一个大种群（大陆）作为"源（source）"持续供应个体给小种群（岛屿，"汇 sink"）；③<span class="key-point">斑块种群（patchy population）</span>——斑块内个体不会灭绝（环境稳定），但个体在斑块间自由扩散。</li>
-      <li><span class="key-point">种群周期（population cycle）</span>：①<span class="key-point">Lotka-Volterra 捕食者-猎物周期</span>——经典的捕食者-猎物模型产生中性稳定周期，捕食者密度滞后于猎物 1/4 周期；②<span class="key-point">3-4 年旅鼠周期</span>——北极旅鼠（Lemmus）种群数量 3-4 年一个完整周期，密度极高时集体迁徙（"旅鼠跳海" 传说，事实是迁徙寻找食物）；③<span class="key-point">10 年雪兔-猞猁周期</span>——加拿大北方雪兔（Lepus americanus）和猞猁（Lynx canadensis）种群 9-10 年一个周期（哈德逊湾公司 1845-1935 毛皮记录数据，Elton 1924 年首次分析），滞后 1-2 年；④<span class="key-point">13/17 年蝉周期</span>——北美周期蝉（Magicicada）若虫在地下 13 或 17 年（质数，避免与天敌周期同步），同时大量羽化（每英亩百万只，"饱和捕食" predator satiation）；⑤<span class="key-point">集群灭绝（mass extinction）</span>——地质历史上的五次大灭绝（奥陶、泥盆、二叠、三叠、白垩），物种灭绝率是背景灭绝率的 10-100 倍。</li>
-      <li><span class="key-point">最小存活种群（Minimum Viable Population, MVP）</span>：Shaffer 1981 年提出——以一定概率（通常 95% 或 99%）存活一定时间（通常 100 年或 1000 年）的最小种群大小。50/500 规则：<span class="key-point">50 个个体</span>——避免短期近交衰退；<span class="key-point">500 个个体</span>——避免长期遗传漂变。实际保护中常需 MVP 远大于 50/500（如佛罗里达山狮 MVP = 50-100；非洲象 MVP = 1000+）。</li>
-      <li><span class="key-point">种群脆弱性分析（Population Viability Analysis, PVA）</span>：用计算机模型（如 VORTEX、RAMAS）模拟种群在不同情境下的灭绝概率，指导濒危物种保护决策。PVA 考虑因素：①人口统计学参数（出生率、死亡率、性比、年龄结构）；②环境随机性（气候、火灾、洪水）；③遗传随机性（近交、漂变）；④自然灾害（流行病）；⑤人为干扰（栖息地破坏、过度捕猎）。</li>
-    </ul>
-  </div>
-  <div class="annotation">
-    备考策略：①J 型 vs S 型增长模型公式是基础——dN/dt = rN 和 dN/dt = rN(K-N)/K；K = 2×最大增长率时的种群大小；②生命表参数（R<sub>0</sub>, T, r<sub>m</sub>）要会算：R<sub>0</sub> = Σl<sub>x</sub>m<sub>x</sub>，r<sub>m</sub> = ln R<sub>0</sub>/T；③存活曲线三型对应——凸型 I（人）、对角线 II（水螅）、凹型 III（鱼/贝）；④Allee 效应是"反直觉"考点——稀疏时增长率反而低，MVP 50/500 规则是保护生物学基础；⑤K 选择 vs r 选择特征对比要熟记，扩展到生活史权衡（trade-off）；⑥复合种群 Levins 模型 P* = 1 - e/c 是公式必背；⑦种群周期——旅鼠 3-4 年、雪兔-猞猁 10 年、周期蝉 13/17 年——每年联赛至少 1 题。
+    <p>📌 <span class="key-point">奥赛判断</span>:"有些物种消失将使整个群落发生根本性变化"——这种物种称为<b>关键种</b>(keystone species)。优势种≠关键种:优势种通常数量多,但消失后可能由其他物种替代;关键种数量不一定多,但功能不可替代。</p>
   </div>
 </div>
 
+<div class="summary-box">
+  <h4>§6 关键种小结</h4>
+  <ul>
+    <li>4 类:优势种(数量多,决定结构)/ 关键种(数量不一定多,不可替代)/ 稀有种 / 冗余种</li>
+    <li>奥赛判断:"消失将使整个群落发生根本性变化"= <b>关键种</b></li>
+  </ul>
 </div>
 
-<footer><a href="index.html" style="color:var(--accent);text-decoration:none;margin-right:1rem;">← 返回目录</a><p>参考资料：孙儒泳《基础生态学》第3版（高等教育出版社）· 李博《生态学》· OpenStax Biology 2e (CC BY 4.0)。仅用于学习交流。</p></footer>
+</div><!-- /.main-layout -->
+
+<footer><a href="index.html" style="color:var(--accent);text-decoration:none;margin-right:1rem;">← 返回目录</a>
+  ch11-2-1 · 种群生态学 · 参考:苏州州《基础生态学-1》PPT(2026)
+</footer>
+
 </body>
 </html>

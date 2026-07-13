@@ -4,574 +4,760 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>第七章 生态学 · 群落生态学 — 生物集训营笔记</title>
+<title>第八章 生态学 · 三、群落生态学 — 生物集训营笔记</title>
 <style>
-:root {--bg:#fdfbf7;--bg2:#f5f0e8;--ink:#2c2416;--muted:#7a6e5e;--rule:#d6ccc0;--accent:#c0392b;--accent2:#8b4513;--highlight:#fff3cd;--note-bg:#fff8e7;--note-border:#e8c84a;}
-*{box-sizing:border-box;margin:0;padding:0;}
-body{font-family:"Noto Sans CJK SC","WenQuanYi Micro Hei","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;font-size:16px;line-height:1.8;color:var(--ink);background:var(--bg);}
-.cover{text-align:center;padding:4rem 2rem 3rem;border-bottom:3px double var(--rule);margin-bottom:0;background:linear-gradient(180deg,var(--bg2) 0%,var(--bg) 100%);}
-.cover .ch-num{font-size:1rem;color:var(--accent);letter-spacing:0.15em;text-transform:uppercase;margin-bottom:0.3rem;}
-.cover h1{font-size:2.2rem;font-weight:800;color:var(--ink);margin-bottom:0.5rem;letter-spacing:0.03em;}
-.cover .subtitle{font-size:1rem;color:var(--muted);}
-.cover .meta{margin-top:1.2rem;font-size:0.85rem;color:var(--muted);display:flex;justify-content:center;gap:2rem;flex-wrap:wrap;}
-.main-layout{max-width:1060px;margin:0 auto;padding:0 1.5rem;}
-.section-header{border-bottom:3px solid var(--accent);padding:2rem 0 0.6rem;margin-bottom:1.5rem;}
-.section-header .sec-num{font-size:0.9rem;color:var(--accent);font-weight:700;letter-spacing:0.08em;}
-.section-header h2{font-size:1.6rem;font-weight:800;color:var(--ink);margin-top:0.15rem;}
-.topic-header{margin:2rem 0 1rem;padding-left:0.8rem;border-left:4px solid var(--accent);}
-.topic-header h3{font-size:1.25rem;font-weight:700;color:var(--ink);}
-.subtopic-header{margin:1.5rem 0 0.8rem;}
-.subtopic-header h4{font-size:1.1rem;font-weight:700;color:var(--accent2);}
-.note-block{display:flex;gap:1.5rem;margin-bottom:1.2rem;align-items:flex-start;}
-.note-content{flex:1;padding:0.8rem 1rem;background:var(--bg2);border-radius:6px;border:1px solid var(--rule);}
-.note-content p{margin-bottom:0.5rem;}
-.note-content p:last-child{margin-bottom:0;}
-.note-content ul,.note-content ol{padding-left:1.5rem;margin:0.4rem 0;}
-.note-content li{margin-bottom:0.25rem;}
-.annotation{width:240px;flex-shrink:0;background:var(--note-bg);border:1px solid var(--note-border);border-radius:6px;padding:0.6rem 0.8rem;font-size:0.82rem;line-height:1.6;color:var(--accent2);position:relative;align-self:flex-start;}
-.annotation::before{content:"📝 批注";display:block;font-size:0.7rem;font-weight:700;color:var(--accent);letter-spacing:0.06em;margin-bottom:0.3rem;text-transform:uppercase;}
-.u{text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:3px;font-weight:600;}
-.u-double{text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:3px;text-decoration-style:double;font-weight:700;}
-.key-point{background:var(--highlight);padding:0.1em 0.3em;border-radius:3px;font-weight:600;border-bottom:1.5px solid var(--accent);}
-.table-wrap{overflow-x:auto;overflow-y:auto;max-height:600px;margin:1.5rem 0;border:1px solid var(--rule);border-radius:6px;}
-table{width:100%;border-collapse:collapse;font-size:0.9rem;min-width:800px;}
-table thead th{background:var(--accent);color:#fff;padding:0.6rem 0.8rem;font-weight:700;text-align:center;white-space:nowrap;}
-table tbody td{padding:0.5rem 0.8rem;border-bottom:1px solid var(--rule);vertical-align:top;}
-table tbody tr:nth-child(even){background:var(--bg2);}
-table tbody tr:last-child td{border-bottom:none;}
-table tbody td:first-child{font-weight:600;white-space:nowrap;text-align:center;background:var(--bg2);}
-figcaption{text-align:center;font-size:0.85rem;color:var(--muted);margin-top:0.4rem;}
-.diagram{margin:1.2rem 0;text-align:center;}.diagram img{max-width:100%;height:auto;border:1px solid var(--rule);border-radius:4px;}
-.summary-box{background:linear-gradient(135deg,#fdf2f2 0%,#fef9e7 100%);border:2px solid var(--accent);border-radius:8px;padding:1.2rem 1.5rem;margin:2rem 0;}
-.summary-box h4{color:var(--accent);font-size:1rem;margin-bottom:0.6rem;}
-.expand-block{background:#f0f7f4;border:1px dashed #7cb342;border-radius:6px;padding:0.5rem 0.9rem;margin:0.6rem 0 0;font-size:0.83rem;line-height:1.6;color:#3e6b3e;}
-.expand-block::before{content:"🔍 拓展";display:block;font-size:0.7rem;font-weight:700;color:#558b2f;letter-spacing:0.06em;margin-bottom:0.2rem;}
-.flow-box{background:var(--bg);border:1px solid var(--rule);border-radius:8px;padding:1.2rem;margin:1.2rem 0;text-align:center;}
-.flow-box .flow-title{font-size:0.85rem;font-weight:700;color:var(--accent);margin-bottom:0.8rem;}
-.flow-row{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:0.3rem;font-size:0.85rem;}
-.flow-item{background:var(--bg2);border:1px solid var(--rule);border-radius:4px;padding:0.25rem 0.6rem;white-space:nowrap;}
-.flow-arrow{color:var(--accent);font-weight:700;font-size:1.1rem;}
-footer{margin-top:3rem;padding:1.5rem;border-top:1px solid var(--rule);text-align:center;font-size:0.8rem;color:var(--muted);}
-@media(max-width:768px){.cover h1{font-size:1.5rem;}.note-block{flex-direction:column;}.annotation{width:100%;}.main-layout{padding:0 0.8rem;}table{font-size:0.78rem;min-width:600px;}}
+:root {
+  --bg: #fdfbf7; --bg2: #f5f0e8; --ink: #2c2416; --muted: #7a6e5e;
+  --rule: #d6ccc0; --accent: #c0392b; --accent2: #8b4513;
+  --highlight: #fff3cd; --note-bg: #fff8e7; --note-border: #e8c84a;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: "Noto Sans CJK SC", "WenQuanYi Micro Hei", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  font-size: 16px; line-height: 1.8; color: var(--ink); background: var(--bg);
+}
+.cover { text-align: center; padding: 4rem 2rem 3rem; border-bottom: 3px double var(--rule); margin-bottom: 0; background: linear-gradient(180deg, var(--bg2) 0%, var(--bg) 100%); }
+.cover .ch-num { font-size: 1rem; color: var(--accent); letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.3rem; }
+.cover h1 { font-size: 2.2rem; font-weight: 800; color: var(--ink); margin-bottom: 0.5rem; letter-spacing: 0.03em; }
+.cover .subtitle { font-size: 1rem; color: var(--muted); }
+.cover .meta { margin-top: 1.2rem; font-size: 0.85rem; color: var(--muted); display: flex; justify-content: center; gap: 2rem; flex-wrap: wrap; }
+.main-layout { max-width: 1060px; margin: 0 auto; padding: 0 1.5rem; }
+.section-header { border-bottom: 3px solid var(--accent); padding: 2rem 0 0.6rem; margin-bottom: 1.5rem; }
+.section-header .sec-num { font-size: 0.9rem; color: var(--accent); font-weight: 700; letter-spacing: 0.08em; }
+.section-header h2 { font-size: 1.6rem; font-weight: 800; color: var(--ink); margin-top: 0.15rem; }
+.topic-header { margin: 2rem 0 1rem; padding-left: 0.8rem; border-left: 4px solid var(--accent); }
+.topic-header h3 { font-size: 1.25rem; font-weight: 700; color: var(--ink); }
+.subtopic-header { margin: 1.5rem 0 0.8rem; }
+.subtopic-header h4 { font-size: 1.1rem; font-weight: 700; color: var(--accent2); }
+.note-block { display: flex; gap: 1.5rem; margin-bottom: 1.2rem; align-items: flex-start; }
+.note-content { flex: 1; padding: 0.8rem 1rem; background: var(--bg2); border-radius: 6px; border: 1px solid var(--rule); }
+.note-content p { margin-bottom: 0.5rem; }
+.note-content p:last-child { margin-bottom: 0; }
+.note-content ul, .note-content ol { padding-left: 1.5rem; margin: 0.4rem 0; }
+.note-content li { margin-bottom: 0.25rem; }
+.annotation { width: 240px; flex-shrink: 0; background: var(--note-bg); border: 1px solid var(--note-border); border-radius: 6px; padding: 0.6rem 0.8rem; font-size: 0.82rem; line-height: 1.6; color: var(--accent2); align-self: flex-start; }
+.annotation::before { content: "📝 批注"; display: block; font-size: 0.7rem; font-weight: 700; color: var(--accent); letter-spacing: 0.06em; margin-bottom: 0.3rem; text-transform: uppercase; }
+.u { text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 3px; font-weight: 600; }
+.u-double { text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 3px; text-decoration-style: double; font-weight: 700; }
+.key-point { background: var(--highlight); padding: 0.1em 0.3em; border-radius: 3px; font-weight: 600; border-bottom: 1.5px solid var(--accent); }
+.table-wrap { overflow-x: auto; overflow-y: auto; max-height: 600px; margin: 1.5rem 0; border: 1px solid var(--rule); border-radius: 6px; }
+table { width: 100%; border-collapse: collapse; font-size: 0.9rem; min-width: 800px; }
+table thead th { background: var(--accent); color: #fff; padding: 0.6rem 0.8rem; font-weight: 700; text-align: center; white-space: nowrap; }
+table tbody td { padding: 0.5rem 0.8rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
+table tbody tr:nth-child(even) { background: var(--bg2); }
+table tbody tr:last-child td { border-bottom: none; }
+table tbody td:first-child { font-weight: 600; white-space: nowrap; text-align: center; background: var(--bg2); }
+figcaption { text-align: center; font-size: 0.85rem; color: var(--muted); margin-top: 0.4rem; }
+.diagram { margin: 1.2rem 0; text-align: center; }
+.diagram img { max-width: 100%; height: auto; border: 1px solid var(--rule); border-radius: 4px; }
+.summary-box { background: linear-gradient(135deg, #fdf2f2 0%, #fef9e7 100%); border: 2px solid var(--accent); border-radius: 8px; padding: 1.2rem 1.5rem; margin: 2rem 0; }
+.summary-box h4 { color: var(--accent); font-size: 1rem; margin-bottom: 0.6rem; }
+.expand-block { background: #f0f7f4; border: 1px dashed #7cb342; border-radius: 6px; padding: 0.5rem 0.9rem; margin: 0.6rem 0 0; font-size: 0.83rem; line-height: 1.6; color: #3e6b3e; }
+.expand-block::before { content: "🔍 拓展"; display: block; font-size: 0.7rem; font-weight: 700; color: #558b2f; letter-spacing: 0.06em; margin-bottom: 0.2rem; }
+footer { margin-top: 3rem; padding: 1.5rem; border-top: 1px solid var(--rule); text-align: center; font-size: 0.8rem; color: var(--muted); }
+@media (max-width: 768px) {
+  .cover h1 { font-size: 1.5rem; }
+  .note-block { flex-direction: column; }
+  .annotation { width: 100%; }
+  .main-layout { padding: 0 0.8rem; }
+  table { font-size: 0.78rem; min-width: 600px; }
+}
 </style>
 </head>
 <body>
 
+<!-- ====== COVER ====== -->
 <div class="cover">
   <div class="ch-num">高中生物竞赛讲义 · 集训营</div>
-  <h1>第七章 生态学</h1>
-  <div class="subtitle">第三节 群落生态学（Community Ecology）</div>
+  <h1>第八章 生态学</h1>
+  <div class="subtitle">第四节 群落生态学</div>
   <div class="meta">
-    <span>参考教材: 孙儒泳《基础生态学》第3版 · 李博《生态学》 · OpenStax Biology 2e (CC BY 4.0)</span>
-    <span>整理日期: 2026年7月5日</span>
+    <span>📅 整理日期: 2026年7月8日</span>
+    <span>📚 参考: 苏州州《基础生态学-2》PPT(2026)</span>
   </div>
 </div>
+
 
 <div class="main-layout">
 
+<!-- ====== 三、群落生态学 ====== -->
+<h3>三、群落生态学</h3>
+
 <div class="section-header">
-  <div class="sec-num">7.3</div>
-  <h2>第三节 群落生态学（Community Ecology）</h2>
+  <div class="sec-num">§1 群落概述</div>
+  <h2>群落——在一定时间内居住于一定生境中的各种群集合体</h2>
 </div>
 
 <div class="note-block">
   <div class="note-content">
-    <p><span class="u-double">群落（community）</span>的概念由<span class="u">Mobius（1877）</span>在研究牡蛎礁时首次提出，后由<span class="u">Clements（1916）</span>和<span class="u">Gleason（1926）</span>等学者发展。群落生态学是研究群落的结构、功能、动态及其与环境相互关系的学科。群落的核心特征：它不是物种的简单相加，而是通过<span class="key-point">种间相互作用</span>（竞争、捕食、共生等）形成的有机整体，具有<span class="u">涌现性质（emergent properties）</span>——这些性质在单一种群层面不存在，仅在群落层面出现。</p>
-    <p>群落生态学主要研究内容：群落结构（物种组成、多样性、空间结构）、群落动态（演替、季节变化）、群落功能（生产力、能量流动、物质循环）、群落的分类与排序。</p>
+    <p><span class="u-double">群落(community / biocoenosis)</span>:在一定时间内,居住于<span class="u">一定生境中的不同种群的有机集合体</span>。</p>
+    <p>群落的核心特征:</p>
+    <ul>
+      <li>群落是<span class="u">以有规律的方式共处</span>,群落内的物种间存在复杂的种间关系</li>
+      <li>群落与其生境之间形成物质循环与能量流动的统一整体</li>
+      <li>具有自身的边界(可大可小,可过渡可明显)</li>
+      <li>是生态系统内有生命的那部分</li>
+    </ul>
+    <p>📌 <span class="key-point">奥赛判断</span>:群落是<span class="u">生态系统的有生命部分</span>——生态系统 = 群落 + 非生物环境;生物群落 = 生态系统中所有生物的集合。</p>
   </div>
-  <div class="annotation">群落概念：Mobius（1877）首次提出。Clements vs Gleason（有机体论vs个体论）是群落生态学的经典争论。群落的涌现性质：整体大于部分之和。群落生态学研究的四大方面：结构、动态、功能、分类。</div>
 </div>
 
-<!-- 一、群落特征 -->
-<div class="topic-header"><h3>一、群落的基本特征</h3></div>
-
+<div class="topic-header"><h3>1.1 群落的物种组成(4 维度)</h3></div>
 <div class="note-block">
   <div class="note-content">
-    <p><span class="u-double">群落的基本特征</span>：</p>
-    <ul>
-      <li><span class="key-point">物种组成（species composition）</span>：群落的物种名录。物种丰富度（species richness）即物种数。物种组成是群落最基本的特征，不同群落的物种组成差异很大。</li>
-      <li><span class="key-point">优势种（dominant species）</span>：个体数量多、生物量大、对群落结构和功能影响最大的物种。通常用重要值（important value, IV）衡量：IV = 相对多度 + 相对频度 + 相对优势度（或相对盖度）。Curtis & McIntosh（1951）首先提出重要值概念。</li>
-      <li><span class="key-point">关键种（keystone species）</span>：生物量虽小，但对群落结构有不成比例的大影响。Paine（1966, 1969）通过移除潮间带海星（Pisaster ochraceus）的实验首次证明关键种概念——移除海星后，贻贝（Mytilus californianus）迅速占据空间，物种多样性从15种降至8种。Paine的关键种实验是生态学历史上最经典的实验之一。</li>
-    </ul>
-    <p><span class="key-point">关键种的其他经典案例</span>：</p>
-    <ul>
-      <li>海獭（Enhydra lutris）——控制海胆→保护海藻林（kelp forest）。海獭被大量猎杀（毛皮贸易）→海胆爆发→海藻林被破坏→整个海藻林生态系统崩溃。这是"营养级联效应"（trophic cascade）的经典案例。</li>
-      <li>非洲象（Loxodonta africana）——推倒树木→维持稀树草原。如果没有大象，稀树草原将逐渐演替为密林。</li>
-      <li>狼（Canis lupus）——黄石国家公园（Yellowstone）狼再引入（1995年）：狼控制马鹿（elk）→河岸植被（柳树、杨树）恢复→河狸返回→湿地生态系统恢复。这是营养级联效应最著名的案例之一。</li>
-      <li>海星（Pisaster ochraceus）——Paine的经典实验，开启了关键种概念的研究。</li>
-    </ul>
-    <div class="expand-block">关键种概念由Paine（1969）正式定义。关键种不同于优势种：优势种生物量大，关键种影响大但生物量可小。关键种可分为：①捕食者关键种（如海星、海獭、狼）；②生态系统工程师（ecosystem engineer，如河狸筑坝、大象推树）；③互惠共生关键种（如传粉者、种子传播者）。关键种的丧失可导致"灭绝级联"（extinction cascade）。</div>
+    <p>群落物种组成分析 4 个指标:</p>
+    <ol>
+      <li><b>物种丰富度(species richness, S)</b>:群落中物种总数——描述"种多不多"</li>
+      <li><b>物种多度(abundance)</b>:某物种的个体数——描述"某物种多不多"</li>
+      <li><b>群落均匀度(evenness)</b>:物种间多度的差异——描述"分布是否均匀"</li>
+      <li><b>优势种</b>:对群落结构和环境形成起决定性作用的物种</li>
+    </ol>
+    <p>物种丰富度 vs 物种均匀度:丰富度高不一定多样性高——若 1 个物种占绝对优势,均匀度极低,多样性指数也不会太高。</p>
   </div>
-  <div class="annotation">群落特征：物种组成、优势种（重要值IV=相对多度+相对频度+相对优势度/盖度）、关键种（Paine 1966海星移除实验是生态学最经典实验之一）。关键种案例：海星（Paine）/海獭（海藻林）/非洲象（稀树草原）/狼（黄石公园）。营养级联效应。记忆口诀："关键种虽少影响大，海星海獭狼和象，营养级联往下传"。</div>
 </div>
 
-<!-- 二、群落结构 -->
-<div class="topic-header"><h3>二、群落结构</h3></div>
-
+<div class="topic-header"><h3>1.2 物种多样性的纬度梯度</h3></div>
 <div class="note-block">
   <div class="note-content">
-    <p><span class="u-double">群落的空间结构</span>包括垂直结构和水平结构：</p>
+    <p><b>纬度梯度(latitudinal gradient)</b>:</p>
     <ul>
-      <li><span class="key-point">垂直分层（vertical stratification）</span>：森林群落的垂直分层最为典型——乔木层（canopy，>10m）、灌木层（shrub layer，2-10m）、草本层（herb layer，<2m）、地被层（forest floor，苔藓和凋落物）、地下层（root layer）。水体中也有垂直分层（上层、中层、下层/底栖）。热带雨林的垂直分层最为复杂，最多可达5-7层。垂直分层增加了群落的空间利用效率，使更多物种可以共存。</li>
-      <li><span class="key-point">水平镶嵌（horizontal mosaic）</span>：群落内部物种分布不均匀，呈斑块状（patchy）分布。原因：微环境差异（光照、水分、土壤）、物种繁殖特性（营养繁殖形成克隆群）、种间关系（竞争排斥/互利共生）、干扰（林窗gap dynamics）。林窗动态（gap dynamics）是森林群落水平结构的重要形成机制——大树倒下形成林窗→先锋物种进入→逐步演替。</li>
-      <li><span class="key-point">边缘效应（edge effect）</span>：两个不同群落交界处（ecotone，群落交错带），物种多样性往往最高。边缘地带包含两个群落的物种，加上边缘特有的物种。如森林边缘-草原交界地带。但边缘效应在保护生物学中也带来负面影响——生境片段化增加边缘面积，边缘环境不适合森林内部物种（如内部物种需要阴暗潮湿环境），导致实际有效生境面积缩小。</li>
-      <li><span class="key-point">时间结构（time structure）</span>：昼夜节律（diurnal rhythm，如昼行性vs夜行性动物）和季节节律（seasonal rhythm，如落叶林季节变化、候鸟迁徙、花开花落）。物候学（phenology）研究生物活动随季节变化的规律。</li>
+      <li><b>高纬度多样性低,低纬度多样性高</b>——赤道 > 亚热带 > 温带 > 寒带</li>
+      <li>原因:① 赤道能量输入高(太阳辐射强)② 演化时间长(冰期避难所)③ 物种形成率高 ④ 竞争激烈→生态位分化更细</li>
     </ul>
-    <div class="expand-block">MacArthur（1958）对北美针叶林中五种莺（Dendroica属）的研究是群落垂直结构分化的经典案例。五种莺在同一树冠中但利用不同高度层：栗颊林莺（树冠顶部）、黑喉绿林莺（树冠中上部）、黑喉蓝林莺（树冠中下部）、黄腰林莺（树冠下部）、栗胸林莺（树冠底部和树干）。这一生态位分化使得五种亲缘关系接近的物种能在同一森林中共存。这是群落生态学必讲的经典案例，竞赛中经常出现。</div>
+    <p><b>海拔梯度(altitudinal gradient)</b>:</p>
+    <ul>
+      <li>高海拔物种多样性低(因温度/土壤等条件更严酷)</li>
+      <li>但中度海拔区物种多样性可能最高(与中度干扰假说一致)</li>
+    </ul>
+    <p>📌 <span class="key-point">奥赛判断</span>:影响群落水平结构的环境因素(横向)包括"地形变化、土壤湿度和盐碱度、生物自身生长特点的不同、人与动物的影响",但<span class="u">不包括纬度因素</span>(纬度→垂直分布)。</p>
   </div>
-  <div class="annotation">群落结构：垂直分层（森林：乔木/灌木/草本/地被/地下）、水平镶嵌（斑块状/林窗动态）、边缘效应（ecotone物种多样性最高/但碎片化负面影响）、时间结构（昼夜/季节节律/物候学）。MacArthur（1958）五种莺树冠分层是必考经典案例。记忆口诀："垂直分层五层林，水平镶嵌斑块状，边缘效应多样高"。</div>
-</div>
-
-<div class="diagram">
-<svg viewBox="0 0 800 430" style="width:100%;max-width:700px;margin:1rem auto;display:block;font-family:sans-serif;">
-  <rect x="0" y="0" width="800" height="430" fill="#fdfbf7" stroke="#d6ccc0" rx="8"/>
-  <text x="400" y="30" text-anchor="middle" font-size="18" font-weight="700" fill="#2c2416">群落空间结构：垂直分层 + 水平镶嵌</text>
-
-  <!-- 左面板：垂直分层 -->
-  <rect x="20" y="50" width="370" height="365" rx="8" fill="#f0f7f4" stroke="#558b2f" stroke-width="1.3"/>
-  <text x="205" y="74" text-anchor="middle" font-size="15" font-weight="700" fill="#558b2f">垂直分层 Vertical Stratification</text>
-  <!-- 乔木层 -->
-  <rect x="35" y="88" width="340" height="58" fill="#a5d6a7" fill-opacity="0.5" stroke="#558b2f" stroke-width="0.8"/>
-  <ellipse cx="100" cy="110" rx="28" ry="20" fill="#4a7c3a"/><rect x="97" y="110" width="6" height="20" fill="#8b4513"/>
-  <ellipse cx="200" cy="104" rx="34" ry="24" fill="#3e6b3e"/><rect x="197" y="104" width="6" height="26" fill="#8b4513"/>
-  <ellipse cx="300" cy="112" rx="30" ry="21" fill="#4a7c3a"/><rect x="297" y="112" width="6" height="18" fill="#8b4513"/>
-  <text x="365" y="116" font-size="12" font-weight="700" fill="#2c2416">乔木层 &gt;10m</text>
-  <!-- 灌木层 -->
-  <rect x="35" y="146" width="340" height="44" fill="#c8e6c9" fill-opacity="0.5" stroke="#558b2f" stroke-width="0.8"/>
-  <ellipse cx="90" cy="170" rx="18" ry="12" fill="#66a05b"/><ellipse cx="170" cy="166" rx="20" ry="13" fill="#5a9351"/><ellipse cx="260" cy="172" rx="17" ry="11" fill="#66a05b"/><ellipse cx="330" cy="168" rx="16" ry="11" fill="#5a9351"/>
-  <text x="365" y="172" font-size="12" font-weight="700" fill="#2c2416">灌木层 2-10m</text>
-  <!-- 草本层 -->
-  <rect x="35" y="190" width="340" height="36" fill="#e6f2d8" fill-opacity="0.6" stroke="#558b2f" stroke-width="0.8"/>
-  <g stroke="#558b2f" stroke-width="1.4">
-    <line x1="60" y1="222" x2="60" y2="206"/><line x1="80" y1="222" x2="80" y2="200"/><line x1="110" y1="222" x2="110" y2="208"/>
-    <line x1="150" y1="222" x2="150" y2="204"/><line x1="190" y1="222" x2="190" y2="206"/><line x1="220" y1="222" x2="220" y2="200"/>
-    <line x1="260" y1="222" x2="260" y2="208"/><line x1="300" y1="222" x2="300" y2="204"/><line x1="340" y1="222" x2="340" y2="206"/>
-  </g>
-  <text x="365" y="212" font-size="12" font-weight="700" fill="#2c2416">草本层 &lt;2m</text>
-  <!-- 地被层 -->
-  <rect x="35" y="226" width="340" height="26" fill="#d7c4a3" fill-opacity="0.6" stroke="#8b4513" stroke-width="0.8"/>
-  <g fill="#8b4513"><circle cx="70" cy="240" r="2"/><circle cx="120" cy="238" r="2"/><circle cx="180" cy="241" r="2"/><circle cx="240" cy="239" r="2"/><circle cx="300" cy="240" r="2"/><circle cx="350" cy="238" r="2"/></g>
-  <text x="365" y="243" font-size="12" font-weight="700" fill="#2c2416">地被层 苔藓/凋落物</text>
-  <!-- 地下层 -->
-  <rect x="35" y="252" width="340" height="60" fill="#a1887f" fill-opacity="0.45" stroke="#8b4513" stroke-width="0.8"/>
-  <g stroke="#5d4037" stroke-width="1.3" fill="none">
-    <path d="M 100 252 q -8 18 -4 38"/><path d="M 100 252 q 8 18 4 38"/>
-    <path d="M 200 252 q -10 20 -6 42"/><path d="M 200 252 q 10 20 6 42"/>
-    <path d="M 300 252 q -8 18 -4 38"/><path d="M 300 252 q 8 18 4 38"/>
-  </g>
-  <text x="365" y="286" font-size="12" font-weight="700" fill="#2c2416">地下层 根系层</text>
-  <rect x="40" y="328" width="330" height="74" rx="5" fill="#fff8e7" stroke="#e8c84a"/>
-  <text x="205" y="348" text-anchor="middle" font-size="11" fill="#8b4513" font-weight="700">MacArthur（1958）五种莺树冠分层</text>
-  <text x="205" y="366" text-anchor="middle" font-size="10" fill="#8b4513">同种食性但利用不同高度层 → 生态位分化共存</text>
-  <text x="205" y="382" text-anchor="middle" font-size="10" fill="#8b4513">热带雨林分层最复杂（5-7层）</text>
-  <text x="205" y="396" text-anchor="middle" font-size="10" fill="#8b4513">分层提高空间利用率，利于多物种共存</text>
-
-  <!-- 右面板：水平镶嵌 -->
-  <rect x="410" y="50" width="370" height="365" rx="8" fill="#f5f0e8" stroke="#8b4513" stroke-width="1.3"/>
-  <text x="595" y="74" text-anchor="middle" font-size="15" font-weight="700" fill="#8b4513">水平镶嵌 Horizontal Mosaic</text>
-  <!-- 斑块图 -->
-  <rect x="430" y="92" width="330" height="200" fill="#fdfbf7" stroke="#d6ccc0"/>
-  <rect x="430" y="92" width="150" height="95" fill="#a5d6a7" fill-opacity="0.6" stroke="#558b2f"/>
-  <text x="505" y="145" text-anchor="middle" font-size="11" font-weight="700" fill="#2c2416">斑块A</text>
-  <rect x="580" y="92" width="180" height="95" fill="#c8e6c9" fill-opacity="0.6" stroke="#558b2f"/>
-  <text x="670" y="145" text-anchor="middle" font-size="11" font-weight="700" fill="#2c2416">斑块B</text>
-  <rect x="430" y="187" width="200" height="105" fill="#ffe0b2" fill-opacity="0.6" stroke="#8b4513"/>
-  <text x="530" y="244" text-anchor="middle" font-size="11" font-weight="700" fill="#2c2416">斑块C</text>
-  <rect x="630" y="187" width="130" height="105" fill="#d7c4a3" fill-opacity="0.6" stroke="#8b4513"/>
-  <!-- 林窗 -->
-  <circle cx="685" cy="240" r="26" fill="#fff8e7" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="4 3"/>
-  <text x="685" y="237" text-anchor="middle" font-size="10" font-weight="700" fill="#c0392b">林窗</text>
-  <text x="685" y="250" text-anchor="middle" font-size="9" fill="#c0392b">gap</text>
-  <text x="685" y="208" text-anchor="middle" font-size="11" font-weight="700" fill="#2c2416">斑块D</text>
-  <!-- 边缘效应标注 -->
-  <line x1="580" y1="92" x2="580" y2="187" stroke="#c0392b" stroke-width="1.6" stroke-dasharray="3 3"/>
-  <text x="595" y="186" font-size="9" fill="#c0392b">ecotone</text>
-  <rect x="430" y="300" width="330" height="100" rx="5" fill="#fff8e7" stroke="#e8c84a"/>
-  <text x="595" y="320" text-anchor="middle" font-size="11" fill="#8b4513" font-weight="700">成因与边缘效应</text>
-  <text x="595" y="338" text-anchor="middle" font-size="10" fill="#8b4513">斑块状分布：微环境/繁殖方式/种间关系/干扰</text>
-  <text x="595" y="354" text-anchor="middle" font-size="10" fill="#8b4513">林窗动态：大树倒下→先锋种进入→演替</text>
-  <text x="595" y="370" text-anchor="middle" font-size="10" fill="#8b4513">边缘效应：交错带多样性最高</text>
-  <text x="595" y="386" text-anchor="middle" font-size="10" fill="#c0392b">但生境碎片化增加边缘，不利内部种</text>
-</svg>
-  <figcaption>图1：群落空间结构——左为垂直分层（森林五层），右为水平镶嵌（斑块分布、林窗动态与边缘效应）</figcaption>
-</div>
-
-<!-- 三、物种多样性 -->
-<div class="topic-header"><h3>三、物种多样性（Species Diversity）</h3></div>
-
-<div class="note-block">
-  <div class="note-content">
-    <p><span class="u-double">物种多样性</span>包含三个层次：</p>
-    <ul>
-      <li><span class="key-point">α多样性（alpha diversity）</span>：一个群落或生境内的物种多样性。最常用的度量指标。</li>
-      <li><span class="key-point">β多样性（beta diversity）</span>：沿环境梯度不同群落间物种组成的差异程度。Whittaker（1960）首次提出。β = (γ/α) - 1 或 β = (S₁+S₂-2S_shared)/2。高β多样性意味着不同群落间物种组成差异大。</li>
-      <li><span class="key-point">γ多样性（gamma diversity）</span>：一个地区或景观尺度上的总物种多样性。γ = α × β（近似）。</li>
-    </ul>
-    <p><span class="key-point">物种多样性指数</span>（联赛计算题高频考点）：</p>
-    <ul>
-      <li><span class="key-point">Shannon-Wiener指数</span>：H' = -Σ p_i · ln(p_i)，其中p_i = n_i/N。H'值越大，多样性越高。H'的范围通常在1.5-4.5之间（极少超过5）。Shannon指数对稀有物种更敏感。</li>
-      <li><span class="key-point">Simpson指数</span>：D = 1 - Σ p_i²，或D = Σ n_i(n_i-1)/[N(N-1)]。D值范围0-1，值越大，多样性越高。Simpson指数表示随机抽取两个个体属于不同物种的概率，对优势种更敏感。</li>
-      <li><span class="key-point">Pielou均匀度指数</span>：J = H'/ln(S)，其中S为物种数，H'为Shannon指数。J值范围0-1，J=1表示完全均匀（所有物种个体数相等）。</li>
-      <li><span class="key-point">Margalef丰富度指数</span>：d = (S-1)/ln(N)。仅考虑物种数，不考虑均匀度。</li>
-    </ul>
-    <div class="expand-block">Shannon-Wiener指数和Simpson指数的计算是联赛计算题常见考点。需注意：Shannon指数中p_i以小数表示，ln为自然对数；Simpson指数中常用1-Σp_i²形式（Gini-Simpson指数），值越大多样性越高。两个指数对稀有物种的权重不同——Shannon指数对稀有物种更敏感，Simpson指数对优势种更敏感。物种多样性梯度的全球格局：①纬度梯度——热带>温带>极地（最普遍的格局）；②海拔梯度——中海拔>低海拔/高海拔（中海拔假说）；③深度梯度——浅水>深水；④面积梯度——大岛>小岛（物种-面积关系）。为什么热带多样性最高？多种假说：①能量假说（高NPP支持更多物种）；②时间假说（热带稳定，有更长时间积累物种）；③竞争假说（热带竞争激烈，生态位分化更细）；④Rapoport法则（热带物种分布范围更窄，单位面积内物种更多）。</div>
-  </div>
-  <div class="annotation">多样性三层次：α（群落内/Whittaker 1960）、β（群落间差异/物种替换）、γ（区域尺度）。Shannon-Weiner H'=-Σp_i·ln(p_i)和Simpson D=1-Σp_i²是联赛计算题必考。Pielou均匀度J=H'/lnS。纬度梯度：热带>温带>极地。记忆口诀："α居内β居间γ区域，Shannon Simpson常计算，热带多样最高处"。</div>
-</div>
-
-<!-- 物种多样性指数对比表 -->
-<div class="table-wrap">
-  <table>
-    <thead><tr><th>指数</th><th>公式</th><th>范围</th><th>特点</th><th>对稀有物种敏感性</th></tr></thead>
-    <tbody>
-      <tr><td>Shannon-Wiener H'</td><td>H'=-Σp_i·ln(p_i)</td><td>1.5-4.5</td><td>同时考虑丰富度和均匀度</td><td>高</td></tr>
-      <tr><td>Simpson D</td><td>D=1-Σp_i²</td><td>0-1</td><td>随机抽两个不同种的概率</td><td>低（对优势种敏感）</td></tr>
-      <tr><td>Pielou J</td><td>J=H'/ln(S)</td><td>0-1</td><td>均匀度</td><td>—</td></tr>
-      <tr><td>Margalef d</td><td>d=(S-1)/ln(N)</td><td>—</td><td>仅丰富度</td><td>—</td></tr>
-    </tbody>
-  </table>
-</div>
-
-<div class="diagram">
-<svg viewBox="0 0 800 470" style="width:100%;max-width:700px;margin:1rem auto;display:block;font-family:sans-serif;">
-  <rect x="0" y="0" width="800" height="470" fill="#fdfbf7" stroke="#d6ccc0" rx="8"/>
-  <text x="400" y="30" text-anchor="middle" font-size="18" font-weight="700" fill="#2c2416">物种多样性指数：Shannon-Wiener 公式与计算实例</text>
-
-  <!-- 公式区 -->
-  <rect x="30" y="48" width="740" height="52" rx="6" fill="#fff8e7" stroke="#e8c84a"/>
-  <text x="400" y="80" text-anchor="middle" font-size="20" font-weight="700" fill="#c0392b">H′ = − Σ p_i · ln(p_i)　，　p_i = n_i / N</text>
-  <text x="400" y="95" text-anchor="middle" font-size="11" fill="#7a6e5e">p_i为物种i的个体比例，N为总个体数；H′越大多样性越高（通常1.5–4.5）</text>
-
-  <!-- 左：数据表 + 计算 -->
-  <rect x="30" y="114" width="380" height="340" rx="6" fill="#f5f0e8" stroke="#d6ccc0"/>
-  <text x="50" y="138" font-size="14" font-weight="700" fill="#2c2416">计算实例（4物种，N=100）</text>
-  <!-- 表头 -->
-  <rect x="45" y="148" width="350" height="26" fill="#c0392b"/>
-  <text x="95" y="166" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">物种</text>
-  <text x="175" y="166" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">n_i</text>
-  <text x="255" y="166" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">p_i</text>
-  <text x="345" y="166" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">p_i·ln(p_i)</text>
-  <!-- 行 -->
-  <text x="95" y="194" text-anchor="middle" font-size="12" fill="#2c2416">A</text><text x="175" y="194" text-anchor="middle" font-size="12" fill="#2c2416">40</text><text x="255" y="194" text-anchor="middle" font-size="12" fill="#2c2416">0.4</text><text x="345" y="194" text-anchor="middle" font-size="12" fill="#c0392b">−0.366</text>
-  <line x1="45" y1="202" x2="395" y2="202" stroke="#d6ccc0"/>
-  <text x="95" y="220" text-anchor="middle" font-size="12" fill="#2c2416">B</text><text x="175" y="220" text-anchor="middle" font-size="12" fill="#2c2416">30</text><text x="255" y="220" text-anchor="middle" font-size="12" fill="#2c2416">0.3</text><text x="345" y="220" text-anchor="middle" font-size="12" fill="#c0392b">−0.361</text>
-  <line x1="45" y1="228" x2="395" y2="228" stroke="#d6ccc0"/>
-  <text x="95" y="246" text-anchor="middle" font-size="12" fill="#2c2416">C</text><text x="175" y="246" text-anchor="middle" font-size="12" fill="#2c2416">20</text><text x="255" y="246" text-anchor="middle" font-size="12" fill="#2c2416">0.2</text><text x="345" y="246" text-anchor="middle" font-size="12" fill="#c0392b">−0.322</text>
-  <line x1="45" y1="254" x2="395" y2="254" stroke="#d6ccc0"/>
-  <text x="95" y="272" text-anchor="middle" font-size="12" fill="#2c2416">D</text><text x="175" y="272" text-anchor="middle" font-size="12" fill="#2c2416">10</text><text x="255" y="272" text-anchor="middle" font-size="12" fill="#2c2416">0.1</text><text x="345" y="272" text-anchor="middle" font-size="12" fill="#c0392b">−0.230</text>
-  <line x1="45" y1="280" x2="395" y2="280" stroke="#8b4513" stroke-width="1.2"/>
-  <text x="95" y="300" text-anchor="middle" font-size="12" font-weight="700" fill="#2c2416">Σ</text><text x="175" y="300" text-anchor="middle" font-size="12" font-weight="700" fill="#2c2416">100</text><text x="255" y="300" text-anchor="middle" font-size="12" font-weight="700" fill="#2c2416">1.0</text><text x="345" y="300" text-anchor="middle" font-size="12" font-weight="700" fill="#c0392b">−1.279</text>
-  <!-- 结果 -->
-  <rect x="45" y="312" width="350" height="128" rx="5" fill="#fff8e7" stroke="#e8c84a"/>
-  <text x="60" y="334" font-size="13" fill="#8b4513"><tspan font-weight="700">H′</tspan> = −(−1.279) = <tspan font-weight="700" fill="#c0392b">1.279</tspan></text>
-  <text x="60" y="356" font-size="13" fill="#8b4513"><tspan font-weight="700">Simpson D</tspan> = 1 − Σp_i² = 1 − (0.16+0.09+0.04+0.01)</text>
-  <text x="270" y="356" font-size="13" font-weight="700" fill="#c0392b">= 0.70</text>
-  <text x="60" y="378" font-size="13" fill="#8b4513"><tspan font-weight="700">Pielou J</tspan> = H′/ln(S) = 1.279/ln(4) = 1.279/1.386</text>
-  <text x="445" y="378" font-size="13" font-weight="700" fill="#c0392b">= 0.92</text>
-  <text x="60" y="402" font-size="11" fill="#7a6e5e">J=1 表示完全均匀；此处0.92说明分布较均匀</text>
-  <text x="60" y="420" font-size="11" fill="#7a6e5e">Shannon对稀有种敏感，Simpson对优势种敏感</text>
-
-  <!-- 右：物种比例柱状图 -->
-  <rect x="430" y="114" width="340" height="340" rx="6" fill="#f5f0e8" stroke="#d6ccc0"/>
-  <text x="600" y="138" text-anchor="middle" font-size="14" font-weight="700" fill="#2c2416">物种个体比例分布</text>
-  <line x1="470" y1="400" x2="740" y2="400" stroke="#2c2416" stroke-width="1.3"/>
-  <line x1="470" y1="160" x2="470" y2="400" stroke="#2c2416" stroke-width="1.3"/>
-  <text x="455" y="164" font-size="10" fill="#7a6e5e">%</text>
-  <!-- 刻度 -->
-  <line x1="467" y1="320" x2="470" y2="320" stroke="#2c2416"/><text x="455" y="324" font-size="9" fill="#7a6e5e">25</text>
-  <line x1="467" y1="240" x2="470" y2="240" stroke="#2c2416"/><text x="455" y="244" font-size="9" fill="#7a6e5e">50</text>
-  <line x1="467" y1="160" x2="470" y2="160" stroke="#2c2416"/><text x="455" y="164" font-size="9" fill="#7a6e5e">100</text>
-  <!-- 柱 -->
-  <rect x="500" y="272" width="48" height="128" fill="#c0392b" fill-opacity="0.8"/>
-  <text x="524" y="266" text-anchor="middle" font-size="11" font-weight="700" fill="#c0392b">40%</text>
-  <text x="524" y="416" text-anchor="middle" font-size="11" fill="#2c2416">A</text>
-  <rect x="580" y="304" width="48" height="96" fill="#8b4513" fill-opacity="0.8"/>
-  <text x="604" y="298" text-anchor="middle" font-size="11" font-weight="700" fill="#8b4513">30%</text>
-  <text x="604" y="416" text-anchor="middle" font-size="11" fill="#2c2416">B</text>
-  <rect x="660" y="336" width="48" height="64" fill="#558b2f" fill-opacity="0.8"/>
-  <text x="684" y="330" text-anchor="middle" font-size="11" font-weight="700" fill="#558b2f">20%</text>
-  <text x="684" y="416" text-anchor="middle" font-size="11" fill="#2c2416">C</text>
-  <rect x="740" y="0" width="0" height="0"/>
-  <rect x="700" y="368" width="36" height="32" fill="#7a6e5e" fill-opacity="0.8"/>
-  <text x="718" y="362" text-anchor="middle" font-size="11" font-weight="700" fill="#7a6e5e">10%</text>
-  <text x="718" y="416" text-anchor="middle" font-size="11" fill="#2c2416">D</text>
-  <rect x="445" y="425" width="310" height="22" rx="4" fill="#fdf2f2" stroke="#c0392b" stroke-width="0.8"/>
-  <text x="600" y="440" text-anchor="middle" font-size="10" fill="#c0392b">完全均匀时 H′=ln(S)=ln4=1.386 为最大值</text>
-</svg>
-  <figcaption>图2：Shannon-Wiener指数计算实例——4物种N=100，H′=1.279，Simpson D=0.70，Pielou J=0.92</figcaption>
-</div>
-
-<!-- 四、群落演替 -->
-<div class="topic-header"><h3>四、群落演替（Community Succession）</h3></div>
-
-<div class="note-block">
-  <div class="note-content">
-    <p><span class="u-double">群落演替（succession）</span>是群落随时间发生的有规律、可预测的物种替代过程。演替概念最早由<span class="u">Cowles（1899）</span>在研究密歇根湖沙丘植被时提出，后由<span class="u">Clements（1916）</span>系统化。演替驱动力：群落自身改变环境条件（如积累有机质、改变微气候），使环境不再适合原有物种而适合新物种。</p>
-    <ul>
-      <li><span class="key-point">原生演替（primary succession）</span>：在从未有过生物定居的裸地上开始的演替。如火山喷发后冷却的熔岩（如夏威夷Kilauea火山）、冰川退缩后裸露的岩石（如阿拉斯加Glacier Bay）、人工采石场。演替过程极慢（数百年至数千年）。经典序列：裸岩→地衣阶段（地衣分泌有机酸风化岩石）→苔藓阶段（积累薄层土壤）→草本阶段（一年生→多年生草本）→灌木阶段→先锋乔木阶段（阳性树种，如松树）→顶级群落（耐阴树种，如栎树/山毛榉）。</li>
-      <li><span class="key-point">次生演替（secondary succession）</span>：在原有植被被破坏但土壤仍保留的地段上开始的演替。如弃耕农田（old field succession）、森林火灾后、砍伐迹地。演替速度较快（数十年至数百年），因为土壤中保留有种子库（seed bank）和营养。次生演替比原生演替快得多，因为土壤已经发育。</li>
-      <li><span class="key-point">演替顶级学说</span>：
-        <ul>
-          <li><span class="u">Clements单元顶级学说（monoclimax, 1916）</span>：一个地区在相同气候条件下只有一个顶级群落（气候顶级，climatic climax），由大气候决定。其他所有群落只是演替系列阶段（seral stage），最终都将趋向气候顶级。Clements将群落视为"超有机体"（superorganism），认为演替类似于生物体的发育过程。</li>
-          <li><span class="u">Tansley多元顶级学说（polyclimax, 1939）</span>：一个地区可有多个顶级群落，除气候外还受土壤（edaphic climax）、地形（topographic climax）、火（fire climax）、动物等因素影响。如草原的"火顶级"——周期性火烧维持草原，如果没有火，草原将演替为森林。</li>
-          <li><span class="u">Whittaker顶级格局假说（climax pattern hypothesis, 1953）</span>：顶级群落是环境梯度上的连续变化，不存在离散的顶级类型。这一观点与Gleason的个体论群落观一致。</li>
-        </ul>
-      </li>
-    </ul>
-    <div class="expand-block">Connell & Slatyer（1977）提出的三种演替机制：①促进模型（facilitation model）——先锋物种改善环境，使后续物种得以定居（如地衣风化岩石、固氮植物增加土壤氮）；②耐受模型（tolerance model）——任何能耐受当前环境的物种都可定居，后续物种因耐受性更强或寿命更长而取代先锋物种；③抑制模型（inhibition model）——先定居的物种通过资源竞争抑制后续物种，仅在先定居者死亡后才被替代。自然界中，演替往往是三种机制的混合，但促进模型在原生演替早期最为重要。</div>
-  </div>
-  <div class="annotation">群落演替是联赛超高频考点。原生演替（裸地开始/慢/数百年至数千年）vs 次生演替（土壤保留/快/数十年至数百年）。Clements单元顶级（1916/群落=超有机体）vs Tansley多元顶级（1939/多种顶级）vs Whittaker顶级格局（1953/连续）。Connell & Slatyer三模型：促进/耐受/抑制。记忆口诀："原生裸地慢，次生有土快，Clements单元Tansley多元，促进耐受和抑制"。</div>
-</div>
-
-<!-- 演替过程特征变化 -->
-<div class="table-wrap">
-  <table>
-    <thead><tr><th>特征</th><th>演替早期</th><th>演替晚期（顶级）</th></tr></thead>
-    <tbody>
-      <tr><td>物种多样性</td><td>低</td><td>高</td></tr>
-      <tr><td>群落结构</td><td>简单，分层少</td><td>复杂，分层多</td></tr>
-      <tr><td>生物量</td><td>小</td><td>大</td></tr>
-      <tr><td>NPP（净初级生产力）</td><td>高</td><td>中低（趋于稳定）</td></tr>
-      <tr><td>食物链</td><td>简单，牧食链为主</td><td>复杂，碎屑链增加</td></tr>
-      <tr><td>生态位</td><td>宽（泛化种）</td><td>窄（特化种）</td></tr>
-      <tr><td>生活史策略</td><td>r-选择</td><td>K-选择</td></tr>
-      <tr><td>养分循环</td><td>开放（养分流失多）</td><td>封闭（养分内循环）</td></tr>
-      <tr><td>稳定性</td><td>低</td><td>高</td></tr>
-    </tbody>
-  </table>
-</div>
-
-<div class="diagram">
-<svg viewBox="0 0 1127 440" style="width:100%;max-width:700px;margin:1rem auto;display:block;font-family:sans-serif;">
-  <defs>
-    <marker id="sarr" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><polygon points="0 0, 9 4.5, 0 9" fill="#8b4513"/></marker>
-  </defs>
-  <rect x="0" y="0" width="800" height="440" fill="#fdfbf7" stroke="#d6ccc0" rx="8"/>
-  <text x="400" y="30" text-anchor="middle" font-size="18" font-weight="700" fill="#2c2416">群落演替：初生演替 vs 次生演替</text>
-  <text x="400" y="48" text-anchor="middle" font-size="11" fill="#7a6e5e">Cowles（1899）· Clements（1916）· Connell &amp; Slatyer（1977）三模型：促进/耐受/抑制</text>
-
-  <!-- 初生演替行 -->
-  <rect x="20" y="62" width="760" height="160" rx="8" fill="#fdf2f2" stroke="#c0392b" stroke-width="1.2"/>
-  <text x="40" y="86" font-size="15" font-weight="700" fill="#c0392b">初生演替 primary succession</text>
-  <text x="40" y="104" font-size="11" fill="#7a6e5e">从未有过生物的裸地开始 · 无土壤 · 极慢（数百年至数千年）</text>
-  <!-- 阶段方框 -->
-  <g font-size="11" font-weight="700" fill="#2c2416">
-    <rect x="40" y="118" width="92" height="46" rx="5" fill="#a1887f" fill-opacity="0.5" stroke="#8b4513"/><text x="86" y="138" text-anchor="middle">裸岩</text><text x="86" y="154" text-anchor="middle" font-size="9" fill="#7a6e5e">熔岩/冰川</text>
-    <line x1="134" y1="141" x2="160" y2="141" stroke="#8b4513" stroke-width="1.6" marker-end="url(#sarr)"/>
-    <rect x="162" y="118" width="92" height="46" rx="5" fill="#d7c4a3" fill-opacity="0.6" stroke="#8b4513"/><text x="208" y="138" text-anchor="middle">地衣阶段</text><text x="208" y="154" text-anchor="middle" font-size="9" fill="#7a6e5e">风化岩石</text>
-    <line x1="256" y1="141" x2="282" y2="141" stroke="#8b4513" stroke-width="1.6" marker-end="url(#sarr)"/>
-    <rect x="284" y="118" width="92" height="46" rx="5" fill="#c8e6c9" fill-opacity="0.7" stroke="#558b2f"/><text x="330" y="138" text-anchor="middle">苔藓阶段</text><text x="330" y="154" text-anchor="middle" font-size="9" fill="#7a6e5e">积累薄土</text>
-    <line x1="378" y1="141" x2="404" y2="141" stroke="#8b4513" stroke-width="1.6" marker-end="url(#sarr)"/>
-    <rect x="406" y="118" width="92" height="46" rx="5" fill="#a5d6a7" fill-opacity="0.7" stroke="#558b2f"/><text x="452" y="138" text-anchor="middle">草本阶段</text><text x="452" y="154" text-anchor="middle" font-size="9" fill="#7a6e5e">一年→多年生</text>
-    <line x1="500" y1="141" x2="526" y2="141" stroke="#8b4513" stroke-width="1.6" marker-end="url(#sarr)"/>
-    <rect x="528" y="118" width="92" height="46" rx="5" fill="#66a05b" fill-opacity="0.7" stroke="#558b2f"/><text x="574" y="138" text-anchor="middle">灌木阶段</text><text x="574" y="154" text-anchor="middle" font-size="9" fill="#7a6e5e">阳性灌木</text>
-    <line x1="622" y1="141" x2="648" y2="141" stroke="#8b4513" stroke-width="1.6" marker-end="url(#sarr)"/>
-    <rect x="650" y="118" width="92" height="46" rx="5" fill="#3e6b3e" fill-opacity="0.8" stroke="#2c2416"/><text x="696" y="138" text-anchor="middle" fill="#fff">先锋乔木</text><text x="696" y="154" text-anchor="middle" font-size="9" fill="#e0e0e0">松/栎</text>
-  </g>
-  <text x="400" y="186" text-anchor="middle" font-size="11" fill="#8b4513">→ 最终趋向顶级群落（耐阴树种，如山毛榉/栎树）</text>
-  <text x="400" y="206" text-anchor="middle" font-size="11" fill="#c0392b" font-weight="700">起点：无土壤、无种子库 → 必须从地衣风化岩石开始，故极慢</text>
-
-  <!-- 次生演替行 -->
-  <rect x="20" y="234" width="760" height="160" rx="8" fill="#f0f7f4" stroke="#558b2f" stroke-width="1.2"/>
-  <text x="40" y="258" font-size="15" font-weight="700" fill="#558b2f">次生演替 secondary succession</text>
-  <text x="40" y="276" font-size="11" fill="#7a6e5e">原有植被破坏但土壤保留 · 有种子库 · 较快（数十年至数百年）</text>
-  <g font-size="11" font-weight="700" fill="#2c2416">
-    <rect x="40" y="290" width="92" height="46" rx="5" fill="#a1887f" fill-opacity="0.5" stroke="#8b4513"/><text x="86" y="310" text-anchor="middle">弃耕地</text><text x="86" y="326" text-anchor="middle" font-size="9" fill="#7a6e5e">土壤已存</text>
-    <line x1="134" y1="313" x2="160" y2="313" stroke="#558b2f" stroke-width="1.6" marker-end="url(#sarr)"/>
-    <rect x="162" y="290" width="92" height="46" rx="5" fill="#c8e6c9" fill-opacity="0.7" stroke="#558b2f"/><text x="208" y="310" text-anchor="middle">杂草阶段</text><text x="208" y="326" text-anchor="middle" font-size="9" fill="#7a6e5e">种子库萌发</text>
-    <line x1="256" y1="313" x2="282" y2="313" stroke="#558b2f" stroke-width="1.6" marker-end="url(#sarr)"/>
-    <rect x="284" y="290" width="92" height="46" rx="5" fill="#a5d6a7" fill-opacity="0.7" stroke="#558b2f"/><text x="330" y="310" text-anchor="middle">草本阶段</text><text x="330" y="326" text-anchor="middle" font-size="9" fill="#7a6e5e">多年生草本</text>
-    <line x1="378" y1="313" x2="404" y2="313" stroke="#558b2f" stroke-width="1.6" marker-end="url(#sarr)"/>
-    <rect x="406" y="290" width="92" height="46" rx="5" fill="#66a05b" fill-opacity="0.7" stroke="#558b2f"/><text x="452" y="310" text-anchor="middle">灌木阶段</text><text x="452" y="326" text-anchor="middle" font-size="9" fill="#7a6e5e">阳性灌木</text>
-    <line x1="500" y1="313" x2="526" y2="313" stroke="#558b2f" stroke-width="1.6" marker-end="url(#sarr)"/>
-    <rect x="528" y="290" width="92" height="46" rx="5" fill="#3e6b3e" fill-opacity="0.7" stroke="#2c2416"/><text x="574" y="310" text-anchor="middle" fill="#fff">先锋乔木</text><text x="574" y="326" text-anchor="middle" font-size="9" fill="#e0e0e0">松树</text>
-    <line x1="622" y1="313" x2="648" y2="313" stroke="#558b2f" stroke-width="1.6" marker-end="url(#sarr)"/>
-    <rect x="650" y="290" width="92" height="46" rx="5" fill="#2c2416" fill-opacity="0.8" stroke="#2c2416"/><text x="696" y="310" text-anchor="middle" fill="#fff">顶级群落</text><text x="696" y="326" text-anchor="middle" font-size="9" fill="#e0e0e0">耐阴树种</text>
-  </g>
-  <text x="400" y="358" text-anchor="middle" font-size="11" fill="#558b2f" font-weight="700">起点：土壤+种子库尚存 → 跳过地衣/苔藓阶段，故显著快于初生演替</text>
-  <text x="400" y="378" text-anchor="middle" font-size="11" fill="#7a6e5e">例：弃耕农田（old field）、火灾后林地、砍伐迹地</text>
-
-  <rect x="40" y="404" width="720" height="26" rx="5" fill="#fff8e7" stroke="#e8c84a"/>
-  <text x="400" y="421" text-anchor="middle" font-size="11" fill="#8b4513">顶级学说：Clements单元顶级(1916) / Tansley多元顶级(1939) / Whittaker顶级格局(1953) · 演替早期r-选择→晚期K-选择</text>
-</svg>
-  <figcaption>图3：群落演替阶段对比——初生演替（裸岩起步、无土壤、慢）与次生演替（有土壤种子库、快）</figcaption>
-</div>
-
-<!-- 五、岛屿生物地理学 -->
-<div class="topic-header"><h3>五、岛屿生物地理学（MacArthur-Wilson Theory）</h3></div>
-
-<div class="note-block">
-  <div class="note-content">
-    <p><span class="u-double">岛屿生物地理学理论</span>由<span class="key-point">MacArthur & Wilson（1963, 1967）</span>在《岛屿生物地理学理论》（The Theory of Island Biogeography）一书中系统阐述，是群落生态学和保护生物学的重要理论基础。</p>
-    <ul>
-      <li><span class="key-point">核心概念</span>：岛屿上物种丰富度由迁入率（immigration rate）和灭绝率（extinction rate）的动态平衡决定。迁入率随物种数增加而降低（能迁入的新物种越来越少），灭绝率随物种数增加而升高（种间竞争加剧、种群变小）。两条曲线交点对应的物种数S*为平衡物种丰富度。物种组成不断变化（物种周转species turnover），但物种总数保持动态平衡。</li>
-      <li><span class="key-point">面积效应（area effect）</span>：岛屿面积越大，灭绝率越低（大岛支持更大种群，灭绝风险低），平衡物种数越多。S = cA^z，取对数得logS = logc + z·logA。其中S为物种数，A为面积，c和z为常数。z值通常在0.20-0.35之间（真正海洋岛屿），大陆片段z值较低（0.12-0.18）。</li>
-      <li><span class="key-point">距离效应（distance effect）</span>：岛屿离大陆（物种源）越远，迁入率越低，平衡物种数越少。远岛物种数<近岛物种数。</li>
-      <li><span class="key-point">物种周转（species turnover）</span>：岛屿上物种组成不断变化——旧物种灭绝，新物种迁入，但物种总数保持动态平衡。这是岛屿生物地理学理论区别于静态物种-面积关系的关键特征。</li>
-    </ul>
-    <div class="expand-block">Simberloff & Wilson（1969）对佛罗里达州红树林小岛（mangrove islets）的实验验证是生态学经典实验。他们在6个小岛上熏蒸灭虫（用甲基溴），然后定期监测节肢动物物种的重新迁入。结果：①各岛物种数在约1年内恢复到熏蒸前水平；②小岛物种数<大岛，远岛物种数<近岛；③物种组成发生了变化（物种周转）但物种总数保持平衡。这个实验完美验证了MacArthur-Wilson理论的核心预测。SLOSS辩论（Single Large or Several Small）：一个大保护区还是多个小保护区更好？大保护区：支持更多物种、更小的边缘效应、维持大型捕食者和需要大领地的物种；多个小保护区：覆盖更多生境类型和遗传多样性、降低灾难风险（不要把鸡蛋放在一个篮子里）、在某些情况下（如果β多样性很高）小保护区之和可能包含更多物种。最优策略取决于保护目标和具体生态条件。</div>
-  </div>
-  <div class="annotation">岛屿生物地理学是联赛超高频考点。MacArthur & Wilson（1967）。核心：S=cA^z，物种数由迁入-灭绝平衡决定。面积效应（大岛物种多，z=0.20-0.35）和距离效应（近岛物种多）。Simberloff & Wilson（1969）红树林实验完美验证。SLOSS辩论：一大vs多小。记忆口诀："大岛近陆物种多，迁入灭绝定平衡，Simberloff验理论"。</div>
-</div>
-
-<!-- 六、种-面积关系 -->
-<div class="topic-header"><h3>六、种-面积关系（Species-Area Relationship, SAR）</h3></div>
-
-<div class="note-block">
-  <div class="note-content">
-    <p><span class="u-double">种-面积关系（SAR）</span>是生态学中少数公认的普遍规律之一，由<span class="u">Arrhenius（1921）</span>首次以数学形式表达。SAR描述了取样面积与所包含物种数之间的关系：S = cA^z。SAR是保护生物学中估算物种灭绝率和设计自然保护区的核心工具。</p>
-    <p><span class="key-point">SAR的推导与解释</span>：</p>
-    <ul>
-      <li>Arrhenius幂函数：S = cA^z，这是最常用的SAR模型。c为常数（单位面积物种数），z为斜率（物种随面积增加的速率）。</li>
-      <li>Gleason半对数模型：S = a + b·logA（适用于较小面积范围）。</li>
-      <li>z值的生物学意义：z值反映了物种随面积增加的速率。岛屿z值（0.20-0.35）> 大陆片段z值（0.12-0.18），因为岛屿的迁入率更低，物种更依赖面积大小。z值越大，说明面积对物种丰富度的影响越大。</li>
-      <li>SAR在保护生物学中的应用：根据生境丧失面积估算物种灭绝率。如生境面积减少50%，则现存物种数约为原来的S/S₀ = (0.5)^z ≈ 0.87（z=0.2）到0.82（z=0.3），即约13-18%的物种将灭绝。这是"生境丧失-物种灭绝"估算的基本方法。</li>
-    </ul>
-    <div class="expand-block">SAR的局限性：①SAR假设物种均匀分布，但实际物种分布高度聚集；②SAR仅考虑面积，忽略了生境质量、连通性、边缘效应等；③SAR估算的是"灭绝债务"（extinction debt）——物种在生境丧失后不会立即灭绝，而是有一个时间延迟，SAR预测的是最终平衡状态。因此SAR预测的灭绝率可能高估短期灭绝，但长期来看是准确的。</div>
-  </div>
-  <div class="annotation">SAR是生态学普遍规律。Arrhenius（1921）：S=cA^z。岛屿z值（0.20-0.35）>大陆片段（0.12-0.18）。SAR用于估算生境丧失导致的物种灭绝率。灭绝债务：生境丧失后物种不会立即灭绝。Gleason半对数模型：S=a+b·logA。记忆口诀："种面关系幂函数，S=cA^z，z岛大路小"。</div>
 </div>
 
 <div class="summary-box">
-  <h4>第三节 群落生态学 — 必背考点总结</h4>
+  <h4>§1 群落概述小结</h4>
   <ul>
-    <li><strong>群落特征</strong>：物种组成、优势种（重要值IV=相对多度+相对频度+相对优势度/盖度）、关键种（Paine 1966海星实验，生物量小影响大）。关键种：海星、海獭、非洲象、狼（黄石公园）。营养级联效应。</li>
-    <li><strong>群落结构</strong>：垂直分层（森林五层）、水平镶嵌（斑块状/林窗动态）、边缘效应（ecotone物种多样性最高/碎片化负面）、时间结构（昼夜/季节/物候学）。MacArthur（1958）五种莺树冠分层是必考经典案例。</li>
-    <li><strong>物种多样性</strong>：α（群落内）/β（群落间差异/物种替换）/γ（区域尺度）三层。Shannon-Wiener H'=-Σp_i·ln(p_i)，Simpson D=1-Σp_i²，Pielou J=H'/lnS。Shannon对稀有物种敏感，Simpson对优势种敏感。纬度梯度：热带>温带>极地。</li>
-    <li><strong>群落演替</strong>：原生演替（裸地→慢，数百年至数千年）vs 次生演替（有土→快，数十年至数百年）。Clements单元顶级（1916/超有机体）vs Tansley多元顶级（1939）vs Whittaker顶级格局（1953）。Connell & Slatyer（1977）三模型：促进/耐受/抑制。演替过程中多样性增加、结构复杂化、NPP先增后稳。</li>
-    <li><strong>岛屿生物地理学</strong>：MacArthur & Wilson（1967）。S=cA^z，迁入-灭绝平衡。面积效应（大岛多，z=0.20-0.35）和距离效应（近岛多）。Simberloff & Wilson（1969）红树林实验验证。SLOSS辩论。物种周转。</li>
-    <li><strong>种-面积关系SAR</strong>：Arrhenius（1921）S=cA^z。岛屿z>大陆片段z。用于估算生境丧失导致的物种灭绝率。灭绝债务：物种在生境丧失后不会立即灭绝。</li>
+    <li>群落 = 在一定生境中不同种群的有机集合体,是生态系统的有生命部分</li>
+    <li>物种组成 4 维度:丰富度(种数)/ 多度(个体数)/ 均匀度(分布均度)/ 优势种</li>
+    <li>纬度梯度:高纬多样性低,低纬多样性高(赤道最高)</li>
+    <li>海拔梯度:高海拔多样性低,中度海拔可能最高(中度干扰假说)</li>
+    <li>奥赛判断:影响群落<b>水平结构</b>的因素不含"纬度"——纬度影响的是垂直结构(海拔带)</li>
   </ul>
 </div>
 
-<!-- ====== 高中衔接 ====== -->
+
+<!-- ====== 2. 群落结构 ====== -->
 <div class="section-header">
-  <div class="sec-num">高中衔接</div>
-  <h2>高中教材衔接 · 课标对应</h2>
+  <div class="sec-num">§2 群落结构</div>
+  <h2>垂直结构、水平结构、时间结构</h2>
 </div>
 
+<div class="topic-header"><h3>2.1 垂直结构(分层现象)</h3></div>
 <div class="note-block">
   <div class="note-content">
-    <p><span class="u-double">人教版高中生物</span>对群落生态学的覆盖：</p>
+    <p><b>植物群落的分层</b>:</p>
     <ul>
-      <li><span class="key-point">选择性必修2《生物与环境》第2章"群落及其演替"</span>：生物群落（community）的概念——在一定空间内所有生物种群的集合。群落的特征：<span class="key-point">物种组成（丰富度）、种间关系、空间结构（垂直分层 + 水平镶嵌）、群落演替</span>。垂直分层是群落最显著的空间结构——森林群落从地表到树冠分：地被植物层、草本层、灌木层、乔木层；海洋群落分：上层（浮游生物）、中层（游泳生物）、下层（底栖生物）。</li>
-      <li><span class="key-point">选择性必修2第2章"群落的物种组成"</span>：物种丰富度（species richness）——群落中物种数目的多少。优势种（dominant species）和建群种（edificator）。稀有种（rare species）和关键种（keystone species）。</li>
-      <li><span class="key-point">选择性必修2第2章"生态位"</span>：生态位的概念——一个物种在群落中的地位或作用（位置、营养、关系）。高中要求的程度：知道"不同物种占据不同的生态位"和"竞争导致生态位分化"。</li>
-      <li><span class="key-point">选择性必修2第2章"群落演替"</span>：<span class="key-point">初生演替（primary succession）</span>——从无生物（如火山岩、裸岩、沙丘）的演替过程，<span class="key-point">次生演替（secondary succession）</span>——从有生物或土壤（如火灾后的森林、弃耕农田）开始的演替。演替系列：地衣阶段 → 苔藓阶段 → 草本植物阶段 → 灌木阶段 → 森林阶段（顶级群落 climax community）。演替的方向：趋向稳定、复杂、有序。</li>
-      <li><span class="key-point">选择性必修2第3章"群落稳定性"</span>：抵抗力稳定性 vs 恢复力稳定性——两者一般呈负相关。抵抗力稳定性与物种丰富度、食物网复杂度正相关。生态系统的自我调节能力（负反馈调节）→ 稳定性。</li>
+      <li><b>森林群落</b>:乔木层 + 灌木层 + 草本层 + 苔藓地衣层;地下有根系层</li>
+      <li><b>温带森林 4 层典型</b>:乔木、灌木、草本、地被</li>
+      <li><b>热带森林 5-7 层</b>:上层乔木 + 中层乔木 + 下层乔木 + 灌木 + 草本 + 地被(更复杂)</li>
+      <li>分层原因:对光能的利用——各层植物对光照强度需求不同</li>
     </ul>
-    <p><span class="u-double">课标 vs 竞赛的差距</span>：</p>
+    <p><b>动物群落的分层</b>:</p>
     <ul>
-      <li>课标要求"知道群落的物种组成、种间关系、空间结构、演替"，<span class="key-point">竞赛</span>要求：①<span class="key-point">群落多样性指数（biodiversity index）</span>——<span class="key-point">Shannon-Wiener 多样性指数 H' = -Σp<sub>i</sub>ln(p<sub>i</sub>)</span>，<span class="key-point">Simpson 优势度指数 D = 1 - Σp<sub>i</sub><sup>2</sup></span>，Pielou 均匀度指数 J = H'/ln(S)，Margalef 丰富度指数 d = (S-1)/ln(N)。②<span class="key-point">种-面积曲线（species-area curve）</span>——S = cA<sup>z</sup>，c 是常数，z 是双对数斜率（约 0.2-0.35），用于岛屿生物地理学和保护区设计。③<span class="key-point">中度干扰假说（intermediate disturbance hypothesis, IDH, Connell 1978）</span>——中等程度和频率的干扰维持最高的多样性（热带珊瑚礁、潮间带）。④<span class="key-point">关键种假说（keystone species, Paine 1969）</span>——某些物种对群落结构和多样性有远超其丰度的作用（海獭-海胆-海带群落、狼-麋鹿-森林）。⑤<span class="key-point">等级性群落组织（hierarchical community organization）</span>——个体 → 种群 → 群落 → 生态系统，垂直分层、水平格局。⑥<span class="key-point">群落构建规则（community assembly rules）</span>——生态位过程 vs 中性过程、扩散限制、优先效应、随机过程。⑦<span class="key-point">演替机制（facilitation, tolerance, inhibition）</span>——促进模型、耐受模型、抑制模型。</li>
-      <li>课标不涉及的：①Shannon-Wiener / Simpson / Pielou 指数的具体计算；②岛屿生物地理学（MacArthur & Wilson 1967）——S = cA<sup>z</sup>，平衡 S = S/(1 + I/E)，I 移入率，E 灭绝率；③中度干扰假说、关键种假说；④演替的内因 vs 外因（自源 vs 异源）；⑤群落构建的"零和"群落、确定性过程 vs 随机性过程（Hubbell 中性理论）；⑥食物网结构（connectance, interaction strength, keystone predation）；⑦演替的端点群落（climax community）vs 替代稳态（alternative stable states）。</li>
+      <li>动物分层因<span class="u">栖息空间和食物条件</span>不同</li>
+      <li>比如鸟类的"林冠层鸟类、灌木层鸟类、林下层鸟类、地被层鸟类"</li>
+      <li>动物的垂直分布还受温度影响(垂直迁动)</li>
     </ul>
-  </div>
-  <div class="annotation">
-    课标衔接关键点：①群落是一定空间内所有生物的总和——和种群（同一物种）区别；②垂直分层是群落最显著的特征——森林分层、海洋分层、草原分层（地下层/地表层/草本层）；③群落演替分初生演替（裸岩/沙丘）和次生演替（火烧/弃耕）——记住演替系列；④抵抗力稳定性和恢复力稳定性是核心——一般呈负相关；⑤Shannon 指数和 Simpson 指数是每年联赛必考 1 题；⑥中度干扰假说、关键种假说、岛屿生物地理学是高频考点。
+    <p>📌 <span class="key-point">奥赛判断</span>:群落分层现象的<span class="u">主要决定因素</span>是光(对植物)和栖息空间(对动物)——土壤不是主要决定因素,但在不同层次中动物分布的"根本原因"是食物(栖息空间+食物)。</p>
   </div>
 </div>
 
-<!-- ====== 2025/2026 联赛真题 ====== -->
-<div class="section-header">
-  <div class="sec-num">竞赛真题</div>
-  <h2>2025 / 2026 联赛 · 初赛真题链接</h2>
-</div>
-
-<div class="expand-block">
-  <p><strong>2026 联赛（Q8 群落类改编）</strong>：关于生物多样性的测度，下列叙述错误的是：</p>
-  <ul>
-    <li>A. Shannon-Wiener 多样性指数 H' = -Σp<sub>i</sub>ln(p<sub>i</sub>)，H' 越大，多样性越高</li>
-    <li>B. Simpson 优势度指数 D = 1 - Σp<sub>i</sub><sup>2</sup>，D 越大，多样性越高</li>
-    <li>C. Pielou 均匀度指数 J = H'/ln(S)，J 越大，越均匀</li>
-    <li>D. Margalef 物种丰富度指数 d = S/ln(N)，d 越大，物种越丰富</li>
-  </ul>
-  <p>正确答案：<span class="key-point">D</span>。D 错在 Margalef 物种丰富度指数是 d = (S - 1)/ln(N)（不是 S/ln(N)）——分母是 ln(N)，分子是 S - 1，原因是当 N=1 时，d 应为 0 而非无穷大。其他选项均正确：①Shannon-Wiener 指数（1948）来源于信息论，H' 越大，多样性越高；最大 H' = ln(S)，当所有物种均匀分布时；②Simpson 指数（1949）是随机取两个个体属于不同物种的概率，D 越大多样性越高；③Pielou 均匀度指数（1966）J = H'/ln(S) 是实测多样性与最大多样性的比值；④Margalef 指数（1958）d = (S-1)/ln(N) 用物种数 S 和个体总数 N 衡量丰富度。</p>
-
-  <p><strong>2026 联赛（Q8 改编）</strong>：MacArthur & Wilson 岛屿生物地理学平衡理论预测岛屿物种数（S）取决于：</p>
-  <ul>
-    <li>A. 岛屿面积（A）——A 越大，S 越多（S = cA<sup>z</sup>，z ≈ 0.2-0.35）</li>
-    <li>B. 距大陆距离（D）——D 越远，移入率 I 越低，S 越少</li>
-    <li>C. 平衡时 S* 由 I 和 E 的交点决定</li>
-    <li>D. 大岛屿近岛屿的物种数总是比小岛屿远岛屿多</li>
-  </ul>
-  <p>正确答案：<span class="key-point">ABC</span>。①②MacArthur & Wilson 1967 年提出岛屿生物地理学平衡理论（ETIB）——岛屿物种数 S 取决于两个动态过程：<span class="key-point">移入率 I（immigration rate）</span>——从大陆或其他岛迁入新物种的速率，随 S 增加而降低（因为空生态位减少）；<span class="key-point">灭绝率 E（extinction rate）</span>——岛上物种灭绝速率，随 S 增加而增加（因为种间竞争加剧）。平衡时 dS/dt = I(S) - E(S) = 0，S* = I ∩ E。③S = cA<sup>z</sup>（种-面积关系，Arrhenius 1921），z 是双对数斜率，0.2-0.35 是经验常数。④D 错——根据"目标面积效应（target effect）"，大岛屿面积大、距大陆近的岛屿物种数最多（I 高 + E 低），但岛屿面积和距离对 S 的影响是独立的。</p>
-
-  <p><strong>联赛高频考点（2025-2026）</strong>：</p>
-  <ol>
-    <li>Shannon-Wiener / Simpson / Pielou 指数计算和生态学意义</li>
-    <li>种-面积关系 S = cA<sup>z</sup>（Arrhenius 1921）和双对数坐标 z 值（0.2-0.35）</li>
-    <li>中度干扰假说（Connell 1978）——中等频率和强度干扰维持最高多样性</li>
-    <li>关键种（keystone species）和优势种的区别</li>
-    <li>岛屿生物地理学（MacArthur & Wilson 1967）——I(S) 和 E(S) 平衡</li>
-    <li>演替类型——初生 vs 次生、自源 vs 异源、促进/耐受/抑制模型</li>
-    <li>群落垂直分层（森林/海洋）和水平格局（镶嵌性）</li>
-    <li>食物网分析——连接度（connectance）、营养级（trophic level）</li>
-  </ol>
-</div>
-
-<!-- ====== 重难点深度解析 ====== -->
-<div class="section-header">
-  <div class="sec-num">重难点</div>
-  <h2>本章重难点深度解析</h2>
-</div>
-
+<div class="topic-header"><h3>2.2 水平结构(镶嵌性)</h3></div>
 <div class="note-block">
   <div class="note-content">
-    <p><span class="u-double">重难点 1：生物多样性指数体系</span></p>
-    <p>生物多样性（biodiversity）包括三个层次：①<span class="key-point">遗传多样性（genetic diversity）</span>——种群内基因和基因型的多样性；②<span class="key-point">物种多样性（species diversity）</span>——群落中物种的丰富度和均匀度；③<span class="key-point">生态系统多样性（ecosystem diversity）</span>——生物群落与生境的多样性。物种多样性的测度指数是群落生态学的核心工具：</p>
-    <ul>
-      <li><span class="key-point">α 多样性（alpha diversity）</span>——单个群落内的物种多样性（丰富度 + 均匀度）。<br>
-      ①<span class="key-point">Margalef 丰富度指数</span> d = (S - 1) / ln(N)，其中 S = 物种数，N = 个体总数；<br>
-      ②<span class="key-point">Shannon-Wiener 多样性指数</span> H' = -Σp<sub>i</sub>ln(p<sub>i</sub>)，p<sub>i</sub> = 第 i 物种个体数 / 总个体数。H' 范围 0 - ln(S)，所有物种等比例时 H' = ln(S) 最大；<br>
-      ③<span class="key-point">Simpson 优势度指数</span> D = 1 - Σp<sub>i</sub><sup>2</sup>（Gini-Simpson 指数），随机取两个个体属于不同物种的概率，范围 0-1；另一种形式 λ = Σp<sub>i</sub><sup>2</sup> 是 Simpson 集中度指数；<br>
-      ④<span class="key-point">Pielou 均匀度指数</span> J = H' / ln(S)，范围 0-1，越均匀越接近 1；<br>
-      ⑤<span class="key-point">Berger-Parker 优势度指数</span> d = N<sub>max</sub>/N，最多个体数物种占总个体数比例，d 越大，优势度越大、多样性越低。</li>
-      <li><span class="key-point">β 多样性（beta diversity）</span>——不同群落间物种组成的差异（物种更替 turnover）。<br>
-      ①<span class="key-point">Jaccard 相似性系数</span> J = c / (a + b - c)，a = A 群落物种数，b = B 群落物种数，c = 两群落共有物种数；<br>
-      ②<span class="key-point">Sørensen 相似性系数</span> S = 2c / (a + b)；<br>
-      ③<span class="key-point">Bray-Curtis 距离</span> D = Σ|n<sub>1i</sub> - n<sub>2i</sub>| / Σ(n<sub>1i</sub> + n<sub>2i</sub>)（基于个体数）。</li>
-      <li><span class="key-point">γ 多样性（gamma diversity）</span>——多个群落（区域）总的多样性，γ = α × β。</li>
-    </ul>
-
-    <p><span class="u-double">重难点 2：群落演替机制（facilitation, tolerance, inhibition）</span></p>
-    <p>演替（succession）是群落随时间的有序变化过程，机制分三类（Connell & Slatyer 1977）：</p>
-    <ul>
-      <li><span class="key-point">促进模型（facilitation model）</span>：早期物种改善环境（土壤养分、遮荫、水分）→ 利于后期物种入侵 → 后期物种取代早期物种。经典案例：地衣 → 苔藓 → 草本 → 灌木 → 森林。地衣分泌有机酸风化岩石形成土壤。</li>
-      <li><span class="key-point">耐受模型（tolerance model）</span>：早期物种不改善也不恶化环境，后期物种只是更耐受环境（如更耐阴）→ 逐渐取代。早期物种不依赖演替，但后期物种也不依赖早期物种的存在。</li>
-      <li><span class="key-point">抑制模型（inhibition model）</span>：先到物种抑制后到物种（占用空间、化感作用 allelopathy）→ 后到物种需要替代先到物种。早期物种死亡或被破坏后，后期物种才入侵。如火后草地需先火烧破坏根系抑制剂才能让灌木入侵。</li>
-    </ul>
-    <p><span class="key-point">演替分类</span>：</p>
-    <ul>
-      <li><span class="key-point">初生演替（primary succession）</span>——从无生命基质（裸岩、沙丘、火山岩、退缩冰川）开始。所需时间数百年到数千年。如阿拉斯加退缩冰川 200 年后从先锋地衣开始演替。</li>
-      <li><span class="key-point">次生演替（secondary succession）</span>——从有生物或土壤基质（如弃耕农田、火灾/风暴后、滑坡地）开始。所需时间数十年到数百年，速度比初生演替快。</li>
-      <li><span class="key-point">自源演替（autogenic succession）</span>——群落自身改变环境（生物为主导因素）。</li>
-      <li><span class="key-point">异源演替（allogenic succession）</span>——外部环境变化（地质、气候、火灾）推动演替。</li>
-      <li><span class="key-point">水生演替系列（hydrosere）</span>——从深水到陆生：沉水植物 → 浮叶植物 → 挺水植物 → 湿生草本 → 灌木 → 森林。</li>
-      <li><span class="key-point">旱生演替系列（xerosere）</span>——从裸岩到森林：地衣阶段 → 苔藓阶段 → 草本植物阶段 → 灌木阶段 → 乔木（森林）阶段。</li>
-      <li><span class="key-point">顶级群落（climax community）</span>——演替终点的相对稳定群落。传统 Clement 1916 单顶级假说（monoclimax）认为每个气候区对应唯一顶级；Tansley 1935 多顶级假说（polyclimax）认为土壤、地形、火等因素也可形成不同顶级。</li>
-    </ul>
-
-    <p><span class="u-double">重难点 3：群落结构与空间格局</span></p>
-    <ul>
-      <li><span class="key-point">垂直分层（vertical stratification）</span>：群落中不同物种占据不同高度/深度。①<span class="key-point">森林垂直分层</span>——地被层（苔藓、地衣）+ 草本层（草本植物）+ 灌木层（灌木）+ 乔木层（乔木，可分亚层）+ 层间植物（藤本、附生植物、寄生植物）；②<span class="key-point">草原垂直分层</span>——地下层（根）+ 地表层（凋落物）+ 草本层；③<span class="key-point">海洋垂直分层</span>——上层（透光层/光合带，< 200 m，浮游植物 + 浮游动物）+ 深层（无光层，< 200 m，异养生物 + 食腐生物）。</li>
-      <li><span class="key-point">水平格局（horizontal pattern）</span>：①<span class="key-point">镶嵌性（mosaic）</span>——群落内部不同斑块（小群落）的组合。②<span class="key-point">复合群落（community complex）</span>——多个小群落交替出现。③<span class="key-point">梯度分析（gradient analysis, Whittaker 1967）</span>——沿环境梯度（海拔、湿度、温度）研究群落物种组成变化（直接梯度分析 DCA、典范对应分析 CCA）。</li>
-      <li><span class="key-point">食物网（food web）分析</span>：①<span class="key-point">连接度（connectance）</span> C = L/S<sup>2</sup>，L = 实际连接数，S = 物种数；②<span class="key-point">营养级（trophic level）</span>——生产者（1 级）→ 食草动物（2 级）→ 一级食肉动物（3 级）→ 顶级食肉动物（4-5 级）；③<span class="key-point">食物链长度（food chain length）</span>——平均 4-5 级，受能量流动（10% 法则）限制；④<span class="key-point">关键捕食（keystone predation）</span>——捕食者抑制优势种反而增加多样性（如海獭捕食海胆保护海带）。</li>
-    </ul>
-
-    <p><span class="u-double">重难点 4：关键种假说与中度干扰假说</span></p>
-    <ul>
-      <li><span class="key-point">关键种（keystone species, Paine 1969）</span>：在群落中数量稀少（< 5% 生物量）但对群落结构和多样性有<span class="key-point">不成比例的强烈影响</span>的物种。删除关键种会导致群落多样性急剧下降。Robert Paine 在华盛顿州潮间带实验中去除海星 Pisaster，发现贻贝 Mytilus 单一优势，多样性从 15 种下降到 8 种。<span class="key-point">例子</span>：①海獭（Enhydra lutris）——捕食海胆保护海带森林（kelp forest）；②狼（Canis lupus）——抑制麋鹿保护河岸植被（见 ch7-1-2 营养级联）；③海星 Pisaster——潮间带；④大象——维持非洲稀树草原（破坏乔木，传播种子）；⑤关键食草动物（rabbit）——影响草地结构；⑥关键食碎屑者（蚯蚓）——影响土壤结构。</li>
-      <li><span class="key-point">中度干扰假说（IDH, Intermediate Disturbance Hypothesis, Connell 1978）</span>：<span class="key-point">中等程度和频率的干扰（disturbance）维持最高的物种多样性</span>。机制：①低干扰 → 竞争力强的物种通过竞争排斥 → 多样性低；②中干扰 → 既能保留竞争力强的物种，也能保留竞争力弱、需低干扰条件的物种，多样性最高；③高干扰 → 物种来不及恢复，灭绝率高 → 多样性低。证据：①热带珊瑚礁（风暴、珊瑚白化、棘皮动物捕食等多重干扰维持高多样性）；②潮间带（潮汐 + 捕食者）；③热带雨林（频繁树倒形成林窗 gap）。</li>
-      <li><span class="key-point">干扰与演替</span>：①<span class="key-point">小型干扰（gap dynamics, 林窗）</span>——形成微演替斑块，维持多样性；②<span class="key-point">中等干扰</span>——形成多种演替阶段（斑块镶嵌）→ 物种多样性最高；③<span class="key-point">大型干扰（火灾、飓风、火山）</span>——清空群落引发次生演替。</li>
-    </ul>
-  </div>
-  <div class="annotation">
-    备考策略：①Shannon / Simpson / Pielou / Margalef 指数公式必背，每年联赛至少 1 题；②种-面积关系 S = cA<sup>z</sup>（z=0.2-0.35）和岛屿生物地理学平衡模型是高频考点；③演替三机制（facilitation/tolerance/inhibition）和演替系列（hydrosere/xerosere）需熟记；④关键种（keystone species）和中度干扰假说（IDH）是经典案例题；⑤群落垂直分层（森林/海洋）和食物网分析（连接度、营养级）每年可能考 1-2 题；⑥β 多样性（Jaccard, Sørensen）和 γ 多样性概念要理解；⑦演替的现代观点——替代稳态（alternative stable states）、中性理论（Hubbell unified neutral theory）——是"前沿热点"。
+    <p>群落的水平结构特征:在水平方向上,不同地段的群落有<span class="u-double">小群落(patchiness / 镶嵌性)</span>分布——因地形、土壤水分、盐碱度差异,生物自身特点及人为活动等导致。</p>
+    <p>影响群落水平结构的环境因素(主要):<b>地形变化、土壤湿度和盐碱度、生物自身生长特点的不同、人与动物的影响</b>——<span class="u">不含纬度</span>。</p>
   </div>
 </div>
 
+<div class="topic-header"><h3>2.3 时间结构(时序更替)</h3></div>
+<div class="note-block">
+  <div class="note-content">
+    <p>群落随时间变化的更替:</p>
+    <ul>
+      <li><b>昼夜节律</b>:白天与夜晚活动的物种不同(鸟 vs 鼠)</li>
+      <li><b>季节性节律</b>:春季开花植物、夏季鸟类活动、秋季果实成熟、冬季候鸟迁徙</li>
+      <li><b>多年生演替</b>:数十年到数百年的演替(详见 §6 群落演替)</li>
+    </ul>
+  </div>
 </div>
 
-<footer><a href="index.html" style="color:var(--accent);text-decoration:none;margin-right:1rem;">← 返回目录</a><p>参考资料：孙儒泳《基础生态学》第3版（高等教育出版社）· 李博《生态学》· OpenStax Biology 2e (CC BY 4.0)。仅用于学习交流。</p></footer>
+<div class="summary-box">
+  <h4>§2 群落结构小结</h4>
+  <ul>
+    <li><b>垂直分层</b>:植物因光需求(乔-灌-草-地被);动物因栖息空间和食物条件(根本原因是食物)</li>
+    <li>温带森林 4 层;热带森林 5-7 层</li>
+    <li><b>水平结构</b>:小群落 / 镶嵌性(patchiness);影响因素不含纬度</li>
+    <li><b>时间结构</b>:昼夜节律 + 季节节律 + 多年演替</li>
+  </ul>
+</div>
+
+<div class="diagram">
+<svg viewBox="0 0 800 420" style="width:100%;max-width:700px;margin:1rem auto;display:block;font-family:sans-serif;">
+  <defs>
+    <marker id="ah3" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><polygon points="0 0, 9 4.5, 0 9" fill="#2c2416"/></marker>
+  </defs>
+  <rect x="0" y="0" width="800" height="420" fill="#fdfbf7" stroke="#d6ccc0" rx="8"/>
+  <text x="400" y="28" text-anchor="middle" font-size="18" font-weight="700" fill="#2c2416">群落空间结构：垂直分层 + 水平镶嵌</text>
+
+  <!-- 左半：垂直分层 -->
+  <text x="195" y="54" text-anchor="middle" font-size="14" font-weight="700" fill="#c0392b">垂直结构（分层现象）</text>
+  <!-- 乔木层 -->
+  <rect x="60" y="62" width="270" height="56" rx="4" fill="#558b2f" opacity="0.15" stroke="#558b2f" stroke-width="1.2"/>
+  <text x="70" y="80" font-size="12" font-weight="700" fill="#558b2f">乔木层（林冠层）</text>
+  <text x="70" y="96" font-size="10" fill="#2c2416">上层乔木 → 中层 → 下层乔木</text>
+  <text x="70" y="110" font-size="10" fill="#7a6e5e">鸟类（林冠层）、松鼠</text>
+  <!-- 灌木层 -->
+  <rect x="60" y="122" width="270" height="44" rx="4" fill="#8b4513" opacity="0.15" stroke="#8b4513" stroke-width="1.2"/>
+  <text x="70" y="140" font-size="12" font-weight="700" fill="#8b4513">灌木层</text>
+  <text x="70" y="156" font-size="10" fill="#7a6e5e">灌木层鸟类、昆虫</text>
+  <!-- 草本层 -->
+  <rect x="60" y="170" width="270" height="44" rx="4" fill="#1565c0" opacity="0.12" stroke="#1565c0" stroke-width="1.2"/>
+  <text x="70" y="188" font-size="12" font-weight="700" fill="#1565c0">草本层</text>
+  <text x="70" y="204" font-size="10" fill="#7a6e5e">地面觅食鸟类、小型哺乳类</text>
+  <!-- 苔藓地衣层 -->
+  <rect x="60" y="218" width="270" height="36" rx="4" fill="#7a6e5e" opacity="0.15" stroke="#7a6e5e" stroke-width="1.2"/>
+  <text x="70" y="234" font-size="12" font-weight="700" fill="#7a6e5e">苔藓地衣层</text>
+  <text x="70" y="248" font-size="10" fill="#7a6e5e">土壤动物、微生物</text>
+  <!-- 光照箭头 -->
+  <line x1="195" y1="44" x2="195" y2="58" stroke="#e8c84a" stroke-width="2" marker-end="url(#ah3)"/>
+  <text x="210" y="50" font-size="10" fill="#e8a900" font-weight="600">光 ↓</text>
+  <text x="195" y="272" text-anchor="middle" font-size="10" fill="#2c2416">分层主因：<tspan font-weight="700" fill="#c0392b">光</tspan>（植物）/ <tspan font-weight="700" fill="#c0392b">食物+栖息空间</tspan>（动物）</text>
+
+  <!-- 分隔线 -->
+  <line x1="380" y1="50" x2="380" y2="290" stroke="#d6ccc0" stroke-width="1.5" stroke-dasharray="4,3"/>
+
+  <!-- 右半：水平镶嵌 -->
+  <text x="595" y="54" text-anchor="middle" font-size="14" font-weight="700" fill="#c0392b">水平结构（镶嵌性）</text>
+  <!-- 镶嵌斑块 -->
+  <rect x="420" y="66" width="100" height="56" rx="4" fill="#558b2f" opacity="0.2" stroke="#558b2f" stroke-width="1.2"/>
+  <text x="470" y="98" text-anchor="middle" font-size="11" font-weight="600" fill="#558b2f">乔木斑块</text>
+  <rect x="530" y="66" width="70" height="56" rx="4" fill="#8b4513" opacity="0.2" stroke="#8b4513" stroke-width="1.2"/>
+  <text x="565" y="98" text-anchor="middle" font-size="10" font-weight="600" fill="#8b4513">灌木斑</text>
+  <rect x="610" y="66" width="60" height="56" rx="4" fill="#1565c0" opacity="0.15" stroke="#1565c0" stroke-width="1.2"/>
+  <text x="640" y="98" text-anchor="middle" font-size="10" font-weight="600" fill="#1565c0">草丛</text>
+  <rect x="680" y="66" width="50" height="56" rx="4" fill="#7a6e5e" opacity="0.15" stroke="#7a6e5e" stroke-width="1.2"/>
+  <text x="705" y="98" text-anchor="middle" font-size="10" font-weight="600" fill="#7a6e5e">裸地</text>
+
+  <rect x="420" y="130" width="70" height="50" rx="4" fill="#1565c0" opacity="0.15" stroke="#1565c0" stroke-width="1.2"/>
+  <text x="455" y="159" text-anchor="middle" font-size="10" font-weight="600" fill="#1565c0">湿生草</text>
+  <rect x="500" y="130" width="90" height="50" rx="4" fill="#558b2f" opacity="0.2" stroke="#558b2f" stroke-width="1.2"/>
+  <text x="545" y="159" text-anchor="middle" font-size="11" font-weight="600" fill="#558b2f">乔木斑块</text>
+  <rect x="600" y="130" width="60" height="50" rx="4" fill="#8b4513" opacity="0.2" stroke="#8b4513" stroke-width="1.2"/>
+  <text x="630" y="159" text-anchor="middle" font-size="10" font-weight="600" fill="#8b4513">灌丛</text>
+  <rect x="670" y="130" width="60" height="50" rx="4" fill="#1565c0" opacity="0.15" stroke="#1565c0" stroke-width="1.2"/>
+  <text x="700" y="159" text-anchor="middle" font-size="10" font-weight="600" fill="#1565c0">草丛</text>
+
+  <rect x="420" y="188" width="80" height="46" rx="4" fill="#8b4513" opacity="0.2" stroke="#8b4513" stroke-width="1.2"/>
+  <text x="460" y="215" text-anchor="middle" font-size="10" font-weight="600" fill="#8b4513">灌木斑</text>
+  <rect x="510" y="188" width="60" height="46" rx="4" fill="#7a6e5e" opacity="0.15" stroke="#7a6e5e" stroke-width="1.2"/>
+  <text x="540" y="215" text-anchor="middle" font-size="10" font-weight="600" fill="#7a6e5e">裸地</text>
+  <rect x="580" y="188" width="70" height="46" rx="4" fill="#558b2f" opacity="0.2" stroke="#558b2f" stroke-width="1.2"/>
+  <text x="615" y="215" text-anchor="middle" font-size="10" font-weight="600" fill="#558b2f">乔木斑</text>
+  <rect x="660" y="188" width="70" height="46" rx="4" fill="#1565c0" opacity="0.15" stroke="#1565c0" stroke-width="1.2"/>
+  <text x="695" y="215" text-anchor="middle" font-size="10" font-weight="600" fill="#1565c0">草丛</text>
+
+  <text x="595" y="260" text-anchor="middle" font-size="10" fill="#2c2416">影响因素：<tspan font-weight="700" fill="#c0392b">地形 · 土壤水分 · 盐碱度 · 生物 · 人为</tspan></text>
+  <text x="595" y="276" text-anchor="middle" font-size="10" fill="#c0392b" font-weight="600">📌 不含纬度</text>
+
+  <!-- 底部注释 -->
+  <rect x="20" y="300" width="760" height="108" rx="6" fill="#fff8e7" stroke="#e8c84a"/>
+  <text x="400" y="322" text-anchor="middle" font-size="12" font-weight="700" fill="#c0392b">竞赛要点</text>
+  <text x="40" y="344" font-size="11" fill="#8b4513"><tspan font-weight="700">垂直分层：</tspan>植物分层主因是<tspan font-weight="700" fill="#c0392b">光</tspan>（对光能的利用），动物分层主因是<tspan font-weight="700" fill="#c0392b">食物+栖息空间</tspan></text>
+  <text x="40" y="364" font-size="11" fill="#8b4513"><tspan font-weight="700">层数：</tspan>温带森林4层（乔-灌-草-地被）；热带森林5-7层（更复杂）</text>
+  <text x="40" y="384" font-size="11" fill="#8b4513"><tspan font-weight="700">水平镶嵌：</tspan>小群落(patchiness)分布——因地形、土壤水分、盐碱度差异形成</text>
+  <text x="40" y="402" font-size="11" fill="#8b4513"><tspan font-weight="700">时间结构：</tspan>昼夜节律 + 季节节律 + 多年演替</text>
+</svg>
+  <figcaption>图1：群落空间结构——左侧为垂直分层（乔木层→灌木层→草本层→苔藓地衣层，分层主因是光照），右侧为水平镶嵌（小群落斑块状分布，影响因素不含纬度）</figcaption>
+</div>
+
+
+<!-- ====== 3. 物种多样性的计算 ====== -->
+<div class="section-header">
+  <div class="sec-num">§3 物种多样性的测度</div>
+  <h2>辛普生、香农-威纳、均匀度——3 大 α 多样性指数</h2>
+</div>
+
+<div class="topic-header"><h3>3.1 辛普生多样性指数(Simpson's D)</h3></div>
+<div class="note-block">
+  <div class="note-content">
+    <p><span class="u-double">辛普生多样性指数(Simpson's Diversity Index)</span>:从群落中随机取样 2 个个体,它们属于不同种的概率。</p>
+    <p>计算公式:</p>
+    <p style="text-align:center"><b>D = 1 - ∑(Nᵢ/N)² = 1 - ∑pᵢ²</b></p>
+    <p>其中 Nᵢ 是第 i 种的个体数,N 是总个体数,pᵢ = Nᵢ/N 是第 i 种的相对多度。</p>
+    <ul>
+      <li>D 范围:0-1</li>
+      <li>群落越均匀(种数多 + 多度均衡)→ D 越接近 1</li>
+      <li>群落被一个物种统治(单优)→ D 接近 0</li>
+    </ul>
+    <p>📌 <span class="key-point">奥赛判断</span>:
+    <ul>
+      <li>辛普生指数既考虑丰富度又考虑均匀度</li>
+      <li>辛普生指数对优势种敏感(对多度均匀的物种相对不敏感)</li>
+    </ul>
+    </p>
+  </div>
+</div>
+
+<div class="topic-header"><h3>3.2 香农-威纳指数(Shannon-Wiener H')</h3></div>
+<div class="note-block">
+  <div class="note-content">
+    <p><span class="u-double">香农-威纳指数(Shannon-Wiener Index)</span>:信息论观点——群落中物种的"信息熵"。</p>
+    <p>计算公式:</p>
+    <p style="text-align:center"><b>H' = -∑pᵢ × ln(pᵢ)</b></p>
+    <p>其中 pᵢ = Nᵢ/N 是第 i 种的相对多度。</p>
+    <p>特点:</p>
+    <ul>
+      <li>H' 反映"信息的不确定性"——种数越多、分布越均匀,H' 越大</li>
+      <li>H' 范围:0-ln(S)(最大值为所有种均匀分布时)</li>
+      <li>最大 H':当 S 个物种均匀分布时,H'_max = ln(S)</li>
+    </ul>
+  </div>
+</div>
+
+<div class="topic-header"><h3>3.3 均匀度指数(Pielou's J)</h3></div>
+<div class="note-block">
+  <div class="note-content">
+    <p><span class="u-double">Pielou 均匀度指数</span>:</p>
+    <p style="text-align:center"><b>J = H' / ln(S)</b></p>
+    <p>即观察到的 H' 与最大可能 H' 的比值,反映群落中物种分布的"均匀程度"。</p>
+    <p>J 范围 0-1,J 越大表示物种分布越均匀。</p>
+  </div>
+</div>
+
+<div class="table-wrap">
+<table>
+<thead><tr><th>指数</th><th>公式</th><th>范围</th><th>特点</th></tr></thead>
+<tbody>
+<tr><td><b>辛普生 D</b></td><td>1 - ∑pᵢ²</td><td>0-1</td><td>对优势种敏感;强调"取 2 个不同种概率"</td></tr>
+<tr><td><b>香农-威纳 H'</b></td><td>-∑pᵢln(pᵢ)</td><td>0-ln(S)</td><td>信息熵观点;对种数敏感</td></tr>
+<tr><td><b>均匀度 J</b></td><td>H'/ln(S)</td><td>0-1</td><td>反映"分布均匀性"——需要 H' 和 S 共同决定</td></tr>
+</tbody>
+</table>
+</div>
+<figcaption>表 3-1 3 大 α 多样性指数对比</figcaption>
+
+<div class="diagram">
+<svg viewBox="0 0 800 460" style="width:100%;max-width:700px;margin:1rem auto;display:block;font-family:sans-serif;">
+  <rect x="0" y="0" width="800" height="460" fill="#fdfbf7" stroke="#d6ccc0" rx="8"/>
+  <text x="400" y="28" text-anchor="middle" font-size="18" font-weight="700" fill="#2c2416">Shannon-Wiener 多样性指数 H' 计算示例</text>
+
+  <!-- 公式 -->
+  <rect x="100" y="44" width="600" height="40" rx="6" fill="#fff8e7" stroke="#e8c84a"/>
+  <text x="400" y="70" text-anchor="middle" font-size="16" font-weight="700" fill="#c0392b">H' = -∑ pᵢ × ln(pᵢ)　　J = H' / ln(S)</text>
+
+  <!-- 计算表格 -->
+  <text x="400" y="108" text-anchor="middle" font-size="13" font-weight="700" fill="#2c2416">示例：某群落4个物种，共100个个体</text>
+
+  <!-- 表头 -->
+  <rect x="80" y="120" width="640" height="28" fill="#c0392b"/>
+  <text x="160" y="139" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">物种 (S=4)</text>
+  <text x="300" y="139" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">个体数 Nᵢ</text>
+  <text x="440" y="139" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">pᵢ = Nᵢ/N</text>
+  <text x="560" y="139" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">ln(pᵢ)</text>
+  <text x="680" y="139" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">pᵢ×ln(pᵢ)</text>
+
+  <!-- 数据行1 -->
+  <rect x="80" y="148" width="640" height="26" fill="#f5f0e8"/>
+  <text x="160" y="166" text-anchor="middle" font-size="11" fill="#2c2416">物种A</text>
+  <text x="300" y="166" text-anchor="middle" font-size="11" fill="#2c2416">40</text>
+  <text x="440" y="166" text-anchor="middle" font-size="11" fill="#2c2416">0.40</text>
+  <text x="560" y="166" text-anchor="middle" font-size="11" fill="#2c2416">-0.916</text>
+  <text x="680" y="166" text-anchor="middle" font-size="11" fill="#2c2416">-0.366</text>
+
+  <!-- 数据行2 -->
+  <rect x="80" y="174" width="640" height="26" fill="#fdfbf7"/>
+  <text x="160" y="192" text-anchor="middle" font-size="11" fill="#2c2416">物种B</text>
+  <text x="300" y="192" text-anchor="middle" font-size="11" fill="#2c2416">30</text>
+  <text x="440" y="192" text-anchor="middle" font-size="11" fill="#2c2416">0.30</text>
+  <text x="560" y="192" text-anchor="middle" font-size="11" fill="#2c2416">-1.204</text>
+  <text x="680" y="192" text-anchor="middle" font-size="11" fill="#2c2416">-0.361</text>
+
+  <!-- 数据行3 -->
+  <rect x="80" y="200" width="640" height="26" fill="#f5f0e8"/>
+  <text x="160" y="218" text-anchor="middle" font-size="11" fill="#2c2416">物种C</text>
+  <text x="300" y="218" text-anchor="middle" font-size="11" fill="#2c2416">20</text>
+  <text x="440" y="218" text-anchor="middle" font-size="11" fill="#2c2416">0.20</text>
+  <text x="560" y="218" text-anchor="middle" font-size="11" fill="#2c2416">-1.609</text>
+  <text x="680" y="218" text-anchor="middle" font-size="11" fill="#2c2416">-0.322</text>
+
+  <!-- 数据行4 -->
+  <rect x="80" y="226" width="640" height="26" fill="#fdfbf7"/>
+  <text x="160" y="244" text-anchor="middle" font-size="11" fill="#2c2416">物种D</text>
+  <text x="300" y="244" text-anchor="middle" font-size="11" fill="#2c2416">10</text>
+  <text x="440" y="244" text-anchor="middle" font-size="11" fill="#2c2416">0.10</text>
+  <text x="560" y="244" text-anchor="middle" font-size="11" fill="#2c2416">-2.303</text>
+  <text x="680" y="244" text-anchor="middle" font-size="11" fill="#2c2416">-0.230</text>
+
+  <!-- 合计行 -->
+  <rect x="80" y="252" width="640" height="28" fill="#c0392b" opacity="0.1" stroke="#c0392b"/>
+  <text x="160" y="271" text-anchor="middle" font-size="11" font-weight="700" fill="#c0392b">合计 N=100</text>
+  <text x="300" y="271" text-anchor="middle" font-size="11" font-weight="700" fill="#c0392b">100</text>
+  <text x="440" y="271" text-anchor="middle" font-size="11" font-weight="700" fill="#c0392b">1.00</text>
+  <text x="560" y="271" text-anchor="middle" font-size="11" font-weight="700" fill="#c0392b">—</text>
+  <text x="680" y="271" text-anchor="middle" font-size="11" font-weight="700" fill="#c0392b">-1.280</text>
+
+  <!-- 计算结果 -->
+  <rect x="100" y="296" width="600" height="72" rx="6" fill="#f0f7f4" stroke="#558b2f" stroke-width="1.5"/>
+  <text x="400" y="318" text-anchor="middle" font-size="13" fill="#2c2416">H' = -(-0.366 - 0.361 - 0.322 - 0.230) = -(-1.280) = <tspan font-size="16" font-weight="700" fill="#558b2f">1.280</tspan></text>
+  <text x="400" y="340" text-anchor="middle" font-size="13" fill="#2c2416">H'_max = ln(S) = ln(4) = <tspan font-weight="700" fill="#8b4513">1.386</tspan></text>
+  <text x="400" y="360" text-anchor="middle" font-size="13" fill="#2c2416">均匀度 J = H'/ln(S) = 1.280/1.386 = <tspan font-weight="700" fill="#c0392b">0.924</tspan></text>
+
+  <!-- 底部要点 -->
+  <rect x="20" y="384" width="760" height="62" rx="6" fill="#fff8e7" stroke="#e8c84a"/>
+  <text x="40" y="406" font-size="11" fill="#8b4513"><tspan font-weight="700" fill="#c0392b">H' 含义：</tspan>信息熵——种数越多、分布越均匀，H'越大；范围 0 ~ ln(S)</text>
+  <text x="40" y="424" font-size="11" fill="#8b4513"><tspan font-weight="700" fill="#c0392b">J 含义：</tspan>均匀度——观察H'与最大H'的比值，范围 0~1，越接近1分布越均匀</text>
+  <text x="40" y="440" font-size="11" fill="#8b4513"><tspan font-weight="700" fill="#c0392b">📌 竞赛：</tspan>H'对种数敏感，D对优势种敏感；均匀分布时 H' = ln(S)，J = 1</text>
+</svg>
+  <figcaption>图2：Shannon-Wiener指数H'计算示例——4物种群落，H'=1.280，H'max=ln(4)=1.386，均匀度J=0.924（分布较均匀）</figcaption>
+</div>
+
+<div class="topic-header"><h3>3.4 β 多样性与 γ 多样性</h3></div>
+<div class="note-block">
+  <div class="note-content">
+    <p><b>α 多样性(α-diversity)</b>:同一生境内(同一群落内)的物种多样性——辛普生、香农指数都是 α 多样性指标。</p>
+    <p><b>β 多样性(β-diversity)</b>:沿环境梯度,不同生境间物种组成的差异(物种更替率)——Whittaker 指数 β = S/mα,沿梯度物种替代越快,β 越高。</p>
+    <p><b>γ 多样性(γ-diversity)</b>:更大地理区域(多个群落)的总物种多样性。</p>
+    <p>三者的层次关系:α < β < γ(α 是单个群落,β 是群落间差异,γ 是总区域)。</p>
+  </div>
+</div>
+
+<div class="summary-box">
+  <h4>§3 多样性指数小结</h4>
+  <ul>
+    <li><b>辛普生 D = 1 - ∑pᵢ²</b>(随机取 2 个不同种概率,对优势种敏感)</li>
+    <li><b>香农-威纳 H' = -∑pᵢln(pᵢ)</b>(信息熵,对种数敏感)</li>
+    <li><b>均匀度 J = H'/ln(S)</b></li>
+    <li><b>α 多样性</b>(同生境) / <b>β 多样性</b>(生境间) / <b>γ 多样性</b>(大区域)</li>
+    <li>奥赛典型:辛普生对单优群落不敏感(只考虑最优势种信息),不如香农-威纳;但若只有 1 种,D=0</li>
+  </ul>
+</div>
+
+
+<!-- ====== 4. 影响群落结构的因素 ====== -->
+<div class="section-header">
+  <div class="sec-num">§4 影响群落结构的因素</div>
+  <h2>中度干扰、空间异质性、岛屿效应——7 大学说</h2>
+</div>
+
+<div class="topic-header"><h3>4.1 6 大因素 + 7 大学说</h3></div>
+<div class="note-block">
+  <div class="note-content">
+    <p><b>影响群落结构的 6 大因素</b>:</p>
+    <ol>
+      <li><b>竞争</b>:种间竞争决定共存模式</li>
+      <li><b>捕食</b>:从顶级捕食者强度影响</li>
+      <li><b>干扰</b>:中度干扰假说(见下)</li>
+      <li><b>空间异质性</b>(环境异质性):地形、土壤、气候差异</li>
+      <li><b>岛屿效应</b>(距离-面积效应):MacArthur 平衡说</li>
+      <li><b>气候条件</b>:大尺度气候决定群落类型</li>
+    </ol>
+    <p><b>解释物种多样性原因的 7 大学说</b>:</p>
+    <ol>
+      <li><b>进化时间说</b>:热带演化时间长,物种形成多</li>
+      <li><b>生态时间说</b>:温带受冰期影响大,恢复时间短</li>
+      <li><b>空间异质性说</b>:热带生境复杂,生态位多</li>
+      <li><b>气候稳定说</b>:热带气候稳定,物种专性化</li>
+      <li><b>生产力说</b>:热带能量高,支持更多生物量</li>
+      <li><b>竞争说</b>:热带物种竞争激烈,生态位分化</li>
+      <li><b>中度干扰说</b>(intermediate disturbance hypothesis):中度频率和强度的干扰提高物种多样性</li>
+    </ol>
+  </div>
+</div>
+
+<div class="topic-header"><h3>4.2 中度干扰假说</h3></div>
+<div class="note-block">
+  <div class="note-content">
+    <p><b>中度干扰假说(Intermediate Disturbance Hypothesis, IDH)</b>(Connell 1978):</p>
+    <p>中度频率和强度的干扰下,群落物种多样性最高:</p>
+    <ul>
+      <li><b>干扰过强</b>:群落只保留耐受性强的少数物种→多样性低</li>
+      <li><b>干扰过弱(没有干扰)</b>:竞争优势种排斥其他种→多样性低</li>
+      <li><b>中度干扰</b>:既允许先锋物种生存,又允许顶级物种延续→多样性最高</li>
+    </ul>
+    <p>典型案例:中度砍伐 + 中度放牧的草地多样性最高。</p>
+  </div>
+</div>
+
+<div class="topic-header"><h3>4.3 岛屿生物地理学(MacArthur-Wilson 模型)</h3></div>
+<div class="note-block">
+  <div class="note-content">
+    <p><b>岛屿生物地理学</b>核心:</p>
+    <ul>
+      <li><b>岛屿面积效应</b>:岛屿面积越大,物种数越多(大岛支持更大种群,降低灭绝率)</li>
+      <li><b>距离效应</b>:岛屿距大陆越远,物种数越少(新物种迁入率低)</li>
+    </ul>
+    <p><b>MacArthur-Wilson 平衡模型</b>:</p>
+    <ul>
+      <li>迁入率随物种数增加而下降(新物种越少)</li>
+      <li>灭绝率随物种数增加而上升(资源越紧张)</li>
+      <li>两者交叉点就是岛屿物种数平衡点(动态平衡,物种不断更替)</li>
+    </ul>
+    <p>应用:<b>保护区设计</b>——大保护区优于小保护区,保护区之间通过<b>生态廊道(corridor)</b>连通能提高整体物种多样性。</p>
+  </div>
+</div>
+
+<div class="topic-header"><h3>4.4 同域共存的 4 大机制</h3></div>
+<div class="note-block">
+  <div class="note-content">
+    <p>同域共存(sympatric coexistence)即"同地理区域内,多物种长期共存"。4 大机制:</p>
+    <ol>
+      <li><b>生态位分化(niche differentiation)</b>:通过资源利用差异避免竞争排斥(经典 Gause 假说)</li>
+      <li><b>Lotka-Volterra 平衡</b>:竞争系数 α、β 与 K 决定的 4 种结局之一是"稳定共存"</li>
+      <li><b>中度干扰</b>:干扰下群落始终不能形成竞争排斥</li>
+      <li><b>资源不均分布</b>:资源在时空上分布不均,允许多个物种共享利用</li>
+    </ol>
+  </div>
+</div>
+
+<div class="summary-box">
+  <h4>§4 群落结构因素小结</h4>
+  <ul>
+    <li>影响群落结构 6 因素:竞争/捕食/干扰/空间异质性/岛屿效应/气候</li>
+    <li>解释多样性 7 学说:进化时间/生态时间/空间异质性/气候稳定/生产力/竞争/中度干扰</li>
+    <li><b>中度干扰假说</b>:中度频率+强度→多样性最高(过强/过弱都低)</li>
+    <li>MacArthur 岛屿平衡:面积大+距离近→物种多;迁入率+灭绝率交叉点=平衡物种数</li>
+    <li>保护区设计:大保护区 + 廊道连通</li>
+    <li>同域共存 4 机制:生态位分化 / Lotka-Volterra 平衡 / 中度干扰 / 资源不均分布</li>
+  </ul>
+</div>
+
+
+<!-- ====== 5. 种间关联分析 ====== -->
+<div class="section-header">
+  <div class="sec-num">§5 种间关联分析</div>
+  <h2>关联度、相似性、群落分类排序</h2>
+</div>
+
+<div class="topic-header"><h3>5.1 关联度与 Dagnelie 系数</h3></div>
+<div class="note-block">
+  <div class="note-content">
+    <p><b>种间关联(association)</b>与<b>种间相关(correlation)</b>:</p>
+    <ul>
+      <li><b>关联</b>:基于"出现-不出现"的定性关系——关联度(association coefficient)</li>
+      <li><b>相关</b>:基于"多度数据"的定量关系——相关系数(correlation coefficient)</li>
+    </ul>
+    <p><b>Dagnelie 系数(关联度)</b> = (ad - bc) / (ad + bc + 0.5(a+b+c+d))</p>
+    <p>其中 a、b、c、d 是 2×2 列联表频数:</p>
+    <ul>
+      <li>a = 2 个种均出现的样方数</li>
+      <li>d = 2 个种均不出现的样方数</li>
+      <li>b、c = 仅 1 个种出现的样方数</li>
+    </ul>
+    <p>结果范围 -1 到 +1:正值为正关联,负值为负关联,0 为无关联。</p>
+  </div>
+</div>
+
+<div class="topic-header"><h3>5.2 相似性系数</h3></div>
+<div class="note-block">
+  <div class="note-content">
+    <p>测度 2 个群落相似程度的指标:</p>
+    <ul>
+      <li><b>Jaccard 系数(CJ)</b>:CJ = a/(a+b+c),只考虑"存在性"——a=共有种,b/c=各自独有</li>
+      <li><b>Sørensen 系数(CS)</b>:CS = 2a/(2a+b+c),给共有种以双倍权重</li>
+      <li><b>欧氏距离</b>:d = √(∑(Nᵢ₁-Nᵢ₂)²),距离越近越相似</li>
+    </ul>
+    <p>Jaccard 与 Sørensen 的区别:Sørensen 给共有种加权(2 倍),对"共有种"更敏感——更适合"群落比较";Jaccard 适合"物种名录"比较。</p>
+  </div>
+</div>
+
+<div class="topic-header"><h3>5.3 群落的分类与排序</h3></div>
+<div class="note-block">
+  <div class="note-content">
+    <p>群落分析 2 大方法:</p>
+    <ul>
+      <li><b>分类(classification)</b>:对群落或样方进行"分门别类"——聚类分析、分类回归树、模糊聚类</li>
+      <li><b>排序(ordination)</b>:将群落或样方"投影到低维空间"——PCA 主成分分析、CA 对应分析、NMDS 非度量多维标度</li>
+    </ul>
+    <p>📌 <span class="key-point">奥赛易错</span>:"PCA"主成分分析属于<b>排序</b>,不是分类。</p>
+  </div>
+</div>
+
+<div class="summary-box">
+  <h4>§5 种间关联小结</h4>
+  <ul>
+    <li><b>关联(定性,有无)</b>vs <b>相关(定量,多度)</b></li>
+    <li>Dagnelie 系数 = (ad-bc) / (ad+bc+0.5(a+b+c+d)),范围 -1~+1</li>
+    <li>Jaccard 相似性系数 CJ = a/(a+b+c)</li>
+    <li>Sørensen 相似性系数 CS = 2a/(2a+b+c),给共有种加权</li>
+    <li>群落分析 2 大方法:<b>分类(聚类)+ 排序(PCA/CA/NMDS)</b>——PCA 属于排序</li>
+  </ul>
+</div>
+
+
+<!-- ====== 6. 群落演替 ====== -->
+<div class="section-header">
+  <div class="sec-num">§6 群落演替</div>
+  <h2>原生演替、次生演替与顶极群落</h2>
+</div>
+
+<div class="topic-header"><h3>6.1 演替类型</h3></div>
+<div class="note-block">
+  <div class="note-content">
+    <p><b>群落演替(community succession)</b>:群落在时间序列上的更替过程,一个群落被另一个群落代替。</p>
+    <p><b>按起始条件分 2 大类</b>:</p>
+    <ul>
+      <li><b>原生演替(primary succession)</b>:在从未有过生物或彻底被毁(如火山岩、冰川)的环境中开始
+        <ul>
+          <li>代表:<b>旱生演替系列(从裸岩开始)</b>:裸岩→地衣→苔藓→草本→灌木→森林</li>
+          <li>代表:<b>水生演替系列(从浅水开始)</b>:沉水植物→浮叶根生植物→挺水植物→湿生草本→灌木→森林</li>
+        </ul>
+      </li>
+      <li><b>次生演替(secondary succession)</b>:在原有生物已被破坏但土壤条件保留的环境中开始(如弃耕地、火灾迹地)</li>
+    </ul>
+    <p><b>水生演替系列(沉水→陆生)各阶段优势植物</b>:</p>
+    <ol>
+      <li>沉水阶段:沉水植物(眼子菜、金鱼藻、苦草)</li>
+      <li>浮叶根生阶段:浮叶根生植物(荷花、睡莲、菱)</li>
+      <li>挺水阶段:挺水植物(芦苇、菖蒲、水葱)</li>
+      <li>湿生草本阶段:湿生草本(莎草、苔草)</li>
+      <li>灌木阶段:耐湿灌木(柳)</li>
+      <li>森林阶段:中生乔木(杨、柳、榆、椴)</li>
+    </ol>
+  </div>
+</div>
+
+<div class="diagram">
+<svg viewBox="0 0 800 460" style="width:100%;max-width:700px;margin:1rem auto;display:block;font-family:sans-serif;">
+  <defs>
+    <marker id="ah4" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><polygon points="0 0, 9 4.5, 0 9" fill="#2c2416"/></marker>
+  </defs>
+  <rect x="0" y="0" width="800" height="460" fill="#fdfbf7" stroke="#d6ccc0" rx="8"/>
+  <text x="400" y="28" text-anchor="middle" font-size="18" font-weight="700" fill="#2c2416">群落演替：初生演替 vs 次生演替</text>
+
+  <!-- 初生演替行 -->
+  <rect x="20" y="48" width="760" height="150" rx="8" fill="#fff8e7" stroke="#c0392b" stroke-width="1.5"/>
+  <rect x="20" y="48" width="140" height="150" rx="8" fill="#c0392b"/>
+  <text x="90" y="100" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">初生演替</text>
+  <text x="90" y="120" text-anchor="middle" font-size="11" fill="#fff">Primary</text>
+  <text x="90" y="142" text-anchor="middle" font-size="10" fill="#fff">从未有过生物</text>
+  <text x="90" y="158" text-anchor="middle" font-size="10" fill="#fff">或彻底被毁</text>
+  <text x="90" y="178" text-anchor="middle" font-size="10" fill="#fff">（裸岩、冰川）</text>
+
+  <!-- 旱生演替系列 -->
+  <text x="420" y="70" text-anchor="middle" font-size="12" font-weight="700" fill="#c0392b">旱生演替系列（从裸岩开始）</text>
+  <rect x="170" y="80" width="80" height="34" rx="4" fill="#7a6e5e" opacity="0.2" stroke="#7a6e5e"/>
+  <text x="210" y="102" text-anchor="middle" font-size="10" fill="#2c2416">裸岩</text>
+  <line x1="252" y1="97" x2="268" y2="97" stroke="#2c2416" stroke-width="1.2" marker-end="url(#ah4)"/>
+  <rect x="270" y="80" width="80" height="34" rx="4" fill="#7a6e5e" opacity="0.3" stroke="#7a6e5e"/>
+  <text x="310" y="102" text-anchor="middle" font-size="10" fill="#2c2416">地衣</text>
+  <line x1="352" y1="97" x2="368" y2="97" stroke="#2c2416" stroke-width="1.2" marker-end="url(#ah4)"/>
+  <rect x="370" y="80" width="80" height="34" rx="4" fill="#558b2f" opacity="0.2" stroke="#558b2f"/>
+  <text x="410" y="102" text-anchor="middle" font-size="10" fill="#2c2416">苔藓</text>
+  <line x1="452" y1="97" x2="468" y2="97" stroke="#2c2416" stroke-width="1.2" marker-end="url(#ah4)"/>
+  <rect x="470" y="80" width="80" height="34" rx="4" fill="#1565c0" opacity="0.15" stroke="#1565c0"/>
+  <text x="510" y="102" text-anchor="middle" font-size="10" fill="#2c2416">草本</text>
+  <line x1="552" y1="97" x2="568" y2="97" stroke="#2c2416" stroke-width="1.2" marker-end="url(#ah4)"/>
+  <rect x="570" y="80" width="80" height="34" rx="4" fill="#8b4513" opacity="0.2" stroke="#8b4513"/>
+  <text x="610" y="102" text-anchor="middle" font-size="10" fill="#2c2416">灌木</text>
+  <line x1="652" y1="97" x2="668" y2="97" stroke="#2c2416" stroke-width="1.2" marker-end="url(#ah4)"/>
+  <rect x="670" y="80" width="90" height="34" rx="4" fill="#558b2f" opacity="0.3" stroke="#558b2f"/>
+  <text x="715" y="102" text-anchor="middle" font-size="10" font-weight="700" fill="#558b2f">森林</text>
+
+  <!-- 水生演替系列 -->
+  <text x="420" y="134" text-anchor="middle" font-size="12" font-weight="700" fill="#c0392b">水生演替系列（从浅水开始）</text>
+  <rect x="170" y="144" width="90" height="34" rx="4" fill="#1565c0" opacity="0.2" stroke="#1565c0"/>
+  <text x="215" y="166" text-anchor="middle" font-size="9" fill="#2c2416">沉水植物</text>
+  <line x1="262" y1="161" x2="278" y2="161" stroke="#2c2416" stroke-width="1.2" marker-end="url(#ah4)"/>
+  <rect x="280" y="144" width="90" height="34" rx="4" fill="#1565c0" opacity="0.15" stroke="#1565c0"/>
+  <text x="325" y="166" text-anchor="middle" font-size="9" fill="#2c2416">浮叶根生</text>
+  <line x1="372" y1="161" x2="388" y2="161" stroke="#2c2416" stroke-width="1.2" marker-end="url(#ah4)"/>
+  <rect x="390" y="144" width="80" height="34" rx="4" fill="#558b2f" opacity="0.15" stroke="#558b2f"/>
+  <text x="430" y="166" text-anchor="middle" font-size="9" fill="#2c2416">挺水植物</text>
+  <line x1="472" y1="161" x2="488" y2="161" stroke="#2c2416" stroke-width="1.2" marker-end="url(#ah4)"/>
+  <rect x="490" y="144" width="80" height="34" rx="4" fill="#1565c0" opacity="0.1" stroke="#1565c0"/>
+  <text x="530" y="166" text-anchor="middle" font-size="9" fill="#2c2416">湿生草本</text>
+  <line x1="572" y1="161" x2="588" y2="161" stroke="#2c2416" stroke-width="1.2" marker-end="url(#ah4)"/>
+  <rect x="590" y="144" width="70" height="34" rx="4" fill="#8b4513" opacity="0.2" stroke="#8b4513"/>
+  <text x="625" y="166" text-anchor="middle" font-size="9" fill="#2c2416">灌木</text>
+  <line x1="662" y1="161" x2="678" y2="161" stroke="#2c2416" stroke-width="1.2" marker-end="url(#ah4)"/>
+  <rect x="680" y="144" width="80" height="34" rx="4" fill="#558b2f" opacity="0.3" stroke="#558b2f"/>
+  <text x="720" y="166" text-anchor="middle" font-size="9" font-weight="700" fill="#558b2f">森林</text>
+
+  <!-- 次生演替行 -->
+  <rect x="20" y="214" width="760" height="100" rx="8" fill="#f0f7f4" stroke="#558b2f" stroke-width="1.5"/>
+  <rect x="20" y="214" width="140" height="100" rx="8" fill="#558b2f"/>
+  <text x="90" y="254" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">次生演替</text>
+  <text x="90" y="274" text-anchor="middle" font-size="11" fill="#fff">Secondary</text>
+  <text x="90" y="294" text-anchor="middle" font-size="10" fill="#fff">土壤条件保留</text>
+
+  <!-- 弃耕农田演替 -->
+  <text x="475" y="238" text-anchor="middle" font-size="12" font-weight="700" fill="#558b2f">弃耕农田演替系列</text>
+  <rect x="170" y="248" width="90" height="34" rx="4" fill="#7a6e5e" opacity="0.2" stroke="#7a6e5e"/>
+  <text x="215" y="270" text-anchor="middle" font-size="9" fill="#2c2416">弃耕农田</text>
+  <line x1="262" y1="265" x2="278" y2="265" stroke="#2c2416" stroke-width="1.2" marker-end="url(#ah4)"/>
+  <rect x="280" y="248" width="90" height="34" rx="4" fill="#1565c0" opacity="0.15" stroke="#1565c0"/>
+  <text x="325" y="270" text-anchor="middle" font-size="9" fill="#2c2416">一年生杂草</text>
+  <line x1="372" y1="265" x2="388" y2="265" stroke="#2c2416" stroke-width="1.2" marker-end="url(#ah4)"/>
+  <rect x="390" y="248" width="90" height="34" rx="4" fill="#558b2f" opacity="0.15" stroke="#558b2f"/>
+  <text x="435" y="270" text-anchor="middle" font-size="9" fill="#2c2416">多年生杂草</text>
+  <line x1="482" y1="265" x2="498" y2="265" stroke="#2c2416" stroke-width="1.2" marker-end="url(#ah4)"/>
+  <rect x="500" y="248" width="70" height="34" rx="4" fill="#8b4513" opacity="0.2" stroke="#8b4513"/>
+  <text x="535" y="270" text-anchor="middle" font-size="9" fill="#2c2416">灌木</text>
+  <line x1="572" y1="265" x2="588" y2="265" stroke="#2c2416" stroke-width="1.2" marker-end="url(#ah4)"/>
+  <rect x="590" y="248" width="90" height="34" rx="4" fill="#558b2f" opacity="0.3" stroke="#558b2f"/>
+  <text x="635" y="270" text-anchor="middle" font-size="9" font-weight="700" fill="#558b2f">阔叶林</text>
+  <text x="475" y="300" text-anchor="middle" font-size="9" fill="#7a6e5e">（藜/狗尾草 → 艾蒿/蒲公英 → 白茅/狗牙根 → 酸枣/荆条 → 杨/柳/榆/槐）</text>
+
+  <!-- 底部对比要点 -->
+  <rect x="20" y="330" width="760" height="116" rx="6" fill="#fff8e7" stroke="#e8c84a"/>
+  <text x="400" y="352" text-anchor="middle" font-size="12" font-weight="700" fill="#c0392b">初生演替 vs 次生演替 关键区别</text>
+  <text x="40" y="374" font-size="11" fill="#8b4513"><tspan font-weight="700" fill="#c0392b">初生演替：</tspan>从无土壤、无生物的裸地开始（裸岩、冰川、火山岩）→ 需先形成土壤 → 速度慢、阶段多</text>
+  <text x="40" y="394" font-size="11" fill="#8b4513"><tspan font-weight="700" fill="#558b2f">次生演替：</tspan>原有群落被毁但土壤条件保留（弃耕地、火灾迹地）→ 直接从土壤种子库开始 → 速度快、阶段少</text>
+  <text x="40" y="414" font-size="11" fill="#8b4513"><tspan font-weight="700">共同终点：</tspan>都趋向顶极群落(climax)；3假说：单元顶极(Clements) / 多元顶极(Tansley) / 顶极-格局(Whittaker)</text>
+  <text x="40" y="434" font-size="11" fill="#8b4513"><tspan font-weight="700" fill="#c0392b">📌 竞赛：</tspan>初生演替的"先锋"是地衣（能分解岩石形成土壤）；次生演替的"先锋"是杂草（土壤已有）</text>
+</svg>
+  <figcaption>图3：群落演替阶段对比——初生演替（旱生：裸岩→地衣→苔藓→草本→灌木→森林；水生：沉水→浮叶→挺水→湿生→灌→林）与次生演替（弃耕农田→杂草→多年生草→灌木→阔叶林）</figcaption>
+</div>
+
+<div class="topic-header"><h3>6.2 演替的顶极群落(3 假说)</h3></div>
+<div class="note-block">
+  <div class="note-content">
+    <p>演替达到的最终稳定群落称为<b>顶极群落(climax community)</b>。3 大经典假说:</p>
+    <ol>
+      <li><b>单元顶极假说(Monoclimax, Clements 1916)</b>:在同一气候区内,无论起点如何,演替最终都发展到同一个气候顶极群落——强调"气候主导"</li>
+      <li><b>多元顶极假说(Polyclimax, Tansley 1935)</b>:气候、土壤、地形、生物等综合因子共同决定顶极群落,一个气候区可有多个顶极</li>
+      <li><b>顶极-格局假说(C climax-pattern, Whittaker 1953)</b>:顶极群落是连续变化的格局,沿环境梯度(湿度、温度等)变化,与环境梯度对应</li>
+    </ol>
+    <p><b>亚顶极(subclimax)</b>:在自然或人为作用下,演替停顿在某个阶段,未达到典型顶极。</p>
+    <p><b>干扰顶极(disclimax)</b>:在持续性干扰下,演替停留在一个相对稳定但非气候顶极的阶段(如反复放牧草原不会演替为森林)。</p>
+  </div>
+</div>
+
+<div class="topic-header"><h3>6.3 演替实例——弃耕农田的演替</h3></div>
+<div class="note-block">
+  <div class="note-content">
+    <p>典型弃耕农田演替(中国华北/东北):</p>
+    <p>农田弃耕 → 一年生杂草(藜、狗尾草)→ 多年生杂草(艾蒿、蒲公英)→ 禾本科植物(白茅、狗牙根)→ 灌木(酸枣、荆条)→ 阔叶林(杨、柳、榆、槐)</p>
+    <p>若持续放牧 → 停滞在禾本草阶段(不会演替为森林)。</p>
+  </div>
+</div>
+
+<div class="summary-box">
+  <h4>§6 群落演替小结</h4>
+  <ul>
+    <li><b>原生演替</b>:从未有过生物或彻底被毁(裸岩、冰川)——旱生(裸岩→地衣→苔藓→草→灌→林)、水生(沉水→浮叶→挺水→湿生→灌→林)</li>
+    <li><b>次生演替</b>:原有生物被毁但土壤保留(弃耕、火灾迹地)</li>
+    <li>3 顶极假说:<b>单元顶极(Clements 气候主导)/ 多元顶极(Tansley 综合)/ 顶极-格局(Whittaker 连续变化)</b></li>
+    <li>亚顶极:演替停顿在某个阶段;干扰顶极:持续干扰下停滞</li>
+    <li>弃耕农田:藜/狗尾→艾蒿→禾本草→灌木→阔叶林</li>
+  </ul>
+</div>
+
+</div><!-- /.main-layout -->
+
+<footer><a href="index.html" style="color:var(--accent);text-decoration:none;margin-right:1rem;">← 返回目录</a>
+  ch11-3-1 · 群落生态学 · 参考:苏州州《基础生态学-2》PPT(2026)
+</footer>
+
 </body>
 </html>

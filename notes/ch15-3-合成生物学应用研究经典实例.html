@@ -118,7 +118,7 @@ footer { margin-top: 3rem; padding: 1.5rem; border-top: 1px solid var(--rule); t
     <ul>
       <li>2003 年：在大肠杆菌中构建青蒿素前体 <em>amorphadiene</em> 合成途径；</li>
       <li>2006 年：转用酵母底盘，提高产量；</li>
-      <li>2008 年：<em>Ro, Paradise, Keasling 2008, Nature</em>——优化酵母途径，amorphadiene 产量达 100 g/L；</li>
+      <li>2006 年：<em>Ro, Paradise, Keasling 2006, Nature</em>——优化酵母途径，amorphadiene 产量达 100 g/L；</li>
       <li>2013 年：<span class="key-point">半合成青蒿素（semi-synthetic artemisinin, SSA）实现工业化生产</span>，由赛诺菲（Sanofi）大规模生产，年产 50–60 吨，可满足全球需求的一半以上。</li>
     </ul>
   </div>
@@ -138,7 +138,7 @@ footer { margin-top: 3rem; padding: 1.5rem; border-top: 1px solid var(--rule); t
       <li><span class="key-point">甲羟戊酸途径（MVA pathway）</span>：所有萜类化合物的共同前体 IPP（异戊烯基焦磷酸）和 DMAPP（二甲基烯丙基焦磷酸）的合成通路。在酵母中天然存在，在大肠杆菌中需要异源导入。</li>
       <li><span class="key-point">紫穗槐-4,11-二烯合酶（ADS, amorphadiene synthase）</span>：将 FPP（法尼基焦磷酸）环化为 <em>amorphadiene</em>，是青蒿素特异性途径的第一步。来自黄花蒿。</li>
       <li><span class="key-point">CYP71AV1</span>：细胞色素 P450 单加氧酶，氧化 amorphadiene 为 <em>artemisinic acid</em>。来自黄花蒿。</li>
-      <li><span class="key-point">ADH1（醇脱氢酶）</span>：将青蒿酸还原为 <em>artemisinic alcohol</em>。来自黄花蒿。</li>
+      <li><span class="key-point">ADH1（醇脱氢酶）</span>：将青蒿醛还原为 <em>artemisinic alcohol</em>（相当于 ADH1 在酵母中将乙醛还原为乙醇的发酵方向）。来自黄花蒿。</li>
     </ol>
     <p>合成路径：</p>
     <p style="text-align: center; padding: 0.6rem; background: var(--bg); border: 1px solid var(--rule); border-radius: 4px; font-family: monospace; font-size: 0.9rem;">
@@ -248,7 +248,7 @@ footer { margin-top: 3rem; padding: 1.5rem; border-top: 1px solid var(--rule); t
   <div class="note-content">
     <p>在大肠杆菌（<em>E. coli</em>）中构建 <span class="u-double">amorphadiene 合成途径</span> 的步骤：</p>
     <ol>
-      <li><span class="key-point">导入酵母 MVA 途径上半段</span>：从酵母（<em>S. cerevisiae</em>）克隆 ERG8、ERG10、ERG12、ERG13、ERG19、ERG20 等 6 个基因，组装成 <em>upper MVA pathway</em>，将乙酰辅酶 A 转化为 IPP。</li>
+      <li><span class="key-point">导入酵母 MVA 途径上半段</span>：从酵母（<em>S. cerevisiae</em>）克隆 ERG8、ERG10、ERG12、ERG13、ERG19、tHMG1（截短型 HMG1，编码 HMG-CoA 还原酶的可溶性活性域，为限速步骤关键基因）等 6 个基因，组装成 <em>upper MVA pathway</em>，将乙酰辅酶 A 转化为 IPP。</li>
       <li><span class="key-point">导入黄花蒿 ADS 基因</span>：将 FPP 转化为 amorphadiene。</li>
       <li><span class="key-point">优化 IPP → FPP 流量</span>：过表达 <em>ispA</em>（FPP 合酶），增加 FPP 池。</li>
       <li><span class="key-point">优化培养条件</span>：调整温度（30℃）、诱导剂浓度（IPTG 0.1 mM）、碳源（甘油优于葡萄糖）、补料分批发酵。</li>
@@ -316,7 +316,7 @@ footer { margin-top: 3rem; padding: 1.5rem; border-top: 1px solid var(--rule); t
   <div class="note-content">
     <p>核心原理：</p>
     <ol>
-      <li><span class="key-point">"光敏"基因线路</span>：将 <em>γ-亚硝酸还原酶（cI）等转录抑制子</em> 与光敏启动子结合，使工程化大肠杆菌在 <em>特定波长的光照下</em> 改变基因表达状态。</li>
+      <li><span class="key-point">"光敏"基因线路</span>：将 <em>λ噬菌体 cI 阻遏蛋白（cI）等转录抑制子</em> 与光敏启动子结合，使工程化大肠杆菌在 <em>特定波长的光照下</em> 改变基因表达状态。</li>
       <li><span class="key-point">光罩投影</span>：用光罩（photo-mask）或数字光投影仪（DLP）将目标图像（如人像）投射到琼脂平板上，<em>照到的区域表达荧光蛋白，未照的区域不表达</em>。</li>
       <li><span class="key-point">多色叠加</span>：多次曝光 + 不同颜色光（如蓝光 + UV）实现 RGB 三色叠加，形成彩色图像。</li>
     </ol>

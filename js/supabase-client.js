@@ -238,7 +238,7 @@ async function resendConfirmationEmail(email) {
 }
 
 /**
- * 忘记密码 — 发送重置密码邮件
+ * 忘记密码 — 发送重置密码邮件（保留原邮件方式作为备选）
  */
 async function resetPassword(email) {
   var sb = getSupabase();
@@ -257,6 +257,88 @@ async function resetPassword(email) {
       return { ok: false, error: msg };
     }
     return { ok: true };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+}
+
+/**
+ * 找回密码（无需邮件）
+ * 通过 username + 8 字符 user_key 验证身份后重置密码
+ * 需要 Supabase 已部署 migration_v4_password_reset.sql 中的 RPC
+ */
+async function resetPasswordByKey(username, userKey, newPassword) {
+  var sb = getSupabase();
+  if (!sb) return { ok: false, error: 'Supabase 未初始化' };
+  if (!username || !userKey || !newPassword) {
+    return { ok: false, error: '请填写完整信息' };
+  }
+  if (newPassword.length < 6) {
+    return { ok: false, error: '新密码至少 6 位' };
+  }
+  try {
+    var result = await sb.rpc('reset_password_by_key', {
+      p_username: username,
+      p_user_key: userKey,
+      p_new_password: newPassword
+    });
+    if (result.error) {
+      return { ok: false, error: result.error.message || '重置失败' };
+    }
+    var data = Array.isArray(result.data) ? result.data[0] : result.data;
+    if (!data || !data.ok) {
+      return { ok: false, error: (data && data.error_msg) || '用户名或 8 字符密钥不正确' };
+    }
+    return { ok: true, userId: data.user_id };
+  } catch (e) {
+    return { ok: false, error: e.message || '重置异常' };
+  }
+}
+
+/**
+ * 找回 user_key（用户名 + 邮箱后缀验证）
+ * 用于忘记密钥但记得用户名和邮箱的场景
+ */
+async function recoverUserKey(username, emailHint) {
+  var sb = getSupabase();
+  if (!sb) return { ok: false, error: 'Supabase 未初始化' };
+  if (!username || !emailHint) {
+    return { ok: false, error: '请填写用户名和邮箱后缀（如 @gmail.com）' };
+  }
+  try {
+    var result = await sb.rpc('recover_user_key', {
+      p_username: username,
+      p_email_hint: emailHint
+    });
+    if (result.error) {
+      return { ok: false, error: result.error.message || '查询失败' };
+    }
+    var data = Array.isArray(result.data) ? result.data[0] : result.data;
+    if (!data || !data.ok) {
+      return { ok: false, error: (data && data.error_msg) || '用户名或邮箱不匹配' };
+    }
+    return { ok: true, userKey: data.user_key };
+  } catch (e) {
+    return { ok: false, error: e.message || '查询异常' };
+  }
+}
+
+/**
+ * 获取当前用户的 user_key（注册后首次展示用）
+ * 一次性展示给用户后应让其截图保存
+ */
+async function getUserKeyForCurrentUser() {
+  var sb = getSupabase();
+  if (!sb) return { ok: false, error: 'Supabase 未初始化' };
+  var user = getCurrentUser();
+  if (!user || !user.id) return { ok: false, error: '未登录' };
+  try {
+    var result = await sb.from('profiles')
+      .select('user_key')
+      .eq('id', user.id)
+      .maybeSingle();
+    if (result.error) return { ok: false, error: result.error.message };
+    return { ok: true, userKey: (result.data && result.data.user_key) || null };
   } catch (e) {
     return { ok: false, error: e.message };
   }
@@ -292,8 +374,45 @@ async function registerUser(username, password, displayName, email) {
     return { ok: false, error: '系统未就绪，请刷新页面后重试' + detail };
   }
 
-  if (!email || !email.includes('@')) {
-    return { ok: false, error: '请填写有效的邮箱地址' };
+  // email 可选：如果用户没填，自动生成一个基于用户名的假邮箱
+  // 这样可以避免 Supabase 邮件发送失败导致的 500 错误
+  if (!email || !email.trim()) {
+    var cleanUsername = (username || 'user').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 20);
+    if (!cleanUsername) cleanUsername = 'user';
+    email = cleanUsername + '@bioquest.local';
+    console.log('[BioQuest] 用户未填邮箱，使用占位邮箱：', email);
+  } else if (!email.includes('@')) {
+    return { ok: false, error: '请输入有效的邮箱地址（或留空使用占位）' };
+  }
+
+  // 预防性检查：username 是否已被占用
+  try {
+    var dupCheck = await sb.from('profiles')
+      .select('id, username')
+      .eq('username', username)
+      .maybeSingle();
+    if (dupCheck.data && dupCheck.data.id) {
+      clearLock();
+      return { ok: false, error: '该用户名已被使用，请换一个' };
+    }
+  } catch (e) {
+    console.warn('[BioQuest] username 重复检查失败（非致命）:', e && e.message);
+  }
+
+  // 预防性检查：email 是否已被注册（仅当用户填了真实邮箱）
+  if (email && !email.endsWith('@bioquest.local')) {
+    try {
+      var emailCheck = await sb.from('profiles')
+        .select('id, email')
+        .eq('email', email)
+        .maybeSingle();
+      if (emailCheck.data && emailCheck.data.id) {
+        clearLock();
+        return { ok: false, error: '该邮箱已被注册，请直接登录或换一个' };
+      }
+    } catch (e) {
+      console.warn('[BioQuest] email 重复检查失败（非致命）:', e && e.message);
+    }
   }
 
   // 上锁：30 秒
@@ -358,30 +477,52 @@ async function registerUser(username, password, displayName, email) {
     if (error) {
       var msg = error.message || '';
       if (typeof msg !== 'string') msg = String(msg);
+      var errName = error.name || '';
+      var errStatus = error.status || 0;
       // 处理空对象/空字符串错误（Supabase 内部异常时返回 {}）
       if (!msg || msg === '{}' || msg === '[]' || msg === '[object Object]') {
         msg = '服务器繁忙，请稍后重试';
+        if (errName === 'AuthRetryableFetchError' || errStatus === 500) {
+          msg = 'Supabase 服务暂时异常（500），可能是：邮件发送失败 / 触发器冲突 / 服务维护中。请稍后重试，或在 Supabase Dashboard 关闭「Confirm email」开关';
+        }
         console.error('[BioQuest] 注册失败 - 错误对象为空:', JSON.stringify(error), '完整 error:', error);
       } else {
         console.error('[BioQuest] 注册失败 - Supabase 错误消息:', msg, '完整 error:', error);
       }
       if (msg.includes('already registered') || msg.includes('already been registered') || msg.includes('unique')) {
-        msg = '该邮箱已被注册';
+        msg = '该邮箱已被注册，请直接登录或换一个';
+      } else if (msg.includes('User already registered')) {
+        msg = '该邮箱已被注册，请直接登录';
+      } else if (msg.includes('Email signups are disabled') || msg.includes('signups are disabled')) {
+        msg = '⚠️ Supabase 关闭了邮箱注册功能。请去 Dashboard → Authentication → Providers → Email → 打开 "Enable Email provider" 开关';
+      } else if (msg.includes('Signups not allowed') || msg.includes('signups_disabled')) {
+        msg = '⚠️ Supabase 禁止新用户注册。请去 Dashboard → Authentication → Providers → Email → 打开注册开关';
+      } else if (msg.includes('Email not confirmed') || msg.includes('email_not_confirmed')) {
+        msg = '请先完成邮箱验证（auto_confirm 触发器未生效，请去 Supabase 检查 trigger）';
       } else if (msg.includes('Password') || msg.includes('password')) {
-        msg = '密码不符合要求（至少6位）';
+        msg = '密码不符合要求（至少 6 位）';
       } else if (msg.includes('rate limit') || msg.includes('rate_limit')) {
-        msg = '请求过于频繁，请稍后再试';
+        msg = '请求过于频繁，请 1 分钟后再试';
       } else if (msg.includes('email') || msg.includes('Email')) {
-        if (msg.includes('invalid')) { msg = '邮箱格式不正确'; }
-        else { msg = '邮箱已被使用'; }
+        if (msg.includes('invalid') || msg.includes('Invalid')) { msg = '邮箱格式不正确，请检查（可留空使用占位）'; }
+        else if (msg.includes('already')) { msg = '该邮箱已被注册'; }
+        else { msg = '邮箱验证失败，请检查邮箱格式（可留空使用占位）'; }
       } else if (msg.includes('confirm') || msg.includes('Confirm')) {
         msg = '请先完成邮箱验证';
-      } else if (msg.includes('network') || msg.includes('Network') || msg.includes('fetch')) {
-        msg = '网络异常，请检查网络连接后重试';
+      } else if (msg.includes('network') || msg.includes('Network') || msg.includes('fetch') || errName === 'AuthRetryableFetchError') {
+        msg = '网络异常：无法连接 Supabase 服务，请检查网络后重试';
       } else if (msg.includes('PKCE')) {
-        msg = '系统配置错误，请稍后重试';
+        msg = '系统配置错误（PKCE 流程异常），请刷新页面后重试';
+      } else if (msg.includes('username')) {
+        msg = '用户名不符合要求（仅允许字母、数字、下划线，3-20 位）';
+      } else if (msg.includes('username taken') || msg.includes('Username taken')) {
+        msg = '该用户名已被使用，请换一个';
+      } else if (errStatus >= 500) {
+        msg = 'Supabase 服务端错误（' + errStatus + '），请稍后重试';
+      } else if (errStatus === 422) {
+        msg = '请求参数不合法，请检查用户名/密码格式';
       } else {
-        msg = '注册失败：' + (msg.length > 100 ? msg.substring(0, 100) + '...' : msg);
+        msg = '注册失败：' + (msg.length > 80 ? msg.substring(0, 80) + '...' : msg);
       }
       return { ok: false, error: msg };
     }
@@ -405,6 +546,13 @@ async function registerUser(username, password, displayName, email) {
         }
       }
       clearLock();
+      // 等待触发器生成 user_key 后读取
+      var uk1 = null;
+      try {
+        await new Promise(function(r){ setTimeout(r, 600); });
+        var ukRes = await sb.from('profiles').select('user_key').eq('id', data.user.id).maybeSingle();
+        uk1 = ukRes && ukRes.data && ukRes.data.user_key;
+      } catch (e3) { /* ignore */ }
       return {
         ok: true,
         user: {
@@ -414,9 +562,11 @@ async function registerUser(username, password, displayName, email) {
           email: email,
           cr: CR_DEFAULT,
           user_group: 'member',
-          email_verified: false
+          email_verified: false,
+          user_key: uk1
         },
         needEmailConfirm: true,
+        userKey: uk1,
         message: '注册成功！请查收邮箱验证邮件，验证后即可登录。'
       };
     }
@@ -449,8 +599,17 @@ async function registerUser(username, password, displayName, email) {
         }
       }
 
+      // 等待触发器生成 user_key 后读取
+      var uk2 = null;
+      try {
+        await new Promise(function(r){ setTimeout(r, 600); });
+        var ukRes2 = await sb.from('profiles').select('user_key').eq('id', data.user.id).maybeSingle();
+        uk2 = ukRes2 && ukRes2.data && ukRes2.data.user_key;
+      } catch (e3) { /* ignore */ }
+      _currentUser.user_key = uk2;
+
       clearLock();
-      return { ok: true, user: _currentUser };
+      return { ok: true, user: _currentUser, userKey: uk2 };
     }
 
     console.error('[BioQuest] signUp 返回但 data.user 为空:', signUpResult);
@@ -1040,7 +1199,9 @@ async function getLeaderboard(tab, limit) {
     // 优先用 Supabase JS 客户端查询
     var query = sb.from('profiles')
       .select('id, username, display_name, bio_score, practice_count, total_answered, total_correct, accuracy, current_streak')
-      .order(orderCol, { ascending: false, nullsFirst: false })
+      .order(orderCol, { ascending: false })
+      .not(orderCol, 'is', null)   // 排除 null：签到 0 天的用户 current_streak=null，不应排前
+      .gt(orderCol, 0)              // 排除 0 值：未参与用户的 0 不应排前
       .limit(limit || 20);
     var { data, error } = await query;
 
@@ -1049,7 +1210,9 @@ async function getLeaderboard(tab, limit) {
       console.warn('[leaderboard] JS 客户端查询失败，尝试 REST API:', error);
       try {
         var restParams = 'select=id,username,display_name,bio_score,practice_count,total_answered,total_correct,accuracy,current_streak' +
-          '&order=' + orderCol + '.desc.nullslast&limit=' + (limit || 20);
+          '&order=' + orderCol + '.desc.nullslast' +
+          '&' + orderCol + '=gt.0' +
+          '&limit=' + (limit || 20);
         var restRes = await fetch(SUPABASE_URL + '/rest/v1/profiles?' + restParams, {
           headers: {
             'apikey': SUPABASE_ANON_KEY,
@@ -1494,7 +1657,7 @@ async function getCommunityPosts(page, tag) {
       .eq('is_deleted', false)
       .order('is_pinned', { ascending: false })
       .order('created_at', { ascending: false })
-      .range((page - 1) * 10, page * 10 - 1);
+      .range((page - 1) * 7, page * 7 - 1);
 
     if (tag && tag !== '') {
       query = query.contains('tags', [tag]);
@@ -2032,6 +2195,40 @@ window.createCommunityPost = createCommunityPost;
 window.togglePostLike = togglePostLike;
 window.getPostComments = getPostComments;
 window.addPostComment = addPostComment;
+window.reportCommunityPost = reportCommunityPost;
+
+/**
+ * 举报帖子
+ * 在 community_reports 表中插入一条记录
+ * 表结构：id, post_id, reporter_id, reason, created_at
+ * 需要先在 Supabase 执行 sql/migration_v5_reports.sql 创建表
+ */
+async function reportCommunityPost(postId, reason) {
+  var sb = getSupabase();
+  if (!sb || !_currentUser) return { ok: false, error: '请先登录' };
+  try {
+    var { error } = await sb.from('community_reports')
+      .insert({
+        post_id: postId,
+        reporter_id: _currentUser.id,
+        reason: reason || ''
+      });
+    if (error) {
+      // 表不存在的错误（PGRST205 / 42P01）
+      if (error.code === 'PGRST205' || (error.message && error.message.indexOf('relation') >= 0)) {
+        return { ok: false, error: '举报功能未初始化，请管理员先执行 sql/migration_v5_reports.sql' };
+      }
+      // 重复举报（唯一约束冲突）
+      if (error.code === '23505') {
+        return { ok: false, error: '你已经举报过这篇帖子了' };
+      }
+      return { ok: false, error: error.message };
+    }
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+}
 
 // ===== 学习打卡系统 =====
 
@@ -3212,6 +3409,9 @@ window.logoutUser = logoutUser;
 window.restoreSession = restoreSession;
 window.resendConfirmationEmail = resendConfirmationEmail;
 window.resetPassword = resetPassword;
+window.resetPasswordByKey = resetPasswordByKey;
+window.recoverUserKey = recoverUserKey;
+window.getUserKeyForCurrentUser = getUserKeyForCurrentUser;
 window.sbSelect = sbSelect;
 window.sbInsert = sbInsert;
 window.sbUpdate = sbUpdate;

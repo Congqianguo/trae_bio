@@ -1,7 +1,7 @@
 /**
  * ============================================================
- * BioQuest — AI 生物导师对话模块
- * 支持流式输出、模式切换（孟德尔/达尔文/沃森）、动画嵌入
+ * BioQuest — AI 生物导师对话模块（Telegram 风格）
+ * 仅保留通用模式，基于秘塔知识库
  * ============================================================
  */
 
@@ -14,320 +14,296 @@ function injectTutorStyles() {
   var style = document.createElement('style');
   style.id = 'bioquest-tutor-styles';
   style.textContent = [
-    /* 页面容器 */
+    /* 页面容器 — 全屏聊天 */
     '.tutor-page {',
-    '  max-width: 800px;',
+    '  max-width: 720px;',
     '  margin: 0 auto;',
-    '  padding: 16px 16px 100px;',
     '  display: flex;',
     '  flex-direction: column;',
     '  height: calc(100vh - var(--header-height, 64px) - 56px);',
+    '  background: #f0f2f5;',
     '  box-sizing: border-box;',
-    '}',
-
-    /* 模式切换器 */
-    '.tutor-modes {',
-    '  display: flex;',
-    '  gap: 8px;',
-    '  overflow-x: auto;',
-    '  padding-bottom: 8px;',
-    '  -webkit-overflow-scrolling: touch;',
-    '  scrollbar-width: none;',
-    '  flex-shrink: 0;',
-    '}',
-    '.tutor-modes::-webkit-scrollbar { display: none; }',
-    '.tutor-mode {',
-    '  flex-shrink: 0;',
-    '  padding: 8px 16px;',
-    '  border-radius: 20px;',
-    '  background: var(--surface-secondary, #faf7f2);',
-    '  border: 1.5px solid transparent;',
-    '  cursor: pointer;',
-    '  font-size: 0.82rem;',
-    '  color: var(--text-secondary, #4a4a4a);',
-    '  display: flex;',
-    '  align-items: center;',
-    '  gap: 6px;',
-    '  transition: all 0.2s;',
-    '  white-space: nowrap;',
-    '}',
-    '.tutor-mode.active {',
-    '  background: var(--color-sage, #5a7d5c);',
-    '  color: #fff;',
-    '  border-color: var(--color-sage, #5a7d5c);',
-    '}',
-    '.tutor-mode-avatar {',
-    '  width: 20px;',
-    '  height: 20px;',
-    '  border-radius: 50%;',
-    '  background: rgba(255,255,255,0.3);',
-    '  display: flex;',
-    '  align-items: center;',
-    '  justify-content: center;',
-    '  font-size: 0.7rem;',
-    '}',
-    '.tutor-mode.active .tutor-mode-avatar {',
-    '  background: rgba(255,255,255,0.25);',
+    '  overflow: hidden;',
     '}',
 
     /* 消息区域 */
     '.tutor-messages {',
     '  flex: 1;',
     '  overflow-y: auto;',
-    '  padding: 12px 0;',
+    '  padding: 8px 16px;',
     '  -webkit-overflow-scrolling: touch;',
     '  scroll-behavior: smooth;',
     '}',
+
+    /* 消息行 */
     '.tutor-msg {',
     '  display: flex;',
-    '  gap: 10px;',
-    '  margin-bottom: 16px;',
-    '  animation: tutorMsgIn 0.3s ease;',
+    '  margin-bottom: 4px;',
+    '  animation: bq-msg-enter 0.2s ease-out both;',
     '}',
-    '@keyframes tutorMsgIn {',
+    '@keyframes bq-msg-enter {',
     '  from { opacity: 0; transform: translateY(8px); }',
     '  to { opacity: 1; transform: translateY(0); }',
     '}',
-    '.tutor-msg-avatar {',
-    '  width: 36px;',
-    '  height: 36px;',
-    '  border-radius: 50%;',
-    '  display: flex;',
-    '  align-items: center;',
-    '  justify-content: center;',
-    '  font-size: 1rem;',
-    '  flex-shrink: 0;',
+
+    /* 用户消息 — 右对齐 */
+    '.tutor-msg--user {',
+    '  justify-content: flex-end;',
     '}',
-    '.tutor-msg--user .tutor-msg-avatar {',
-    '  background: linear-gradient(135deg, var(--color-sage, #5a7d5c), var(--color-deep, #1a3a2a));',
-    '  color: #fff;',
+    /* AI 消息 — 左对齐 */
+    '.tutor-msg--ai {',
+    '  justify-content: flex-start;',
     '}',
-    '.tutor-msg--ai .tutor-msg-avatar {',
-    '  background: linear-gradient(135deg, #c49a4a, #c47a4a);',
-    '  color: #fff;',
-    '}',
+
+    /* 消息气泡 */
     '.tutor-msg-bubble {',
-    '  background: var(--surface-primary, #fff);',
-    '  padding: 12px 16px;',
-    '  border-radius: 4px 16px 16px 16px;',
+    '  max-width: 75%;',
+    '  padding: 8px 14px;',
     '  font-size: 0.9rem;',
-    '  line-height: 1.7;',
-    '  color: var(--text-primary, #1a1a1a);',
-    '  box-shadow: 0 1px 3px rgba(26,58,42,0.06);',
-    '  max-width: calc(100% - 50px);',
+    '  line-height: 1.5;',
     '  word-wrap: break-word;',
     '  overflow-wrap: break-word;',
+    '  position: relative;',
     '}',
+    /* 用户气泡 — 鼠尾草绿（--bq-bubble-sent） */
     '.tutor-msg--user .tutor-msg-bubble {',
-    '  background: var(--color-sage, #5a7d5c);',
-    '  color: #fff;',
+    '  background: #c8e6d0;',
+    '  color: #1a2f1d;',
     '  border-radius: 16px 4px 16px 16px;',
+    '  margin-right: 4px;',
     '}',
-    '.tutor-msg-bubble p { margin: 0 0 8px; }',
+    /* AI 气泡 — 白色（--bq-bubble-received） */
+    '.tutor-msg--ai .tutor-msg-bubble {',
+    '  background: #ffffff;',
+    '  color: #2c3e30;',
+    '  border-radius: 4px 16px 16px 16px;',
+    '  margin-left: 4px;',
+    '  box-shadow: 0 1px 1px rgba(0,0,0,0.06);',
+    '}',
+
+    /* Markdown 内容 */
+    '.tutor-msg-bubble p { margin: 0 0 6px; }',
     '.tutor-msg-bubble p:last-child { margin-bottom: 0; }',
     '.tutor-msg-bubble code {',
     '  background: rgba(0,0,0,0.06);',
-    '  padding: 2px 6px;',
+    '  padding: 1px 5px;',
     '  border-radius: 4px;',
     '  font-family: var(--font-mono, monospace);',
     '  font-size: 0.85em;',
     '}',
-    '.tutor-svg-box {',
-    '  margin: 10px 0;',
-    '  padding: 8px;',
-    '  background: rgba(255,255,255,0.04);',
-    '  border: 1px solid var(--border-light, #ece8e1);',
-    '  border-radius: 10px;',
-    '  text-align: center;',
+    '.tutor-msg-bubble pre {',
+    '  background: rgba(0,0,0,0.06);',
+    '  padding: 8px 12px;',
+    '  border-radius: 8px;',
     '  overflow-x: auto;',
+    '  margin: 6px 0;',
     '}',
-    '.tutor-svg-box svg {',
-    '  max-width: 100%;',
-    '  height: auto;',
-    '  display: inline-block;',
-    '}',
+    '.tutor-msg-bubble pre code { background: none; padding: 0; }',
 
-    /* 动画嵌入区 */
-    '.tutor-anim-embed {',
-    '  margin-top: 10px;',
-    '  border-radius: 12px;',
-    '  overflow: hidden;',
-    '  background: #000;',
-    '  position: relative;',
+    /* 时间戳（极小） */
+    '.tutor-msg-time {',
+    '  font-size: 0.65rem;',
+    '  color: #999;',
+    '  margin-top: 2px;',
+    '  padding: 0 14px;',
     '}',
-    '.tutor-anim-embed canvas {',
-    '  display: block;',
-    '  width: 100%;',
-    '  height: 240px;',
-    '}',
-    '.tutor-anim-label {',
-    '  position: absolute;',
-    '  top: 8px;',
-    '  left: 8px;',
-    '  background: rgba(0,0,0,0.6);',
-    '  color: #fff;',
-    '  padding: 4px 10px;',
-    '  border-radius: 12px;',
-    '  font-size: 0.72rem;',
-    '}',
-    '.tutor-anim-open {',
-    '  position: absolute;',
-    '  bottom: 8px;',
-    '  right: 8px;',
-    '  background: rgba(255,255,255,0.9);',
-    '  color: var(--color-deep, #1a3a2a);',
-    '  border: none;',
-    '  padding: 4px 12px;',
-    '  border-radius: 12px;',
-    '  font-size: 0.72rem;',
-    '  cursor: pointer;',
-    '}',
+    '.tutor-msg--user .tutor-msg-time { text-align: right; }',
 
     /* 打字光标 */
     '.tutor-typing {',
     '  display: inline-block;',
-    '  width: 8px;',
-    '  height: 16px;',
-    '  background: var(--color-sage, #5a7d5c);',
+    '  width: 6px;',
+    '  height: 14px;',
+    '  background: #4a7c59;',
     '  margin-left: 2px;',
-    '  animation: tutorBlink 0.8s infinite;',
+    '  animation: bq-cursor-blink 0.7s infinite;',
     '  vertical-align: middle;',
+    '  border-radius: 1px;',
     '}',
-    '@keyframes tutorBlink {',
+    '@keyframes bq-cursor-blink {',
     '  0%, 50% { opacity: 1; }',
     '  51%, 100% { opacity: 0; }',
     '}',
 
-    /* 快捷问题 */
+    /* 正在输入指示器 */
+    '.tutor-typing-dots {',
+    '  display: flex;',
+    '  gap: 4px;',
+    '  padding: 12px 14px;',
+    '}',
+    '.tutor-typing-dots span {',
+    '  width: 7px;',
+    '  height: 7px;',
+    '  border-radius: 50%;',
+    '  background: #4a7c59;',
+    '  animation: bq-typing-bounce 1.4s infinite ease-in-out;',
+    '}',
+    '.tutor-typing-dots span:nth-child(2) { animation-delay: 0.18s; }',
+    '.tutor-typing-dots span:nth-child(3) { animation-delay: 0.36s; }',
+    '@keyframes bq-typing-bounce {',
+    '  0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }',
+    '  30% { transform: translateY(-5px); opacity: 1; }',
+    '}',
+
+    /* SVG 图表 */
+    '.tutor-svg-box {',
+    '  margin: 6px 0;',
+    '  padding: 6px;',
+    '  background: rgba(0,0,0,0.03);',
+    '  border-radius: 8px;',
+    '  text-align: center;',
+    '  overflow-x: auto;',
+    '}',
+    '.tutor-svg-box svg { max-width: 100%; height: auto; }',
+
+    /* 快捷问题 — 底部浮层 */
     '.tutor-quick {',
     '  display: flex;',
-    '  gap: 8px;',
+    '  gap: 6px;',
     '  flex-wrap: wrap;',
-    '  padding: 8px 0;',
+    '  padding: 6px 16px 0;',
     '  flex-shrink: 0;',
     '}',
     '.tutor-quick-btn {',
-    '  padding: 6px 14px;',
-    '  border-radius: 16px;',
-    '  background: var(--surface-primary, #fff);',
-    '  border: 1px solid var(--border-light, #ece8e1);',
+    '  padding: 6px 12px;',
+    '  border-radius: 14px;',
+    '  background: #fff;',
+    '  border: 1px solid #e2ddd6;',
     '  font-size: 0.78rem;',
-    '  color: var(--text-secondary, #4a4a4a);',
+    '  color: #555;',
     '  cursor: pointer;',
-    '  transition: all 0.15s;',
+    '  transition: all 0.12s;',
+    '  white-space: nowrap;',
     '}',
     '.tutor-quick-btn:active {',
-    '  transform: scale(0.96);',
-    '  background: var(--color-sage, #5a7d5c);',
-    '  color: #fff;',
+    '  transform: scale(0.95);',
+    '  background: #c8e6d0;',
+    '  border-color: #4a7c59;',
     '}',
 
-    /* 输入区 */
+    /* 输入栏 — Telegram 风格 */
     '.tutor-input-bar {',
     '  display: flex;',
-    '  gap: 10px;',
-    '  padding: 10px 0;',
+    '  align-items: flex-end;',
+    '  gap: 8px;',
+    '  padding: 8px 16px 10px;',
     '  flex-shrink: 0;',
-    '  border-top: 1px solid var(--border-light, #ece8e1);',
+    '  background: #faf8f5;',
+    '}',
+    '.tutor-input-wrap {',
+    '  flex: 1;',
+    '  background: #fff;',
+    '  border-radius: 20px;',
+    '  display: flex;',
+    '  align-items: flex-end;',
+    '  padding: 2px 4px 2px 16px;',
+    '  box-shadow: 0 1px 3px rgba(44, 62, 48, 0.04);',
     '}',
     '.tutor-input {',
     '  flex: 1;',
-    '  padding: 12px 16px;',
-    '  border: 1.5px solid var(--border-default, #e0dcd5);',
-    '  border-radius: 22px;',
-    '  background: var(--surface-primary, #fff);',
-    '  color: var(--text-primary, #1a1a1a);',
+    '  border: none;',
+    '  background: none;',
+    '  color: #1a1a1a;',
     '  font-size: 0.9rem;',
     '  outline: none;',
     '  resize: none;',
     '  max-height: 100px;',
-    '  min-height: 44px;',
+    '  min-height: 36px;',
     '  font-family: inherit;',
-    '  line-height: 1.5;',
-    '  transition: border-color 0.2s;',
-    '}',
-    '.tutor-input:focus {',
-    '  border-color: var(--color-sage, #5a7d5c);',
+    '  line-height: 1.4;',
+    '  padding: 8px 0;',
     '}',
     '.tutor-send {',
-    '  width: 44px;',
-    '  height: 44px;',
+    '  width: 40px;',
+    '  height: 40px;',
     '  border: none;',
     '  border-radius: 50%;',
-    '  background: var(--color-sage, #5a7d5c);',
+    '  background: #4a7c59;',
     '  color: #fff;',
     '  cursor: pointer;',
     '  display: flex;',
     '  align-items: center;',
     '  justify-content: center;',
     '  flex-shrink: 0;',
-    '  transition: all 0.15s;',
+    '  transition: all 0.12s;',
     '}',
-    '.tutor-send:active {',
-    '  transform: scale(0.92);',
-    '}',
-    '.tutor-send:disabled {',
-    '  background: var(--border-light, #ece8e1);',
-    '  cursor: not-allowed;',
+    '.tutor-send:active { transform: scale(0.9); }',
+    '.tutor-send:disabled { background: #ccc; cursor: not-allowed; }',
+
+    /* 导出按钮 */
+    '.tutor-export {',
+    '  width: 36px;',
+    '  height: 36px;',
+    '  background: none;',
+    '  border: none;',
+    '  color: #999;',
+    '  cursor: pointer;',
+    '  display: flex;',
+    '  align-items: center;',
+    '  justify-content: center;',
+    '  flex-shrink: 0;',
     '}',
 
-    /* 空状态欢迎 */
+    /* 空状态 */
     '.tutor-welcome {',
     '  text-align: center;',
-    '  padding: 40px 20px;',
-    '  color: var(--text-muted, #8a8a8a);',
+    '  padding: 60px 20px 20px;',
+    '  color: #888;',
     '}',
     '.tutor-welcome-icon {',
-    '  font-size: 3rem;',
-    '  margin-bottom: 12px;',
+    '  width: 64px;',
+    '  height: 64px;',
+    '  margin: 0 auto 14px;',
+    '  border-radius: 50%;',
+    '  background: #fff;',
+    '  display: flex;',
+    '  align-items: center;',
+    '  justify-content: center;',
+    '  font-size: 1.8rem;',
+    '  box-shadow: 0 2px 8px rgba(0,0,0,0.06);',
     '}',
     '.tutor-welcome-title {',
-    '  font-family: var(--font-serif, "Noto Serif SC", serif);',
-    '  font-size: 1.3rem;',
-    '  font-weight: 700;',
-    '  color: var(--color-deep, #1a3a2a);',
-    '  margin-bottom: 8px;',
+    '  font-size: 1.1rem;',
+    '  font-weight: 600;',
+    '  color: #333;',
+    '  margin-bottom: 6px;',
     '}',
     '.tutor-welcome-desc {',
-    '  font-size: 0.85rem;',
-    '  line-height: 1.6;',
+    '  font-size: 0.82rem;',
+    '  line-height: 1.5;',
+    '}',
+
+    /* 动画可访问性 — 尊重减少动态偏好 */
+    '@media (prefers-reduced-motion: reduce) {',
+    '  .tutor-msg, .tutor-typing, .tutor-typing-dots span { animation: none; }',
+    '  .tutor-typing { opacity: 0.6; }',
     '}',
 
     /* 响应式 */
     '@media (max-width: 640px) {',
-    '  .tutor-page { padding: 12px 12px 90px; }',
-    '  .tutor-msg-bubble { font-size: 0.85rem; padding: 10px 14px; }',
-    '  .tutor-mode { padding: 6px 12px; font-size: 0.78rem; }',
+    '  .tutor-msg-bubble { font-size: 0.85rem; max-width: 82%; }',
+    '  .tutor-page { background: #f0f2f5; }',
     '}'
   ].join('\n');
   document.head.appendChild(style);
 }
 
-/* 模式配置 */
+/* 模式配置 — 仅保留通用 */
 var TUTOR_MODES = {
-  general: { label: '通用导师', avatar: '🎓', greeting: '你好！我是 AI 生物导师，有什么生物学问题尽管问我。' },
-  mendel:  { label: '孟德尔',   avatar: '🧑‍🌾', greeting: '你好，我是格雷戈尔·孟德尔。我在修道院花园里种了8年豌豆，想了解遗传定律吗？' },
-  darwin:  { label: '达尔文',   avatar: '🧭', greeting: '你好，我是查尔斯·达尔文。乘小猎犬号航行五年，我见证了自然的奇迹。想聊聊进化论吗？' },
-  watson:  { label: '沃森',     avatar: '🧬', greeting: '你好，我是詹姆斯·沃森。25岁那年我和克里克发现了DNA双螺旋，想听这段故事吗？' }
+  general: { label: 'AI 导师', avatar: '🎓', greeting: '有什么生物学问题尽管问我。' }
 };
 
 /* 快捷问题 */
 var TUTOR_QUICK_QUESTIONS = [
   '解释减数分裂前期I的同源染色体配对',
   '光合作用光反应和暗反应的区别？',
-  'DNA半保留复制是怎么回事？',
-  '孟德尔分离定律的实质是什么？',
-  '自然选择如何导致物种形成？'
+  'DNA半保留复制是怎么回事？'
 ];
-
-/* 动画相关内容已全部移除（用户要求删除所有动画指令） */
 
 /* 简易 Markdown 渲染（安全） */
 function _tutorMarkdown(text) {
-  // 先提取 SVG 代码块（```svg ... ``` 或行内 <svg>...</svg>），避免被转义
   var svgBlocks = [];
   function stashSvg(svg) {
-    // 过滤 script 标签，防止 XSS
     svg = svg.replace(/<script[\s\S]*?<\/script>/gi, '');
     var idx = svgBlocks.length;
     svgBlocks.push(svg);
@@ -342,22 +318,17 @@ function _tutorMarkdown(text) {
   });
 
   var html = escapeHtml(text);
-  // 代码块
   html = html.replace(/```([\s\S]*?)```/g, '<pre><code>$1</code></pre>');
-  // 行内代码
   html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
-  // 加粗
   html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
-  // 换行
   html = html.replace(/\n/g, '</p><p>');
-  // 还原 SVG 图表（以文字为主，SVG 作为辅助可视化）
   html = html.replace(/\u0000SVG(\d+)\u0000/g, function(m, i) {
     return '<div class="tutor-svg-box">' + svgBlocks[+i] + '</div>';
   });
   return '<p>' + html + '</p>';
 }
 
-/* 清理回复中的 [[ANIM:xxx]] 标记（动画功能已移除，仅做清理） */
+/* 清理 [[ANIM:xxx]] 标记 */
 function _stripAnim(text) {
   return text.replace(/\[\[ANIM:\w+\]\]/g, '').trim();
 }
@@ -370,13 +341,8 @@ var _tutorState = {
   abortController: null
 };
 
-// 修复 P1-6：AI 对话持久化（localStorage 起步，为 Supabase 预留接口）
 var TUTOR_STORAGE_KEY = 'bioquest_tutor_sessions';
 
-/**
- * 加载历史会话列表
- * 数据结构：[{ id, title, mode, messages, updatedAt }]
- */
 function _loadTutorSessions() {
   try {
     var raw = localStorage.getItem(TUTOR_STORAGE_KEY);
@@ -384,12 +350,8 @@ function _loadTutorSessions() {
   } catch (e) { return []; }
 }
 
-/**
- * 保存会话列表
- */
 function _saveTutorSessions(sessions) {
   try {
-    // 最多保留 20 个会话，避免 localStorage 溢出
     if (sessions.length > 20) sessions = sessions.slice(0, 20);
     localStorage.setItem(TUTOR_STORAGE_KEY, JSON.stringify(sessions));
   } catch (e) {
@@ -397,9 +359,6 @@ function _saveTutorSessions(sessions) {
   }
 }
 
-/**
- * 持久化当前会话
- */
 function _persistCurrentSession() {
   if (_tutorState.messages.length === 0) return;
   var sessions = _loadTutorSessions();
@@ -422,15 +381,12 @@ function _persistCurrentSession() {
   _saveTutorSessions(sessions);
 }
 
-/**
- * 加载指定会话
- */
 function _loadTutorSession(sessionId) {
   var sessions = _loadTutorSessions();
   for (var i = 0; i < sessions.length; i++) {
     if (sessions[i].id === sessionId) {
       _tutorState.messages = sessions[i].messages || [];
-      _tutorState.currentMode = sessions[i].mode || 'general';
+      _tutorState.currentMode = 'general';
       _tutorState.sessionId = sessionId;
       return true;
     }
@@ -438,9 +394,6 @@ function _loadTutorSession(sessionId) {
   return false;
 }
 
-/**
- * 新建会话
- */
 function _newTutorSession() {
   _tutorState.messages = [];
   _tutorState.sessionId = null;
@@ -464,10 +417,8 @@ function _renderTutorMessages(container) {
   _tutorState.messages.forEach(function(msg) {
     var msgEl = document.createElement('div');
     msgEl.className = 'tutor-msg tutor-msg--' + msg.role;
-    var avatar = msg.role === 'user' ? '我' : (TUTOR_MODES[_tutorState.currentMode] || {}).avatar || '🎓';
-    msgEl.innerHTML = '<div class="tutor-msg-avatar">' + avatar + '</div>' +
-      '<div class="tutor-msg-bubble" id="msg-' + msg.id + '">' +
-      (msg.role === 'user' ? escapeHtml(msg.content) : _tutorMarkdown(msg.content)) + '</div>';
+    var content = msg.role === 'user' ? escapeHtml(msg.content) : _tutorMarkdown(msg.content);
+    msgEl.innerHTML = '<div class="tutor-msg-bubble" id="msg-' + msg.id + '">' + content + '</div>';
     container.appendChild(msgEl);
   });
   container.scrollTop = container.scrollHeight;
@@ -482,38 +433,33 @@ function _sendTutorMessage(text) {
   var userMsg = { id: 'msg_' + Date.now(), role: 'user', content: text.trim() };
   _tutorState.messages.push(userMsg);
 
-  var aiMsg = { id: 'msg_' + Date.now() + '_ai', role: 'ai', content: '', anim: null };
+  var aiMsg = { id: 'msg_' + Date.now() + '_ai', role: 'ai', content: '' };
   _tutorState.messages.push(aiMsg);
 
   _tutorState.isStreaming = true;
   var messagesEl = document.getElementById('tutor-messages');
   _renderTutorMessages(messagesEl);
 
-  // 更新输入框
   var input = document.getElementById('tutor-input');
   input.value = '';
   input.style.height = 'auto';
   var sendBtn = document.getElementById('tutor-send');
   sendBtn.disabled = true;
 
-  // 构建历史（不含当前 AI 空消息）
   var history = _tutorState.messages.slice(0, -1).map(function(m) {
     return { role: m.role === 'user' ? 'user' : 'assistant', content: m.content };
   });
 
-  // SSE 流式请求
   _tutorState.abortController = new AbortController();
 
-  // 检查每日用量上限
   var aiCheck = (typeof window.AiClient === 'function') ? window.AiClient.canUse() : { ok: true, useBackend: true };
   if (!aiCheck.ok) {
-    _finishTutorStream(aiMsg, aiCheck.reason || '今日 AI 调用已达上限，请明日再试或在「我的 → 设置」中配置自定义 API Key。');
+    _finishTutorStream(aiMsg, aiCheck.reason || '今日 AI 调用已达上限，请明日再试。');
     return;
   }
 
-  // 构造 messages（系统提示 + 历史 + 当前消息）
   var sysPrompt = (typeof TUTOR_SYSTEM_PROMPTS !== 'undefined')
-    ? (TUTOR_SYSTEM_PROMPTS[_tutorState.currentMode] || TUTOR_SYSTEM_PROMPTS.general)
+    ? (TUTOR_SYSTEM_PROMPTS.general || '你是一位生物学导师，请耐心解答学生的生物学问题。')
     : '你是一位生物学导师，请耐心解答学生的生物学问题。';
   sysPrompt += ' 不要输出 [[ANIM:xxx]] 标记，不要生成 SVG 代码块，用文字说明即可。';
   var aiMessages = [{ role: 'system', content: sysPrompt }];
@@ -524,7 +470,6 @@ function _sendTutorMessage(text) {
   aiMessages.push({ role: 'user', content: userMsg.content });
 
   var fullText = '';
-  // 节流渲染：流式期间用 textContent 增量追加（O(1)）
   var pendingRender = false;
   var lastRenderedLen = 0;
   function scheduleRender() {
@@ -540,7 +485,6 @@ function _sendTutorMessage(text) {
       }
       var newText = fullText.slice(lastRenderedLen);
       lastRenderedLen = fullText.length;
-      // 流式期间也过滤掉 [[ANIM:xxx]] 标记，避免原始指令闪现给用户
       newText = newText.replace(/\[\[ANIM:\w+\]\]/g, '');
       var span = document.createElement('span');
       span.className = 'tutor-streaming-text';
@@ -555,7 +499,6 @@ function _sendTutorMessage(text) {
     }, 60);
   }
 
-  // 使用 AiClient 直连（有自定义 Key 走前端 fetch，无 Key 回退到后端 /chat）
   window.AiClient.streamChat({
     messages: aiMessages,
     temperature: 0.7,
@@ -566,10 +509,14 @@ function _sendTutorMessage(text) {
       scheduleRender();
     },
     onDone: function () {
-      _finishTutorStream(aiMsg, fullText);
+      if (!fullText.trim()) {
+        _finishTutorStream(aiMsg, '（AI 未返回内容，请重试）');
+      } else {
+        _finishTutorStream(aiMsg, fullText);
+      }
     },
     onError: function (err) {
-      _finishTutorStream(aiMsg, '[ERROR] ' + (err.message || err));
+      _finishTutorStream(aiMsg, '⚠ ' + (err.message || err));
     }
   });
 }
@@ -582,58 +529,25 @@ function _finishTutorStream(aiMsg, fullText) {
   if (sendBtn) sendBtn.disabled = false;
 
   var messagesEl = document.getElementById('tutor-messages');
-  // 流式结束后做一次完整的 Markdown 渲染
   _renderTutorMessages(messagesEl);
-  // 清理流式期间的临时 span
   var bubble = document.getElementById('msg-' + aiMsg.id);
   if (bubble) {
     var tmpSpans = bubble.querySelectorAll('.tutor-streaming-text, .tutor-typing');
     tmpSpans.forEach(function(s) { s.remove(); });
   }
-  // 修复 P1-6：AI 回复完成后持久化会话
   _persistCurrentSession();
 }
 
 /**
- * 切换模式
- */
-function _switchTutorMode(mode) {
-  if (_tutorState.isStreaming) {
-    if (_tutorState.abortController) _tutorState.abortController.abort();
-    _tutorState.isStreaming = false;
-  }
-  _tutorState.currentMode = mode;
-  _newTutorSession(); // 修复 P1-6：切换模式新建会话
-
-  // 更新模式 UI
-  var modes = document.querySelectorAll('.tutor-mode');
-  modes.forEach(function(el) {
-    el.classList.toggle('active', el.dataset.mode === mode);
-  });
-
-  var messagesEl = document.getElementById('tutor-messages');
-  if (messagesEl) _renderTutorMessages(messagesEl);
-}
-
-/**
- * 主渲染函数
+ * 主渲染函数 — Telegram 风格
  */
 function renderTutorPage(target) {
   injectTutorStyles();
 
   var html = '<div class="tutor-page">';
 
-  // 模式切换器
-  html += '<div class="tutor-modes">';
-  Object.keys(TUTOR_MODES).forEach(function(key) {
-    var m = TUTOR_MODES[key];
-    html += '<div class="tutor-mode' + (key === _tutorState.currentMode ? ' active' : '') + '" data-mode="' + key + '">' +
-      '<span class="tutor-mode-avatar">' + m.avatar + '</span>' + m.label + '</div>';
-  });
-  html += '</div>';
-
   // 消息区
-  html += '<div class="tutor-messages" id="tutor-messages" role="log" aria-live="polite" aria-label="AI 导师对话"></div>';
+  html += '<div class="tutor-messages" id="tutor-messages" role="log" aria-live="polite"></div>';
 
   // 快捷问题（仅首次显示）
   if (_tutorState.messages.length === 0) {
@@ -644,12 +558,14 @@ function renderTutorPage(target) {
     html += '</div>';
   }
 
-  // 输入区
+  // 输入栏
   html += '<div class="tutor-input-bar">' +
-    '<textarea class="tutor-input" id="tutor-input" placeholder="问问关于生物学的问题..." rows="1"></textarea>' +
-    '<button class="tutor-export" id="tutor-export" title="导出聊天记录" style="background:none;border:none;color:var(--text-muted,#8a8a8a);padding:6px;cursor:pointer;flex-shrink:0;">' +
+    '<button class="tutor-export" id="tutor-export" title="导出">' +
     '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>' +
     '</button>' +
+    '<div class="tutor-input-wrap">' +
+    '<textarea class="tutor-input" id="tutor-input" placeholder="输入消息..." rows="1"></textarea>' +
+    '</div>' +
     '<button class="tutor-send" id="tutor-send" title="发送">' +
     '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>' +
     '</button></div>';
@@ -658,17 +574,8 @@ function renderTutorPage(target) {
 
   target.innerHTML = html;
 
-  // 渲染消息
   var messagesEl = document.getElementById('tutor-messages');
   _renderTutorMessages(messagesEl);
-
-  // 绑定事件
-  // 模式切换
-  document.querySelectorAll('.tutor-mode').forEach(function(el) {
-    el.addEventListener('click', function() {
-      _switchTutorMode(el.dataset.mode);
-    });
-  });
 
   // 快捷问题
   document.querySelectorAll('.tutor-quick-btn').forEach(function(el) {
@@ -700,27 +607,22 @@ function renderTutorPage(target) {
       if (quick) quick.remove();
     }
   });
-  // 自适应高度
   input.addEventListener('input', function() {
     this.style.height = 'auto';
     this.style.height = Math.min(this.scrollHeight, 100) + 'px';
   });
 
-  // 导出聊天记录为 Markdown
+  // 导出
   var exportBtn = document.getElementById('tutor-export');
   if (exportBtn) {
     exportBtn.addEventListener('click', function() {
       if (_tutorState.messages.length === 0) return;
-      var mode = TUTOR_MODES[_tutorState.currentMode];
       var md = '# BioQuest AI 导师对话记录\n\n';
-      md += '- **模式**：' + mode.label + '\n';
       md += '- **时间**：' + new Date().toLocaleString('zh-CN') + '\n';
-      md += '- **消息数**：' + _tutorState.messages.length + '\n\n';
-      md += '---\n\n';
+      md += '- **消息数**：' + _tutorState.messages.length + '\n\n---\n\n';
       _tutorState.messages.forEach(function(msg) {
-        var role = msg.role === 'user' ? '🧑 我' : mode.avatar + ' ' + mode.label;
-        md += '## ' + role + '\n\n';
-        md += msg.content + '\n\n';
+        var role = msg.role === 'user' ? '我' : 'AI';
+        md += '## ' + role + '\n\n' + msg.content + '\n\n';
       });
       var blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
       var url = URL.createObjectURL(blob);

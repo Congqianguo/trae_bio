@@ -1181,6 +1181,866 @@ body {
 }
 .auth-form-extra a:hover { color: #3a8c5c; }
 
+/* --- Math CAPTCHA box (国内友好，无第三方依赖) --- */
+.captcha-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 10px;
+  transition: border-color 0.2s;
+}
+.captcha-box:focus-within {
+  border-color: #3a8c5c;
+}
+.captcha-question {
+  flex: 0 0 auto;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #3a8c5c;
+  font-family: 'Courier New', monospace;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+.captcha-input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: #ffffff;
+  font-size: 0.95rem;
+  font-family: inherit;
+  padding: 4px 0;
+}
+.captcha-input::placeholder { color: rgba(255,255,255,0.3); }
+.captcha-refresh {
+  flex: 0 0 auto;
+  background: transparent;
+  border: 1px solid rgba(255,255,255,0.15);
+  color: rgba(255,255,255,0.5);
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 1rem;
+  line-height: 1;
+  padding: 0;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.captcha-refresh:hover {
+  border-color: #3a8c5c;
+  color: #3a8c5c;
+  transform: rotate(180deg);
+}
+
+/* 滑动验证码触发按钮状态 */
+.captcha-box[data-state="passed"] {
+  border-color: #3a8c5c;
+  background: rgba(58, 140, 92, 0.08);
+}
+.captcha-box[data-state="passed"] .captcha-question {
+  color: #3a8c5c;
+  font-weight: 600;
+}
+.captcha-box[data-state="passed"] .captcha-refresh {
+  border-color: #3a8c5c;
+  color: #3a8c5c;
+  transform: none;
+}
+
+/* ===== 滑块触发器（明显的大按钮风格） ===== */
+.slide-cap-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  padding: 14px 18px;
+  margin-bottom: 14px;
+  background: linear-gradient(135deg, rgba(58, 140, 92, 0.12), rgba(90, 125, 92, 0.18));
+  border: 2px dashed rgba(58, 140, 92, 0.45);
+  border-radius: 12px;
+  color: #5a7d5c;
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.25s;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.slide-cap-trigger:hover {
+  background: linear-gradient(135deg, rgba(58, 140, 92, 0.18), rgba(90, 125, 92, 0.28));
+  border-color: #3a8c5c;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(58, 140, 92, 0.2);
+}
+.slide-cap-trigger:active {
+  transform: translateY(0);
+}
+.slide-cap-trigger-icon {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  color: #3a8c5c;
+}
+.slide-cap-trigger-text {
+  flex: 1;
+  text-align: left;
+}
+.slide-cap-trigger-arrow {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #3a8c5c;
+  transition: transform 0.2s;
+}
+.slide-cap-trigger[data-state="passed"] {
+  background: linear-gradient(135deg, rgba(58, 140, 92, 0.92), rgba(90, 173, 124, 0.95));
+  border-color: #3a8c5c;
+  border-style: solid;
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(58, 140, 92, 0.4);
+}
+.slide-cap-trigger[data-state="passed"] .slide-cap-trigger-icon,
+.slide-cap-trigger[data-state="passed"] .slide-cap-trigger-arrow {
+  color: #fff;
+}
+.slide-cap-trigger[data-state="passed"] .slide-cap-trigger-arrow {
+  transform: scale(1.3);
+}
+
+/* ===== 滑动拼图验证码弹窗 ===== */
+.slide-cap-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 99999;
+  animation: slideCapFadeIn 0.2s ease;
+}
+@keyframes slideCapFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.slide-cap-panel {
+  background: #1a2f1d;
+  border-radius: 14px;
+  padding: 22px 24px 18px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  width: 320px;
+  max-width: 92vw;
+  color: #f1f1f1;
+  animation: slideCapSlideIn 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes slideCapSlideIn {
+  from { opacity: 0; transform: translateY(-20px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.slide-cap-title {
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin-bottom: 14px;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  color: #f1f1f1;
+}
+.slide-cap-sub {
+  font-size: 0.78rem;
+  color: #8a9a8a;
+  font-weight: 400;
+}
+.slide-cap-stage {
+  position: relative;
+  height: 130px;
+  background: #0f1f12;
+  border-radius: 8px;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  margin: 0 auto;
+}
+.slide-cap-bg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.slide-cap-piece {
+  position: absolute;
+  z-index: 2;
+  pointer-events: auto;
+  cursor: grab;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.4));
+  transition: filter 0.15s, transform 0.1s;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.slide-cap-piece:hover {
+  transform: scale(1.04);
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.55));
+}
+.slide-cap-piece.dragging {
+  cursor: grabbing;
+  transform: scale(1.06);
+  filter: drop-shadow(0 6px 12px rgba(58, 140, 92, 0.6));
+}
+.slide-cap-piece.passed {
+  filter: drop-shadow(0 0 12px rgba(90, 173, 124, 0.9));
+  animation: slideCapPiecePass 0.4s ease;
+}
+@keyframes slideCapPiecePass {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.15); }
+  100% { transform: scale(1); }
+}
+.slide-cap-track-bottom {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 4px;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 2px;
+  overflow: hidden;
+  z-index: 1;
+}
+.slide-cap-track {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 2px;
+  overflow: hidden;
+  z-index: 1;
+}
+.slide-cap-progress {
+  height: 100%;
+  width: 0;
+  background: linear-gradient(90deg, #3a8c5c, #5aad7c);
+  border-radius: 2px;
+  transition: width 0.15s;
+}
+.slide-cap-status {
+  position: absolute;
+  bottom: 14px;
+  left: 0;
+  right: 0;
+  font-size: 0.78rem;
+  color: #cfd8d0;
+  text-align: center;
+  min-height: 1.2em;
+  z-index: 1;
+  pointer-events: none;
+}
+.slide-cap-status.err {
+  color: #d4824a;
+}
+.slide-cap-status.ok {
+  color: #5aad7c;
+  font-weight: 600;
+}
+.slide-cap-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 14px;
+}
+.slide-cap-retry,
+.slide-cap-cancel {
+  flex: 1;
+  padding: 8px 0;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: transparent;
+  color: #cfd8d0;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.slide-cap-retry:hover {
+  border-color: #3a8c5c;
+  color: #5aad7c;
+}
+.slide-cap-cancel {
+  background: rgba(58, 140, 92, 0.12);
+  border-color: rgba(58, 140, 92, 0.3);
+}
+.slide-cap-cancel:hover {
+  background: rgba(58, 140, 92, 0.2);
+  color: #fff;
+}
+
+/* ===== 逃跑按钮反向验证码 ===== */
+.escape-cap-overlay {
+  position: fixed;
+  inset: 0;
+  background: #111;
+  z-index: 99998;
+  overflow: hidden;
+}
+.escape-cap-panel {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  text-align: center;
+  z-index: 1;
+}
+.escape-cap-stage {
+  position: relative;
+  width: 100%;
+  height: calc(100% - 80px);
+  max-width: 600px;
+  max-height: 380px;
+}
+.escape-cap-btn {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px 36px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #ccc;
+  background: #1e1e1e;
+  border: 1px solid #444;
+  border-radius: 4px;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: background 0.12s;
+  font-family: -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  z-index: 2;
+  white-space: nowrap;
+}
+.escape-cap-btn:hover {
+  background: #2a2a2a;
+  border-color: #666;
+}
+.escape-cap-btn.surrendered {
+  background: #2d4a2d;
+  border-color: #4a7c59;
+  color: #5aad7c;
+  cursor: default;
+}
+.escape-cap-btn.passed {
+  background: #2d4a2d;
+  border-color: #4a7c59;
+  color: #5aad7c;
+}
+.escape-cap-bottom {
+  position: absolute;
+  bottom: 18px;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 0 16px;
+}
+.escape-cap-fail {
+  background: none;
+  color: #555;
+  border: 0;
+  padding: 6px 10px;
+  font-size: 0.78rem;
+  cursor: pointer;
+  transition: color 0.15s;
+  font-family: inherit;
+}
+.escape-cap-fail:hover {
+  color: #999;
+}
+@media (max-width: 600px) {
+  .escape-cap-btn {
+    padding: 12px 28px;
+    font-size: 0.88rem;
+  }
+}
+
+/* ===== 密码设置器 ===== */
+.pwd-setup-overlay {
+  position: fixed;
+  inset: 0;
+  background: #111;
+  z-index: 99998;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.pwd-setup-panel {
+  background: rgba(20, 28, 40, 0.95);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  padding: 26px 28px 20px;
+  width: 100%;
+  max-width: 440px;
+  color: #fff;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+  animation: escapeCapSlideIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.pwd-setup-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  margin-bottom: 4px;
+  color: #fff;
+  letter-spacing: 0.3px;
+}
+.pwd-setup-sub {
+  font-size: 0.76rem;
+  color: rgba(255, 255, 255, 0.5);
+  margin-bottom: 18px;
+  letter-spacing: 0.3px;
+}
+.pwd-setup-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.pwd-setup-input-wrap {
+  position: relative;
+  flex: 1;
+}
+.pwd-setup-input {
+  width: 100%;
+  padding: 12px 44px 12px 14px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 8px;
+  color: #fff;
+  font-size: 0.95rem;
+  font-family: 'SF Mono', Monaco, monospace;
+  letter-spacing: 0.5px;
+  outline: none;
+  transition: all 0.2s;
+  box-sizing: border-box;
+}
+.pwd-setup-input:focus {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: #5aad7c;
+}
+.pwd-setup-toggle {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: transparent;
+  border: none;
+  font-size: 1.1rem;
+  cursor: pointer;
+  padding: 4px 8px;
+  color: rgba(255, 255, 255, 0.6);
+  transition: color 0.2s;
+}
+.pwd-setup-toggle:hover { color: #fff; }
+.pwd-setup-gen {
+  padding: 0 14px;
+  background: linear-gradient(135deg, #3a8c5c, #5aad7c);
+  border: none;
+  border-radius: 8px;
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s;
+}
+.pwd-setup-gen:hover {
+  background: linear-gradient(135deg, #4a9c6c, #6abd8c);
+  transform: translateY(-1px);
+}
+.pwd-strength-wrap { margin-bottom: 12px; }
+.pwd-strength-bar {
+  width: 100%;
+  height: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 3px;
+  overflow: hidden;
+  margin-bottom: 6px;
+}
+.pwd-strength-fill {
+  height: 100%;
+  width: 0;
+  background: #d63a2a;
+  border-radius: 3px;
+  transition: width 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.3s;
+}
+.pwd-strength-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.76rem;
+  color: rgba(255, 255, 255, 0.7);
+}
+.pwd-strength-label {
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+.pwd-strength-info {
+  color: rgba(255, 255, 255, 0.5);
+  font-family: monospace;
+}
+.pwd-sarcastic {
+  text-align: center;
+  font-size: 0.95rem;
+  color: #5aad7c;
+  font-style: italic;
+  margin: 12px 0 18px;
+  min-height: 1.4em;
+  font-weight: 500;
+}
+.pwd-attack-section {
+  background: rgba(0, 0, 0, 0.25);
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-bottom: 16px;
+}
+.pwd-attack-title {
+  font-size: 0.82rem;
+  color: rgba(255, 255, 255, 0.8);
+  margin-bottom: 10px;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.pwd-attack-hint {
+  font-size: 0.7rem;
+  color: rgba(255, 255, 255, 0.4);
+  font-weight: 400;
+}
+.pwd-attack-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.pwd-attack-start {
+  background: rgba(220, 90, 70, 0.2);
+  color: #e87a3a;
+  border: 1px solid rgba(220, 90, 70, 0.4);
+  border-radius: 6px;
+  padding: 5px 12px;
+  font-size: 0.78rem;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s;
+}
+.pwd-attack-start:hover {
+  background: rgba(220, 90, 70, 0.35);
+  color: #fff;
+}
+.pwd-attack-progress {
+  flex: 1;
+  height: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.pwd-attack-fill {
+  height: 100%;
+  width: 0;
+  background: linear-gradient(90deg, #d63a2a, #e87a3a, #e8c43a, #a8d63a, #3a8c5c);
+  border-radius: 3px;
+  transition: width 0.15s linear, background 0.3s;
+}
+.pwd-attack-stat {
+  font-size: 0.72rem;
+  color: rgba(255, 255, 255, 0.6);
+  font-family: monospace;
+  min-width: 100px;
+  text-align: right;
+}
+.pwd-attack-log {
+  background: rgba(0, 0, 0, 0.4);
+  border-radius: 6px;
+  padding: 6px 10px;
+  height: 80px;
+  overflow-y: auto;
+  font-family: 'SF Mono', monospace;
+  font-size: 0.72rem;
+  color: rgba(255, 255, 255, 0.6);
+  line-height: 1.6;
+}
+.pwd-attack-log::-webkit-scrollbar { width: 4px; }
+.pwd-attack-log::-webkit-scrollbar-track { background: transparent; }
+.pwd-attack-log::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.15); border-radius: 2px; }
+.pwd-setup-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+}
+.pwd-setup-cancel,
+.pwd-setup-confirm {
+  padding: 8px 18px;
+  border-radius: 20px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  transition: all 0.2s;
+}
+.pwd-setup-cancel {
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.7);
+}
+.pwd-setup-cancel:hover {
+  background: rgba(255, 255, 255, 0.15);
+  color: #fff;
+}
+.pwd-setup-confirm {
+  background: linear-gradient(135deg, #3a8c5c, #5aad7c);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(58, 140, 92, 0.3);
+}
+.pwd-setup-confirm:hover {
+  background: linear-gradient(135deg, #4a9c6c, #6abd8c);
+  transform: translateY(-1px);
+}
+
+/* ===== 扫雷验证码 ===== */
+.mine-cap-overlay {
+  position: fixed;
+  inset: 0;
+  background: #111;
+  z-index: 99998;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.mine-cap-panel {
+  background: #1a1a1a;
+  border: 1px solid #333;
+  border-radius: 6px;
+  padding: 24px 28px 20px;
+  width: 320px;
+  max-width: 92vw;
+  text-align: center;
+}
+.mine-cap-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #ccc;
+  margin-bottom: 6px;
+}
+.mine-cap-sub {
+  font-size: 0.76rem;
+  color: #666;
+  margin-bottom: 18px;
+}
+.mine-cap-sub strong {
+  color: #aaa;
+  font-weight: 600;
+}
+.mine-cap-stage {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 14px;
+}
+.mine-cap-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 3px;
+  width: 250px;
+  height: 250px;
+}
+.mine-cell {
+  background: #2a2a2a;
+  border: 2px solid #3a3a3a;
+  border-radius: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #ccc;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  font-family: -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+}
+.mine-cell:hover {
+  background: #333;
+  border-color: #555;
+}
+.mine-cell.open {
+  background: #1a1a1a;
+  border-color: #2a2a2a;
+  cursor: default;
+  color: #888;
+}
+.mine-cell.open.zero {
+  color: #555;
+}
+.mine-cell.flag {
+  background: #2a3a2a;
+  border-color: #3a5a3a;
+  color: #5aad7c;
+}
+.mine-cell.mine {
+  background: #4a2020;
+  border-color: #8a3030;
+  color: #f66;
+}
+.mine-cell.mine-show {
+  background: #3a2020;
+  color: #d63a2a;
+}
+.mine-cap-status {
+  font-size: 0.8rem;
+  color: #777;
+  margin-bottom: 12px;
+  min-height: 1.4em;
+  font-family: -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+}
+.mine-cap-status.err { color: #d63a2a; font-weight: 600; }
+.mine-cap-status.ok { color: #5aad7c; font-weight: 600; }
+.mine-cap-bottom {
+  display: flex;
+  justify-content: center;
+}
+.mine-cap-back {
+  background: none;
+  color: #555;
+  border: 0;
+  padding: 5px 10px;
+  font-size: 0.78rem;
+  cursor: pointer;
+  transition: color 0.15s;
+  font-family: inherit;
+}
+.mine-cap-back:hover {
+  color: #999;
+}
+
+/* ===== 8 字符密钥提示卡（注册后展示） ===== */
+.userkey-card-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(3px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 99999;
+  animation: slideCapFadeIn 0.25s ease;
+}
+.userkey-card-panel {
+  background: linear-gradient(160deg, #1a3a2a 0%, #0f2a1a 100%);
+  border: 1px solid rgba(58, 140, 92, 0.4);
+  border-radius: 18px;
+  padding: 32px 28px 26px;
+  max-width: 380px;
+  width: 90vw;
+  color: #f1f1f1;
+  text-align: center;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+  animation: slideCapSlideIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.userkey-card-icon {
+  font-size: 2.4rem;
+  margin-bottom: 8px;
+}
+.userkey-card-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin: 0 0 8px;
+  color: #fff;
+}
+.userkey-card-sub {
+  font-size: 0.85rem;
+  color: #a8b8a8;
+  margin: 0 0 18px;
+  line-height: 1.6;
+}
+.userkey-card-key {
+  font-family: 'SF Mono', Monaco, Consolas, monospace;
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: 6px;
+  color: #5aad7c;
+  background: rgba(0, 0, 0, 0.45);
+  padding: 18px 12px;
+  border-radius: 10px;
+  margin-bottom: 18px;
+  cursor: pointer;
+  transition: all 0.2s;
+  border: 1px dashed rgba(90, 173, 124, 0.4);
+  user-select: all;
+}
+.userkey-card-key:hover {
+  background: rgba(0, 0, 0, 0.6);
+  border-color: #5aad7c;
+  transform: scale(1.02);
+}
+.userkey-card-key.copied {
+  background: rgba(58, 140, 92, 0.3);
+  color: #fff;
+  border-color: #3a8c5c;
+}
+.userkey-card-tips {
+  text-align: left;
+  background: rgba(0, 0, 0, 0.25);
+  border-radius: 10px;
+  padding: 12px 16px;
+  margin-bottom: 18px;
+}
+.userkey-card-tip {
+  font-size: 0.78rem;
+  color: #cfd8d0;
+  line-height: 1.8;
+}
+.userkey-card-btn {
+  background: linear-gradient(135deg, #3a8c5c, #5aad7c);
+  color: #fff;
+  border: none;
+  padding: 12px 28px;
+  border-radius: 24px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  width: 100%;
+  transition: all 0.2s;
+  box-shadow: 0 4px 14px rgba(58, 140, 92, 0.4);
+}
+.userkey-card-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(58, 140, 92, 0.55);
+}
+
+/* ===== 找回密码成功提示 ===== */
+.auth-success {
+  color: #5aad7c;
+  font-size: 0.85rem;
+  margin: 8px 0;
+  min-height: 1em;
+  line-height: 1.5;
+  word-break: break-all;
+}
+
 /* --- Submit button --- */
 .auth-form-panel .auth-btn {
   width: 100%;

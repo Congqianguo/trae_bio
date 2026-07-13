@@ -442,6 +442,7 @@ function _normalizeQuestion(q) {
     var mod = q.module;
     if (typeof mod === 'number') mod = 'module_' + mod;
     return {
+      id: q.id || null,
       type: q.type || (isMultiJudge ? 'multi_judge' : 'mtf'),
       question: q.stem,
       subQuestions: subQuestions,
@@ -461,6 +462,7 @@ function _normalizeQuestion(q) {
   // 原生前端格式：没有 target 字段时按难度推断
   var diff0 = String(q.difficulty || 'easy').toLowerCase();
   return {
+    id: q.id || null,
     type: q.type, question: q.question,
     subQuestions: q.sub_questions || q.subQuestions || [],
     explanation: q.explanation || '', subject: q.subject || '',

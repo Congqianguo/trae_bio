@@ -321,25 +321,45 @@ function getModuleGroupBySubject(subject) {
 }
 
 function getDifficultyLabel(difficulty) {
-  // 支持数字难度（逻辑推理题：1-5）
+  // 支持数字难度（1-5）→ 5 级中文标签
   if (typeof difficulty === 'number') {
-    if (difficulty <= 2) return '基础';
-    if (difficulty === 3) return '进阶';
-    return '挑战';
+    if (difficulty === 1) return '简单';
+    if (difficulty === 2) return '较易';
+    if (difficulty === 3) return '中等';
+    if (difficulty === 4) return '较难';
+    if (difficulty >= 5) return '困难';
+  }
+  // 兼容字符串数字
+  var num = parseInt(difficulty);
+  if (!isNaN(num) && num >= 1 && num <= 5) {
+    if (num === 1) return '简单';
+    if (num === 2) return '较易';
+    if (num === 3) return '中等';
+    if (num === 4) return '较难';
+    return '困难';
   }
   // 兼容服务器端 basic / league / national
-  if (difficulty === 'basic') return '基础';
-  if (difficulty === 'league') return '进阶';
-  if (difficulty === 'national') return '挑战';
+  if (difficulty === 'basic' || difficulty === 'easy') return '简单';
+  if (difficulty === 'league') return '中等';
+  if (difficulty === 'national' || difficulty === 'hard' || difficulty === 'ibo') return '困难';
+  if (difficulty === 'medium') return '中等';
   const opt = DIFFICULTY_OPTIONS.find((d) => d.value === difficulty);
   return opt ? opt.label : difficulty;
 }
 
 function getDifficultyClass(difficulty) {
-  // 支持数字难度
+  // 支持数字难度（1-5）
   if (typeof difficulty === 'number') {
-    if (difficulty <= 2) return 'tag--success';
+    if (difficulty <= 1) return 'tag--success';
+    if (difficulty === 2) return 'tag--success';
     if (difficulty === 3) return 'tag--warning';
+    if (difficulty === 4) return 'tag--danger';
+    return 'tag--danger';
+  }
+  var num = parseInt(difficulty);
+  if (!isNaN(num) && num >= 1 && num <= 5) {
+    if (num <= 2) return 'tag--success';
+    if (num === 3) return 'tag--warning';
     return 'tag--danger';
   }
   if (difficulty === 'easy' || difficulty === 'basic') return 'tag--success';
@@ -404,8 +424,9 @@ async function loadPracticeQuestions() {
           if (!sbError && sbData && sbData.length > 0) {
             PracticeState.allQuestions = sbData.map(function(q) {
               return {
+                id: q.id || null,
                 type: q.type, question: q.question,
-                subQuestions: q.sub_questions || [],
+                subQuestions: q.sub_questions || q.subQuestions || [],
                 explanation: q.explanation || '', subject: q.subject || '',
                 concept: q.concept || '', difficulty: q.difficulty || 'medium',
                 chart: q.chart || null, year: q.year || null
@@ -451,6 +472,9 @@ function applyFilters() {
     : PracticeModuleGroups
         .filter((g) => PracticeState.selectedModules.includes(g.id))
         .flatMap((g) => g.subjects);
+  // 当所有模块都选中时，跳过 subject 过滤（包含未知/空 subject 的题目也保留）
+  const allModulesSelected = PracticeState.selectedModules.length >= 4
+    && PracticeModuleGroups.every((g) => PracticeState.selectedModules.includes(g.id));
 
   const conceptFilter = PracticeState.conceptFilter;
 
@@ -463,17 +487,28 @@ function applyFilters() {
       return 'medium';
     }
     const s = String(d).toLowerCase();
-    if (s === 'basic') return 'easy';
-    if (s === 'league') return 'medium';
-    if (s === 'national') return 'hard';
-    return s;
+    if (s === 'basic' || s === 'easy') return 'easy';
+    if (s === 'league' || s === 'medium') return 'medium';
+    if (s === 'national' || s === 'hard' || s === 'ibo') return 'hard';
+    // 非标准值（如中文、未知字符串）→ 默认归为 medium，避免过滤丢失题目
+    return 'medium';
   };
   const selectedDiffsNorm = PracticeState.selectedDifficulties.map(diffNormalize);
+  // 当用户选了全部难度时，跳过难度过滤（避免归一化误差导致漏题）
+  const allDiffsSelected = selectedDiffsNorm.length >= 3
+    && selectedDiffsNorm.indexOf('easy') >= 0
+    && selectedDiffsNorm.indexOf('medium') >= 0
+    && selectedDiffsNorm.indexOf('hard') >= 0;
 
   // 目标群体：题目 target 需在已选目标中；题目没有 target 时按难度/特征推断
   const validTargets = PracticeState.selectedTargets.length > 0
     ? PracticeState.selectedTargets
     : ['high_school', 'competition', 'both'];
+  // 当用户选了全部目标群体时，跳过 target 过滤（避免推断误差导致漏题）
+  const allTargetsSelected = validTargets.length >= 3
+    && validTargets.indexOf('high_school') >= 0
+    && validTargets.indexOf('competition') >= 0
+    && validTargets.indexOf('both') >= 0;
 
   // 根据题目信息推断目标（题目没有 target 字段时的回退策略）
   const inferTarget = function(q) {
@@ -486,11 +521,11 @@ function applyFilters() {
 
   // 基础知识题（MTF 格式）
   let basicQuestions = PracticeState.allQuestions.filter((q) => {
-    const subjectMatch = activeSubjects.includes(q.subject);
+    const subjectMatch = allModulesSelected || activeSubjects.includes(q.subject);
     const qDiff = diffNormalize(q.difficulty);
-    const diffMatch = selectedDiffsNorm.includes(qDiff);
+    const diffMatch = allDiffsSelected || selectedDiffsNorm.includes(qDiff);
     const qTarget = inferTarget(q);
-    const targetMatch = validTargets.includes(qTarget);
+    const targetMatch = allTargetsSelected || validTargets.includes(qTarget);
     let conceptMatch = true;
     if (conceptFilter) {
       // Strict matching: exact concept field or tags
@@ -519,9 +554,9 @@ function applyFilters() {
   let logicQuestions = [];
   if (PracticeState.selectedCategory === 'all' || PracticeState.selectedCategory === 'logic') {
     logicQuestions = PracticeState.logicData.filter((q) => {
-      const subjectMatch = activeSubjects.includes(q.subject);
+      const subjectMatch = allModulesSelected || activeSubjects.includes(q.subject);
       const qDiff = diffNormalize(q.difficulty);
-      const diffMatch = selectedDiffsNorm.includes(qDiff);
+      const diffMatch = allDiffsSelected || selectedDiffsNorm.includes(qDiff);
       return subjectMatch && diffMatch;
     });
   }
@@ -760,7 +795,7 @@ function handleToggleFavorite() {
   const q = PracticeState.currentSet[PracticeState.currentIndex];
   if (!q) return;
 
-  const qId = String(hashQuestionId(q.question + (q.concept || '')));
+  const qId = q.id ? String(q.id) : String(hashQuestionId(q.question + (q.concept || '')));
 
   if (typeof toggleFavorite === 'function') {
     const isFav = toggleFavorite(qId);
@@ -777,7 +812,7 @@ function handleMarkWrong() {
   const q = PracticeState.currentSet[PracticeState.currentIndex];
   if (!q) return;
 
-  const qId = String(hashQuestionId(q.question + (q.concept || '')));
+  const qId = q.id ? String(q.id) : String(hashQuestionId(q.question + (q.concept || '')));
 
   if (PracticeState.wrongMarked.has(qId)) {
     PracticeState.wrongMarked.delete(qId);
@@ -1484,7 +1519,7 @@ function renderQuiz() {
   const moduleGroup = getModuleGroupBySubject(q.subject);
   const moduleLabel = moduleGroup ? moduleGroup.label : '';
 
-  const qId = String(hashQuestionId(q.question + (q.concept || '')));
+  const qId = q.id ? String(q.id) : String(hashQuestionId(q.question + (q.concept || '')));
   const isFav = PracticeState.favorites.has(qId);
   const isWrongMarked = PracticeState.wrongMarked.has(qId);
 
@@ -1645,7 +1680,7 @@ function renderQuiz() {
         </div>
 
         <div class="practice-quiz-tags">
-          <span class="tag" style="background:rgba(0,0,0,0.05);color:var(--text-muted,#888);font-size:0.7rem;font-family:var(--font-mono,monospace);">ID:${q.id || qId.slice(0, 8)}</span>
+          <span class="tag" style="background:rgba(0,0,0,0.05);color:var(--text-muted,#888);font-size:0.7rem;font-family:var(--font-mono,monospace);">ID:${q.id ? q.id : qId.slice(0, 8)}</span>
           ${q.category === 'logic' ? '<span class="tag" style="background:rgba(99,102,241,0.12);color:#6366f1;">逻辑推理</span>' : ''}
           ${moduleLabel ? `<span class="tag tag--primary">${moduleLabel}</span>` : ''}
           ${q.subject ? '<span class="tag tag--info">' + escapeHtml(q.subject) + '</span>' : ''}

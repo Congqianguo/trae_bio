@@ -23,6 +23,7 @@ import threading
 import logging
 import os
 import hashlib
+import base64
 import urllib.request
 import urllib.error
 import http.server
@@ -67,6 +68,8 @@ NVIDIA_API_KEY = os.environ.get("NVIDIA_API_KEY", "")
 ZHIPU_API_KEY  = os.environ.get("ZHIPU_API_KEY", "")   # 修复 P0-2：可选 Zhipu，避免 NVIDIA 限流
 SUPABASE_URL   = os.environ.get("SUPABASE_URL", "https://pgkjpuowpxngmxjjlfil.supabase.co")
 SUPABASE_KEY   = os.environ.get("SUPABASE_KEY", "")
+# Service Role Key：仅服务端使用，用于 Storage 上传等需要绕过 RLS 的场景（绝不暴露到前端）
+SUPABASE_SERVICE_ROLE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
 # ╔══════════════════════════════════════════════════════════════╝
 
 # 启动时检查关键配置
@@ -74,6 +77,8 @@ if not NVIDIA_API_KEY and not ZHIPU_API_KEY:
     log.warning("⚠️  NVIDIA_API_KEY 和 ZHIPU_API_KEY 均未配置，AI 功能将不可用（请在 .env 设置其一）")
 if not SUPABASE_KEY:
     log.warning("⚠️  SUPABASE_KEY 未配置（请在 .env 或环境变量中设置），云端存储将不可用")
+if not SUPABASE_SERVICE_ROLE_KEY:
+    log.warning("⚠️  SUPABASE_SERVICE_ROLE_KEY 未配置，PDF 上传到 Storage 将不可用")
 
 # 修复 P0-2：优先使用 Zhipu（免费 GLM-4-Flash 稳定），NVIDIA 作为备选
 if ZHIPU_API_KEY:
@@ -2279,6 +2284,134 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 self._json(200, {"ok": True, "deleted_id": qid, "stem": deleted.get("stem", "")})
             except Exception as e:
                 log.error(f"/admin/delete-question 异常: {e}")
+                self._json(500, {"error": f"删除失败: {e}"})
+
+        elif self.path == "/admin/ebook-upload":
+            # 管理员上传 PDF 电子书到 Supabase Storage
+            # 使用 service role key 绕过 RLS（前端 anon key 无 INSERT 权限）
+            # 接收 JSON: { file_path, file_b64, content_type }
+            try:
+                if not _check_admin_authorization(self.headers):
+                    self._json(401, {"error": "未授权：需要管理员密钥"}); return
+                if not SUPABASE_SERVICE_ROLE_KEY:
+                    self._json(503, {"error": "服务端未配置 SUPABASE_SERVICE_ROLE_KEY，无法上传"}); return
+
+                # Content-Length 预检：PDF 限制 50MB（base64 约 67MB）
+                content_length = int(self.headers.get("Content-Length", 0))
+                if content_length > 70 * 1024 * 1024:
+                    self._json(413, {"error": "请求体过大（>70MB）"}); return
+
+                try:
+                    req = self._read_body()
+                except Exception:
+                    self._json(400, {"error": "invalid json"}); return
+
+                file_path = (req.get("file_path") or "").strip()
+                file_b64 = (req.get("file_b64") or "").strip()
+                content_type = (req.get("content_type") or "application/pdf").strip()
+
+                if not file_path:
+                    self._json(400, {"error": "缺少 file_path"}); return
+                if not file_b64:
+                    self._json(400, {"error": "缺少 file_b64"}); return
+                if content_type != "application/pdf":
+                    self._json(400, {"error": "仅支持 PDF 文件"}); return
+
+                # 去除 data URL 前缀
+                if "," in file_b64[:80] and file_b64.startswith("data:"):
+                    file_b64 = file_b64.split(",", 1)[1]
+
+                # 速率限制：每 IP 每分钟最多 10 次上传
+                client_ip = self.client_address[0] if self.client_address else "unknown"
+                if not _check_rate_limit(client_ip, "ebook-upload", max_per_minute=10):
+                    self._json(429, {"error": "上传过于频繁，请稍后再试"}); return
+
+                # 解码 base64
+                try:
+                    file_bytes = base64.b64decode(file_b64)
+                except Exception as e:
+                    self._json(400, {"error": f"base64 解码失败: {e}"}); return
+
+                if len(file_bytes) > 50 * 1024 * 1024:
+                    self._json(413, {"error": "PDF 文件过大（>50MB）"}); return
+                if len(file_bytes) < 1000:
+                    self._json(400, {"error": "PDF 文件过小，可能无效"}); return
+
+                # 上传到 Supabase Storage（使用 service role key）
+                upload_url = f"{SUPABASE_URL}/storage/v1/object/bioquest-ebooks/{file_path}"
+                headers = {
+                    "Authorization": f"Bearer {SUPABASE_SERVICE_ROLE_KEY}",
+                    "apikey": SUPABASE_SERVICE_ROLE_KEY,
+                    "Content-Type": content_type,
+                    "x-upsert": "true"
+                }
+                req_obj = urllib.request.Request(
+                    upload_url, data=file_bytes, headers=headers, method="POST"
+                )
+                try:
+                    with _NO_PROXY_OPENER.open(req_obj, timeout=60) as resp:
+                        resp_body = resp.read().decode("utf-8", errors="ignore")
+                        if resp.status >= 400:
+                            log.error(f"[ebook-upload] Storage 返回 {resp.status}: {resp_body}")
+                            self._json(resp.status, {"error": f"Storage 上传失败: {resp_body}"}); return
+                except urllib.error.HTTPError as he:
+                    err_body = he.read().decode("utf-8", errors="ignore")
+                    log.error(f"[ebook-upload] HTTPError {he.code}: {err_body}")
+                    self._json(he.code, {"error": f"Storage 上传失败: {err_body}"}); return
+
+                # 构造公开访问 URL（bucket 设为 public）
+                public_url = f"{SUPABASE_URL}/storage/v1/object/public/bioquest-ebooks/{file_path}"
+                log.info(f"[ebook-upload] 上传成功: {file_path} ({len(file_bytes)} bytes)")
+                self._json(200, {
+                    "ok": True,
+                    "file_path": file_path,
+                    "public_url": public_url,
+                    "size": len(file_bytes)
+                })
+            except Exception as e:
+                log.error(f"/admin/ebook-upload 异常: {e}")
+                self._json(500, {"error": f"上传失败: {e}"})
+
+        elif self.path == "/admin/ebook-delete":
+            # 管理员删除 Storage 中的 PDF 电子书
+            # 接收 JSON: { file_path }
+            try:
+                if not _check_admin_authorization(self.headers):
+                    self._json(401, {"error": "未授权：需要管理员密钥"}); return
+                if not SUPABASE_SERVICE_ROLE_KEY:
+                    self._json(503, {"error": "服务端未配置 SUPABASE_SERVICE_ROLE_KEY，无法删除"}); return
+                try:
+                    req = self._read_body()
+                except Exception:
+                    self._json(400, {"error": "invalid json"}); return
+
+                file_path = (req.get("file_path") or "").strip()
+                if not file_path:
+                    self._json(400, {"error": "缺少 file_path"}); return
+
+                # 删除 Storage 对象（使用 service role key）
+                delete_url = f"{SUPABASE_URL}/storage/v1/object/bioquest-ebooks/{file_path}"
+                headers = {
+                    "Authorization": f"Bearer {SUPABASE_SERVICE_ROLE_KEY}",
+                    "apikey": SUPABASE_SERVICE_ROLE_KEY,
+                }
+                req_obj = urllib.request.Request(delete_url, headers=headers, method="DELETE")
+                try:
+                    with _NO_PROXY_OPENER.open(req_obj, timeout=30) as resp:
+                        resp.read()
+                except urllib.error.HTTPError as he:
+                    err_body = he.read().decode("utf-8", errors="ignore")
+                    # 404 表示文件不存在，视为删除成功
+                    if he.code != 404:
+                        log.error(f"[ebook-delete] HTTPError {he.code}: {err_body}")
+                        self._json(he.code, {"error": f"Storage 删除失败: {err_body}"}); return
+                except Exception as e:
+                    log.warning(f"[ebook-delete] 删除异常（可能文件不存在）: {e}")
+
+                log.info(f"[ebook-delete] 删除成功: {file_path}")
+                self._json(200, {"ok": True, "deleted_path": file_path})
+            except Exception as e:
+                log.error(f"/admin/ebook-delete 异常: {e}")
                 self._json(500, {"error": f"删除失败: {e}"})
 
         elif self.path == "/chat":

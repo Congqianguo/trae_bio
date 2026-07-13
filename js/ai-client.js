@@ -1,18 +1,21 @@
 /**
  * ============================================================
  * BioQuest — 前端 AI 客户端（纯前端，无 server.py 依赖）
- * 直连用户配置的 LLM API（DeepSeek/智谱/通义/Kimi/NVIDIA/SiliconFlow）
- * 修复 P0-2：移除硬编码 API Key，开发期默认 Key 通过 server.py 代理
+ * 默认使用智谱 GLM-4-Flash（免费），支持 Metaso 知识库作为备选
+ * 支持 DeepSeek/智谱/通义/Kimi/NVIDIA/SiliconFlow 作为备选
  * ============================================================
  */
-
 (function () {
   'use strict';
 
+  // 知识库 ID（从 .env 注入，由 server.py 读取并注入到前端）
+  var METASO_SUBJECT_ID = '2045811707737636864';
+
   // 服务商 → base_url + 默认模型
   var PROVIDER_MAP = {
-    deepseek:    { base: 'https://api.deepseek.com/v1', defaultModel: 'deepseek-chat', name: 'DeepSeek' },
     zhipu:       { base: 'https://open.bigmodel.cn/api/paas/v4', defaultModel: 'glm-4-flash', name: '智谱 GLM' },
+    metaso:      { base: 'https://metaso.cn/api/v1', defaultModel: 'gpt-3.5-turbo', name: '秘塔 Metaso' },
+    deepseek:    { base: 'https://api.deepseek.com/v1', defaultModel: 'deepseek-chat', name: 'DeepSeek' },
     qwen:        { base: 'https://dashscope.aliyuncs.com/compatible-mode/v1', defaultModel: 'qwen-turbo', name: '通义千问' },
     moonshot:    { base: 'https://api.moonshot.cn/v1', defaultModel: 'moonshot-v1-8k', name: 'Kimi' },
     nvidia:      { base: 'https://integrate.api.nvidia.com/v1', defaultModel: 'meta/llama-3.3-70b-instruct', name: 'NVIDIA NIM' },
@@ -28,8 +31,8 @@
     nvidia:      { base: 'https://integrate.api.nvidia.com/v1', model: 'meta/llama-3.2-90b-vision-instruct', name: 'NVIDIA Llama-Vision' }
   };
 
-  // 开发期默认使用智谱 GLM-4-Flash（免费模型）
-  // 用户可在「我的 → 设置」配置个人 API Key 覆盖默认值
+  // 默认使用智谱 GLM-4-Flash（免费，稳定）
+  // 注：Metaso 余额已耗尽（errCode:3000），切换到智谱作为默认
   var DEFAULT_CFG = {
     provider: 'zhipu',
     apiKey: 'f514e5711cb4485a918099e4c8a7d3e7.lbQMs3NIZtsYZVWF',
@@ -105,13 +108,17 @@
     var model = cfg.model || prov.defaultModel;
     var url = prov.base + '/chat/completions';
 
-    var body = JSON.stringify({
+    var body = {
       model: model,
       messages: opts.messages,
       temperature: opts.temperature != null ? opts.temperature : 0.7,
       max_tokens: opts.maxTokens || 2048,
       stream: true
-    });
+    };
+    // 秘塔知识库：注入 subject_id
+    if (cfg.provider === 'metaso' && METASO_SUBJECT_ID) {
+      body.subject_id = METASO_SUBJECT_ID;
+    }
 
     return fetch(url, {
       method: 'POST',
@@ -120,7 +127,7 @@
         'Authorization': 'Bearer ' + cfg.apiKey,
         'Accept': 'text/event-stream'
       },
-      body: body,
+      body: JSON.stringify(body),
       signal: opts.signal
     }).then(function (resp) {
       if (!resp.ok) {
@@ -134,9 +141,56 @@
       return _pumpSse(resp, opts);
     }).catch(function (err) {
       if (err.name === 'AbortError') return;
-      // 网络错误（CORS / 连接失败）—— 不再回退到 /chat 后端（纯前端项目无后端）
-      // 直接把错误透传给用户，避免无声失败
-      console.warn('[ai-client] 直连失败:', err.message);
+      // 流式失败 → 自动回退非流式
+      console.warn('[ai-client] 流式失败，回退非流式:', err.message);
+      _streamFallbackToChat(opts, cfg, model);
+    });
+  }
+
+  // 流式失败时回退到非流式（Metaso 等API流式不稳定时使用）
+  function _streamFallbackToChat(opts, cfg, model) {
+    var prov = PROVIDER_MAP[cfg.provider] || PROVIDER_MAP.metaso;
+    var url = prov.base + '/chat/completions';
+    var body = {
+      model: model || cfg.model || prov.defaultModel,
+      messages: opts.messages,
+      temperature: opts.temperature != null ? opts.temperature : 0.7,
+      max_tokens: opts.maxTokens || 2048,
+      stream: false
+    };
+    if (cfg.provider === 'metaso' && METASO_SUBJECT_ID) {
+      body.subject_id = METASO_SUBJECT_ID;
+    }
+    fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + cfg.apiKey
+      },
+      body: JSON.stringify(body),
+      signal: opts.signal
+    }).then(function (resp) {
+      if (!resp.ok) {
+        return resp.text().then(function (txt) {
+          var msg = 'HTTP ' + resp.status;
+          try { var j = JSON.parse(txt); if (j.message) msg += '：' + j.message; if (j.error && j.error.message) msg += '：' + j.error.message; } catch (e) {}
+          throw new Error(msg);
+        });
+      }
+      return resp.json();
+    }).then(function (data) {
+      // 检查 Metaso 错误格式
+      if (data.code && data.code !== 200) {
+        throw new Error(data.message || 'API 返回错误码 ' + data.code);
+      }
+      var content = data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+      if (!content) {
+        throw new Error('API 返回内容为空');
+      }
+      if (opts.onChunk) opts.onChunk(content);
+      if (opts.onDone) opts.onDone();
+    }).catch(function (err) {
+      if (err.name === 'AbortError') return;
       if (opts.onError) opts.onError(err);
     });
   }
@@ -155,19 +209,24 @@
     var model = cfg.model || prov.defaultModel;
     var url = prov.base + '/chat/completions';
 
+    var body = {
+        model: model,
+        messages: opts.messages,
+        temperature: opts.temperature != null ? opts.temperature : 0.3,
+        max_tokens: opts.maxTokens || 1024,
+        stream: false
+      };
+      if (cfg.provider === 'metaso' && METASO_SUBJECT_ID) {
+        body.subject_id = METASO_SUBJECT_ID;
+      }
+
     return fetch(url, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'Authorization': 'Bearer ' + cfg.apiKey
       },
-      body: JSON.stringify({
-        model: model,
-        messages: opts.messages,
-        temperature: opts.temperature != null ? opts.temperature : 0.3,
-        max_tokens: opts.maxTokens || 1024,
-        stream: false
-      }),
+      body: JSON.stringify(body),
       signal: opts.signal
     }).then(function (resp) {
       if (!resp.ok) {
@@ -189,10 +248,10 @@
     var reader = resp.body.getReader();
     var decoder = new TextDecoder();
     var buffer = '';
-    // 超时看门狗：若 60 秒内无任何数据，自动中止并触发 onDone（防止连接挂起导致卡死）
     var IDLE_TIMEOUT = 60000;
     var idleTimer = null;
     var aborted = false;
+    var firstChunk = true;
 
     function clearIdle() {
       if (idleTimer) { clearTimeout(idleTimer); idleTimer = null; }
@@ -220,6 +279,26 @@
           return;
         }
         buffer += decoder.decode(result.value, { stream: true });
+
+        // 首次收到数据时检测非 SSE 错误响应
+        if (firstChunk) {
+          firstChunk = false;
+          var peek = buffer.trim();
+          // 检测 JSON 错误响应（如 {"code":5000,"message":"..."}）
+          if (peek.charAt(0) === '{') {
+            try {
+              var errObj = JSON.parse(peek);
+              if (errObj.code || errObj.error) {
+                var errMsg = errObj.message || (errObj.error && errObj.error.message) || 'API 返回错误';
+                aborted = true;
+                try { reader.cancel(); } catch (e) {}
+                if (opts.onError) opts.onError(new Error(errMsg));
+                return;
+              }
+            } catch (e) { /* 不是完整 JSON，继续 SSE 解析 */ }
+          }
+        }
+
         var lines = buffer.split('\n');
         buffer = lines.pop();
 
@@ -231,12 +310,9 @@
             var obj = JSON.parse(line.slice(6));
             var delta = obj.choices && obj.choices[0] && obj.choices[0].delta;
             if (!delta) continue;
-            // 正式回复内容
             if (delta.content && opts.onChunk) {
               opts.onChunk(delta.content);
             }
-            // 思考型模型的推理过程（reasoning_content / reasoning）——跳过不输出给用户，
-            // 但只要收到推理 token 就说明连接活跃，resetIdle 已在上面处理
           } catch (e) { /* 忽略解析错误 */ }
         }
         return pump();
@@ -244,7 +320,6 @@
         clearIdle();
         if (aborted) return;
         if (err && err.name === 'AbortError') return;
-        // 读取异常时视为结束，避免卡死
         if (opts.onDone) opts.onDone();
       });
     }
@@ -526,8 +601,8 @@
     var stageCfg = STAGE_MODEL_MAP[stage] || STAGE_MODEL_MAP.quick_qa;
     var cfg = loadConfig();
 
-    // 如果用户未配置强模型，stageCfg.preferStrong 也无意义，统一用免费默认
-    var useStrong = stageCfg.preferStrong && cfg.apiKey && cfg.provider !== 'zhipu';
+    // Metaso 使用单一模型，不需要 preferStrong 切换
+    var useStrong = stageCfg.preferStrong && cfg.apiKey && cfg.provider !== 'zhipu' && cfg.provider !== 'metaso';
 
     var callOpts = {
       messages: messages,
@@ -570,6 +645,7 @@
     callByStage: callByStage,
     STAGE_MODEL_MAP: STAGE_MODEL_MAP,
     PROVIDER_MAP: PROVIDER_MAP,
-    VISION_MODELS: VISION_MODELS
+    VISION_MODELS: VISION_MODELS,
+    METASO_SUBJECT_ID: METASO_SUBJECT_ID
   };
 })();

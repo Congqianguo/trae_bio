@@ -978,9 +978,14 @@ async function adminApiCall(method, endpoint, body = null) {
 
 // 使用 fetch() 直接调用 Supabase REST API，避免 Supabase JS 客户端内部取消请求导致 net::ERR_ABORTED
 async function adminFetchRest(method, table, queryParams, body) {
+  // 公开表（社区帖子、社区评论、profiles 等）必须用 anon key 拉取，
+  // 避免登录用户的 RLS 策略限制（如 auth.uid() = author_id 导致只能看自己发的）
+  // 管理员专属操作（更新/删除/插入）才用 session token
+  var PUBLIC_TABLES = ['community_posts', 'community_comments', 'profiles', 'checkins', 'questions'];
+  var useAnon = PUBLIC_TABLES.indexOf(table) >= 0 && method === 'GET';
   var sb = (typeof window.getSupabase === 'function') ? window.getSupabase() : null;
   var token = null;
-  if (sb) {
+  if (sb && !useAnon) {
     try {
       var { data } = await sb.auth.getSession();
       token = (data && data.session && data.session.access_token) || null;
@@ -1075,7 +1080,7 @@ async function handleAdminSupabaseCall(method, endpoint, body) {
         // Add search filter if provided
         if (searchMatch && searchMatch[1]) {
           var searchTerm = decodeURIComponent(searchMatch[1]);
-          queryParams += '&or=(question.ilike.*' + encodeURIComponent(searchTerm) + '*,concept.ilike.*' + encodeURIComponent(searchTerm) + '*,subject.ilike.*' + encodeURIComponent(searchTerm) + '*)';
+          queryParams += '&or=(id.ilike.*' + encodeURIComponent(searchTerm) + '*,question.ilike.*' + encodeURIComponent(searchTerm) + '*,concept.ilike.*' + encodeURIComponent(searchTerm) + '*,subject.ilike.*' + encodeURIComponent(searchTerm) + '*)';
         }
         // Add module filter if provided
         if (moduleMatch && moduleMatch[1]) {
@@ -1469,6 +1474,46 @@ async function deleteCommunityComment(commentId) {
   const result = await adminApiCall('DELETE', `/admin/community/comments/${encodeURIComponent(commentId)}`);
   return result.ok;
 }
+
+/* ===== 举报管理 API ===== */
+async function getCommunityReports() {
+  // 直接用 anon REST 查询举报表（如果表不存在会返回空，不影响页面）
+  try {
+    var result = await adminFetchRest('GET', 'community_reports', 'select=*&order=created_at.desc&limit=200', null);
+    if (result.ok && Array.isArray(result.data)) {
+      return { reports: result.data };
+    }
+    // 表不存在的错误
+    if (result._raw && (result._raw.code === 'PGRST205' || result._raw.code === '42P01')) {
+      return { reports: [], _missing_table: true };
+    }
+  } catch (e) {
+    console.warn('[Admin] 查询举报表失败:', e.message);
+  }
+  return { reports: [], _missing_table: true };
+}
+
+async function dismissCommunityReport(reportId) {
+  try {
+    var result = await adminFetchRest('DELETE', 'community_reports', 'id=eq.' + encodeURIComponent(reportId), null);
+    return result.ok;
+  } catch (e) {
+    return false;
+  }
+}
+
+window.dismissCommunityReport = dismissCommunityReport;
+
+// 驳回指定帖子的所有举报（按 post_id 批量删除举报记录）
+async function dismissReportsByPostId(postId) {
+  try {
+    var result = await adminFetchRest('DELETE', 'community_reports', 'post_id=eq.' + encodeURIComponent(postId), null);
+    return result.ok;
+  } catch (e) {
+    return false;
+  }
+}
+window.dismissReportsByPostId = dismissReportsByPostId;
 
 /* ===== 反馈管理 API ===== */
 async function getFeedbacks() {
@@ -1991,6 +2036,7 @@ function renderUsersTab(container, users) {
 let _adminQuestionPage = 1;
 let _adminQuestionSearch = '';
 let _adminQuestionModule = '';
+let _adminQuestionTarget = '';
 
 /* ===== 卡片管理标签 ===== */
 let _adminCardPage = 1;
@@ -2002,11 +2048,12 @@ let _adminCommunityPostPage = 1;
 let _adminCommunityPostSearch = '';
 
 async function renderCommunityTab(container) {
-  let postsData, mutesData, loadError = '', fallbackSource = '';
+  let postsData, mutesData, reportsData, loadError = '', fallbackSource = '';
   try {
-    [postsData, mutesData] = await Promise.all([
+    [postsData, mutesData, reportsData] = await Promise.all([
       getCommunityPosts({ page: _adminCommunityPostPage, search: _adminCommunityPostSearch }),
-      getCommunityMutes()
+      getCommunityMutes(),
+      getCommunityReports()
     ]);
   } catch (e) {
     loadError = e && e.message ? e.message : '加载失败';
@@ -2015,14 +2062,29 @@ async function renderCommunityTab(container) {
 
   let posts = (postsData && postsData.posts) || [];
   let totalPosts = (postsData && postsData.total) || 0;
-  // 修复：Supabase 是唯一真实数据源，不再 fallback 到 data/community.json
-  // 当 Supabase 返回空时，明确提示「Supabase 没有帖子」，避免与 AI 种子帖混淆
+
+  // 兜底：如果通过管理员 API 路径拿不到帖子（认证状态异常等），直接用 anon REST 查询公开表
+  if (posts.length === 0 && !loadError) {
+    try {
+      var directResult = await adminFetchRest('GET', 'community_posts', 'select=*&order=created_at.desc&limit=100', null);
+      if (directResult.ok && Array.isArray(directResult.data) && directResult.data.length > 0) {
+        posts = directResult.data;
+        totalPosts = directResult.data.length;
+        fallbackSource = 'anon-direct';
+        console.log('[Admin] 通过 anon 直连获取到帖子:', posts.length, '条');
+      }
+    } catch (e2) {
+      console.error('[Admin] anon 直连也失败:', e2);
+    }
+  }
+
   window._adminCurrentPosts = posts; // 保存当前帖子列表供详情视图使用
   var postPage = (postsData && postsData.page) || 1;
   var postPerPage = (postsData && postsData.per_page) || 20;
   var postTotalPages = Math.ceil(totalPosts / postPerPage);
 
   var mutes = (mutesData && mutesData.mutes) || [];
+  var reports = (reportsData && reportsData.reports) || [];
 
   let html = `
     <div class="admin-stats-row">
@@ -2043,8 +2105,8 @@ async function renderCommunityTab(container) {
       <div class="admin-stat-card">
         <div class="admin-stat-icon admin-stat-icon--blue">${ICONS.shield}</div>
         <div>
-          <div class="admin-stat-num">--</div>
-          <div class="admin-stat-label">社区管理</div>
+          <div class="admin-stat-num">${reports.length}</div>
+          <div class="admin-stat-label">待处理举报</div>
         </div>
       </div>
     </div>
@@ -2185,6 +2247,76 @@ async function renderCommunityTab(container) {
                     <div class="admin-table-actions">
                       <button class="admin-btn admin-btn--ghost" onclick="handleUnmuteUser('${mute.user_id || mute.username || ''}')">
                         解除禁言
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  html += '</div>';
+
+  // 举报管理
+  html += `
+    <div class="admin-section">
+      <div class="admin-section-header">
+        <div class="admin-section-title">
+          ${ICONS.shield}
+          举报管理
+        </div>
+        <span class="admin-section-badge">${reports.length} 条举报</span>
+      </div>
+  `;
+
+  if (reportsData && reportsData._missing_table) {
+    html += `<div class="admin-empty"><div class="admin-empty-icon">${ICONS.shield}</div><div class="admin-empty-text">举报表未创建</div><div style="font-size:0.82rem;color:var(--text-muted);margin-top:8px;">请在 Supabase SQL Editor 中运行 <code>sql/migration_v5_reports.sql</code> 创建 community_reports 表</div></div>`;
+  } else if (reports.length === 0) {
+    html += `<div class="admin-empty"><div class="admin-empty-icon">${ICONS.shield}</div><div class="admin-empty-text">暂无举报</div></div>`;
+  } else {
+    // 按 post_id 分组，显示每篇被举报的帖子
+    var reportsByPost = {};
+    reports.forEach(function(r) {
+      var pid = r.post_id;
+      if (!reportsByPost[pid]) reportsByPost[pid] = [];
+      reportsByPost[pid].push(r);
+    });
+
+    html += `
+      <div class="admin-table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>帖子 ID</th>
+              <th>举报次数</th>
+              <th>举报原因</th>
+              <th>举报时间</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${Object.keys(reportsByPost).map(pid => {
+              var postReports = reportsByPost[pid];
+              var reasons = postReports.map(r => escapeHtml(r.reason || '(无)')).join('<br>');
+              var times = postReports.map(r => r.created_at ? new Date(r.created_at).toLocaleString('zh-CN', {month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}) : '--').join('<br>');
+              return `
+                <tr data-post-id="${escapeHtml(pid)}">
+                  <td style="font-family:var(--font-mono,monospace);font-size:0.78rem;color:var(--text-muted);">${escapeHtml(pid.substring(0, 8))}...</td>
+                  <td><span class="admin-q-tag" style="background:rgba(192,85,58,0.12);color:var(--color-error);">${postReports.length}</span></td>
+                  <td style="max-width:300px;color:var(--text-secondary);font-size:0.82rem;">${reasons}</td>
+                  <td style="font-size:0.78rem;color:var(--text-muted);white-space:nowrap;">${times}</td>
+                  <td>
+                    <div class="admin-table-actions">
+                      <button class="admin-btn admin-btn--ghost" onclick="handleDismissReport('${escapeHtml(pid)}')">
+                        驳回举报
+                      </button>
+                      <button class="admin-btn admin-btn--danger" onclick="handleDeleteReportedPost('${escapeHtml(pid)}')">
+                        ${ICONS.trash}
+                        删除帖子
                       </button>
                     </div>
                   </td>
@@ -2620,8 +2752,65 @@ if (!document.getElementById('admin-toast-styles')) {
 
 /* ===== 题目管理标签 ===== */
 
+// 渲染题目选项 HTML（兼容数组与对象两种格式）
+function _renderQuestionOptionsHtml(options) {
+  if (!options) return '';
+  // 数组格式：["选项A", "选项B", ...]
+  if (Array.isArray(options) && options.length > 0) {
+    const visible = options.slice(0, 4);
+    const rest = options.length - visible.length;
+    let html = '<div class="admin-q-options">';
+    visible.forEach(function (opt, i) {
+      html += '<div>' + String.fromCharCode(65 + i) + '. ' + escapeHtml(String(opt)) + '</div>';
+    });
+    if (rest > 0) html += '<div>...还有 ' + rest + ' 个选项</div>';
+    html += '</div>';
+    return html;
+  }
+  // 对象格式：{"A": "...", "B": "..."}
+  if (typeof options === 'object' && options !== null) {
+    const keys = Object.keys(options).sort();
+    if (keys.length === 0) return '';
+    const visible = keys.slice(0, 4);
+    const rest = keys.length - visible.length;
+    let html = '<div class="admin-q-options">';
+    visible.forEach(function (k) {
+      html += '<div>' + escapeHtml(k) + '. ' + escapeHtml(String(options[k])) + '</div>';
+    });
+    if (rest > 0) html += '<div>...还有 ' + rest + ' 个选项</div>';
+    html += '</div>';
+    return html;
+  }
+  return '';
+}
+
+// 渲染 MTF 子题 HTML
+function _renderSubQuestionsHtml(subs) {
+  if (!Array.isArray(subs) || subs.length === 0) return '';
+  let html = '<div class="admin-q-options" style="border-left:2px solid rgba(168,85,247,0.3);padding-left:8px;margin-top:4px;">';
+  subs.slice(0, 4).forEach(function (s) {
+    const label = s.label || '';
+    const text = s.text || '';
+    const ans = s.answer === true ? ' ✓' : (s.answer === false ? ' ✗' : '');
+    html += '<div><strong>' + escapeHtml(String(label)) + '.</strong> ' + escapeHtml(String(text)) + '<span style="color:' + (s.answer === true ? '#10b981' : (s.answer === false ? '#ef4444' : '#999')) + ';">' + ans + '</span></div>';
+  });
+  if (subs.length > 4) html += '<div>...还有 ' + (subs.length - 4) + ' 个子题</div>';
+  html += '</div>';
+  return html;
+}
+
 function renderQuestionsTab(container, questionsData) {
-  const questions = questionsData.questions || [];
+  const allQuestions = questionsData.questions || [];
+  // 客户端按 target 过滤（Supabase 无 target 列，从 difficulty 推断）
+  const questions = _adminQuestionTarget ? allQuestions.filter(q => {
+    const t = q.target || (function() {
+      const d = String(q.difficulty || '').toLowerCase();
+      if (d === 'basic' || d === 'easy') return 'high_school';
+      if (d === 'national' || d === 'league' || d === 'hard') return 'competition';
+      return 'both';
+    })();
+    return t === _adminQuestionTarget;
+  }) : allQuestions;
   const totalQ = questionsData.total || questions.length;
   const modules = questionsData.modules || [];
   const currentPage = questionsData.page || 1;
@@ -2703,8 +2892,11 @@ function renderQuestionsTab(container, questionsData) {
           <textarea class="admin-form-textarea" id="q-options" placeholder="选项A&#10;选项B&#10;选项C&#10;选项D" required></textarea>
         </div>
         <div class="admin-form-group">
-          <label class="admin-form-label">答案</label>
-          <input type="text" class="admin-form-input" id="q-answer" placeholder="例如：1" required>
+          <label class="admin-form-label">答案（TTFF 格式）</label>
+          <input type="text" class="admin-form-input" id="q-answer" placeholder="如：TTFF（T=对，F=错）" required>
+          <div style="font-size:0.72rem;color:var(--text-muted,#8a8a8a);margin-top:4px;line-height:1.5;">
+            按选项顺序填 T/F。如 4 选项选 A → <code>TFFF</code>；选 AB → <code>TTFF</code>；判断题 → <code>T</code> 或 <code>F</code>
+          </div>
         </div>
         <div class="admin-form-group">
           <label class="admin-form-label">难度（1-5）</label>
@@ -2729,14 +2921,21 @@ function renderQuestionsTab(container, questionsData) {
         <span class="admin-section-badge">${totalQ} 题</span>
       </div>
 
-      <div style="display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap;">
+      <div style="display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap;align-items:center;">
         <div style="flex:1;min-width:200px;position:relative;">
           <input type="text" class="admin-form-input" id="admin-q-search" placeholder="搜索 ID、题目、科目、知识点..." value="${_adminQuestionSearch}" style="padding-left:36px;">
           <span style="position:absolute;left:12px;top:50%;transform:translateY(-50%);">${ICONS.search}</span>
         </div>
+        <button class="admin-btn admin-btn--primary" id="admin-q-search-btn" style="padding:8px 20px;font-size:0.85rem;white-space:nowrap;">搜索</button>
         <select class="admin-form-select" id="admin-q-module-filter" style="max-width:200px;">
           <option value="">全部模块</option>
           ${modules.map(m => `<option value="${m}" ${m === _adminQuestionModule ? 'selected' : ''}>${m}</option>`).join('')}
+        </select>
+        <select class="admin-form-select" id="admin-q-target-filter" style="max-width:160px;">
+          <option value="">全部目标</option>
+          <option value="high_school" ${_adminQuestionTarget === 'high_school' ? 'selected' : ''}>高考</option>
+          <option value="competition" ${_adminQuestionTarget === 'competition' ? 'selected' : ''}>竞赛</option>
+          <option value="both" ${_adminQuestionTarget === 'both' ? 'selected' : ''}>共通</option>
         </select>
       </div>
   `;
@@ -2745,22 +2944,36 @@ function renderQuestionsTab(container, questionsData) {
     html += `<div class="admin-empty"><div class="admin-empty-icon">${ICONS.inbox}</div><div class="admin-empty-text">暂无题目，请在上方添加</div></div>`;
   } else {
     questions.forEach(q => {
-      const qText = (q.question || '').length > 100 ? (q.question || '').slice(0, 100) + '...' : (q.question || '');
+      // 兼容两种字段命名：question (Supabase 默认) / stem (OCR 入库)
+      const qStem = q.question || q.stem || '';
+      const qText = qStem.length > 100 ? qStem.slice(0, 100) + '...' : qStem;
+      const qExpl = q.explanation || q.analysis || '';
+      // 选项支持数组 ["A","B"] 和对象 {"A":"...","B":"..."} 两种格式
+      const optsHtml = _renderQuestionOptionsHtml(q.options);
+      // 渲染 MTF 子题（sub_questions / subQuestions）
+      const subsHtml = _renderSubQuestionsHtml(q.sub_questions || q.subQuestions);
+      // Supabase 实时查看链接（按 id 拉取单题）
+      const supaLink = q.id
+        ? `<a href="https://supabase.com/dashboard/project/pgkjpuowpxngmxjjlfil/editor/2920?filter=id%3Deq%3A${encodeURIComponent(q.id)}" target="_blank" rel="noopener" class="admin-q-tag" style="background:rgba(99,102,241,0.1);color:#6366f1;text-decoration:none;font-size:0.65rem;cursor:pointer;" title="在 Supabase 中查看">↗ Supabase</a>`
+        : '';
       html += `
         <div class="admin-q-card" data-question-id="${q.id}">
           <div class="admin-q-top">
             <div class="admin-q-body">
-              <div class="admin-q-text" title="${(q.question || '').replace(/"/g, '&quot;')}">${qText}</div>
+              <div class="admin-q-text" title="${qStem.replace(/"/g, '&quot;')}">${escapeHtml(qText)}</div>
               <div class="admin-q-meta">
-                <span class="admin-q-tag" style="background:rgba(59,130,246,0.1);color:#3b82f6;font-family:var(--font-mono,monospace);font-size:0.65rem;">ID: ${q.id}</span>
-                <span class="admin-q-tag admin-q-tag--module">${q.module || ''}</span>
-                <span class="admin-q-tag admin-q-tag--diff">难度 ${q.difficulty || 3}</span>
-                ${q.subject ? `<span class="admin-q-tag admin-q-tag--subject">${q.subject}</span>` : ''}
-                ${q.concept ? `<span class="admin-q-tag" style="background:rgba(16,185,129,0.1);color:#10b981;">${q.concept}</span>` : ''}
+                <span class="admin-q-tag" style="background:rgba(59,130,246,0.1);color:#3b82f6;font-family:var(--font-mono,monospace);font-size:0.65rem;">ID: ${escapeHtml(String(q.id || ''))}</span>
+                ${supaLink}
+                <span class="admin-q-tag admin-q-tag--module">${escapeHtml(q.module || '')}</span>
+                <span class="admin-q-tag admin-q-tag--diff">难度 ${escapeHtml(String(q.difficulty != null ? q.difficulty : 3))}</span>
+                ${q.subject ? `<span class="admin-q-tag admin-q-tag--subject">${escapeHtml(q.subject)}</span>` : ''}
+                ${q.concept ? `<span class="admin-q-tag" style="background:rgba(16,185,129,0.1);color:#10b981;">${escapeHtml(q.concept)}</span>` : ''}
+                ${q.type ? `<span class="admin-q-tag" style="background:rgba(168,85,247,0.1);color:#a855f7;font-size:0.65rem;">${escapeHtml(q.type)}</span>` : ''}
                 ${q.source === 'data' ? '<span class="admin-q-tag" style="background:rgba(107,114,128,0.1);color:#6b7280;">数据文件</span>' : ''}
               </div>
-              ${q.options && Array.isArray(q.options) && q.options.length > 0 ? `<div class="admin-q-options">${q.options.slice(0, 4).map((opt, i) => `<div>${String.fromCharCode(65+i)}. ${opt}</div>`).join('')}${q.options.length > 4 ? `<div>...还有 ${q.options.length - 4} 个选项</div>` : ''}</div>` : ''}
-              ${q.explanation ? `<div class="admin-q-explanation"><strong>解析：</strong>${(q.explanation || '').length > 80 ? (q.explanation || '').slice(0, 80) + '...' : q.explanation}</div>` : ''}
+              ${optsHtml}
+              ${subsHtml}
+              ${qExpl ? `<div class="admin-q-explanation"><strong>解析：</strong>${qExpl.length > 80 ? qExpl.slice(0, 80) + '...' : qExpl}</div>` : ''}
             </div>
             <div class="admin-table-actions">
               <button class="admin-btn admin-btn--ghost" onclick='handleEditQuestion(${JSON.stringify(q).replace(/'/g, "&#39;")})'>
@@ -2818,10 +3031,25 @@ function renderQuestionsTab(container, questionsData) {
           <div class="admin-form-group full">
             <label class="admin-form-label">选项（每行一个）</label>
             <textarea class="admin-form-textarea" id="eq-options" style="min-height:80px;"></textarea>
+            <div style="font-size:0.72rem;color:var(--text-muted,#8a8a8a);margin-top:4px;line-height:1.5;">
+              💡 <strong>选项格式：</strong>每行一个选项，选项数量决定答案长度。<br>
+              • 单选题 / 多选题 / 判断题：直接写选项文字（如：<code>酶是蛋白质</code>）<br>
+              • 多判断题（MTF）：写描述文字即可，无需标注对错（对错统一在「答案」字段用 TTFF 表示）
+            </div>
           </div>
           <div class="admin-form-group">
-            <label class="admin-form-label">答案</label>
-            <input type="text" class="admin-form-input" id="eq-answer">
+            <label class="admin-form-label">答案（TTFF 格式，大小写均可）</label>
+            <input type="text" class="admin-form-input" id="eq-answer" placeholder="如：TTFF / ttff / TfFf">
+            <div style="font-size:0.72rem;color:var(--text-muted,#8a8a8a);margin-top:4px;line-height:1.6;">
+              💡 <strong>答案格式（统一 TTFF）：</strong>按选项顺序，每项用 <code>T</code> 或 <code>F</code> 表示。<br>
+              • <strong>T</strong> = 该选项属于正确答案集合；<strong>F</strong> = 该选项不属于答案集合<br>
+              • 单选题（4 选项）：<code>TFFF</code> 表示选 A；<code>FFTF</code> 表示选 C<br>
+              • 多选题（4 选项）：<code>TTFF</code> 表示选 AB；<code>TFFT</code> 表示选 AD<br>
+              • 判断题（1 选项）：<code>T</code> 表示对；<code>F</code> 表示错<br>
+              • 多判断题：每项 T/F 直接对应该选项描述的真假<br>
+              ⚠️ <strong>「问错的是？」类题目：</strong>T 表示该选项在答案视角下正确（即该选项确实是「错的」、属于答案），F 表示该选项在答案视角下错误（即该选项其实是对的、不属于答案）。<br>
+              例：题目问「下列哪个错误」，答案是 A 和 B 错误 → TTFF 格式填 <code>TTFF</code>（A、B 是答案→T；C、D 不是答案→F）。
+            </div>
           </div>
           <div class="admin-form-group">
             <label class="admin-form-label">类型</label>
@@ -2884,15 +3112,25 @@ function renderQuestionsTab(container, questionsData) {
 
   // 搜索事件
   const searchInput = document.getElementById('admin-q-search');
-  let searchTimer;
-  searchInput.addEventListener('input', () => {
-    clearTimeout(searchTimer);
-    searchTimer = setTimeout(async () => {
-      _adminQuestionSearch = searchInput.value.trim();
-      _adminQuestionPage = 1;
-      const data = await getQuestions({ search: _adminQuestionSearch, module: _adminQuestionModule, page: _adminQuestionPage });
-      if (data) renderQuestionsTab(container, data);
-    }, 300);
+  const searchBtn = document.getElementById('admin-q-search-btn');
+
+  async function doSearch() {
+    _adminQuestionSearch = searchInput.value.trim();
+    _adminQuestionPage = 1;
+    const data = await getQuestions({ search: _adminQuestionSearch, module: _adminQuestionModule, page: _adminQuestionPage });
+    if (data) renderQuestionsTab(container, data);
+  }
+
+  // 搜索按钮点击
+  if (searchBtn) {
+    searchBtn.addEventListener('click', doSearch);
+  }
+  // 回车键触发搜索
+  searchInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      doSearch();
+    }
   });
 
   // 模块筛选
@@ -2903,20 +3141,34 @@ function renderQuestionsTab(container, questionsData) {
     if (data) renderQuestionsTab(container, data);
   });
 
+  // 目标筛选
+  var targetFilter = document.getElementById('admin-q-target-filter');
+  if (targetFilter) {
+    targetFilter.addEventListener('change', async (e) => {
+      _adminQuestionTarget = e.target.value;
+      _adminQuestionPage = 1;
+      const data = await getQuestions({ search: _adminQuestionSearch, module: _adminQuestionModule, page: _adminQuestionPage });
+      if (data) renderQuestionsTab(container, data);
+    });
+  }
+
   // 绑定添加题目表单
   document.getElementById('add-question-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const optionsText = document.getElementById('q-options').value;
-    const options = optionsText.split('\n').map(o => o.trim()).filter(o => o);
+    const lines = optionsText.split('\n').map(o => o.trim()).filter(o => o);
+    const qType = document.getElementById('q-type').value;
+    var parsed = _parseTTFFAnswer(document.getElementById('q-answer').value, qType, lines);
 
     const question = {
       module: document.getElementById('q-module').value,
       question: document.getElementById('q-text').value,
       subject: document.getElementById('q-subject').value,
       concept: document.getElementById('q-concept').value,
-      type: document.getElementById('q-type').value,
-      options: options,
-      answer: document.getElementById('q-answer').value,
+      type: qType,
+      options: lines,
+      sub_questions: parsed.subQuestions,
+      answer: parsed.answer,
       explanation: document.getElementById('q-explanation').value,
       difficulty: parseInt(document.getElementById('q-difficulty').value)
     };
@@ -3100,22 +3352,143 @@ window.handleDeleteQuestion = async function(id) {
 /* ===== 题目编辑相关 ===== */
 let _editQuestionTags = [];
 
+/**
+ * 将存储格式的答案转换为 TTFF 格式（用于编辑表单显示）
+ * 支持的存储格式：
+ *   - 单选/多选：answer = "A" / "AB" / "ACD"（字母组合）
+ *   - 判断题：answer = "T" / "F"
+ *   - MTF：sub_questions = [{answer: true/false}, ...]
+ *   - 对象格式：answer = {"A": true, "B": false, ...}
+ * @returns {string} TTFF 字符串（如 "TTFF"）
+ */
+function _answerToTTFF(answer, qType, optionCount, subQuestions) {
+  // MTF：从 sub_questions 转换
+  if (Array.isArray(subQuestions) && subQuestions.length > 0) {
+    return subQuestions.map(function (s) {
+      return s.answer === true ? 'T' : 'F';
+    }).join('');
+  }
+  // 对象格式：{"A": true, "B": false, ...}
+  if (answer && typeof answer === 'object' && !Array.isArray(answer)) {
+    var keys = Object.keys(answer).sort();
+    return keys.map(function (k) {
+      return answer[k] === true ? 'T' : 'F';
+    }).join('');
+  }
+  var ans = String(answer || '').toUpperCase().trim();
+  if (!ans) return '';
+  // 判断题：T/F 直接返回
+  if (qType === 'judgment' || (ans.length === 1 && (ans === 'T' || ans === 'F'))) {
+    return ans;
+  }
+  // 已经是 TTFF 格式（纯 T/F 组成）
+  if (/^[TF]+$/i.test(ans)) {
+    return ans.toUpperCase();
+  }
+  // 字母格式：A/B/C/D → TTFF
+  if (/^[A-Z]+$/.test(ans)) {
+    var n = optionCount || ans.length;
+    var arr = new Array(n).fill('F');
+    for (var i = 0; i < ans.length; i++) {
+      var idx = ans.charCodeAt(i) - 65; // A=0, B=1, ...
+      if (idx >= 0 && idx < n) arr[idx] = 'T';
+    }
+    return arr.join('');
+  }
+  // 逗号分隔格式：A:T,B:F → TTFF
+  if (ans.indexOf(':') >= 0 || ans.indexOf('，') >= 0 || ans.indexOf(',') >= 0) {
+    var parts = ans.split(/[,，]/);
+    var map = {};
+    parts.forEach(function (p) {
+      var m = p.match(/([A-Z])\s*[:：]\s*([TF])/i);
+      if (m) map[m[1].toUpperCase()] = m[2].toUpperCase();
+    });
+    var keys2 = Object.keys(map).sort();
+    return keys2.map(function (k) { return map[k] || 'F'; }).join('');
+  }
+  return ans;
+}
+
+/**
+ * 将 TTFF 格式的答案输入转换为存储格式
+ * @returns {{answer: string, subQuestions: Array|undefined}}
+ */
+function _parseTTFFAnswer(ttff, qType, optionLines) {
+  var raw = String(ttff || '').toUpperCase().trim();
+  var n = optionLines.length;
+  var result = { answer: '', subQuestions: undefined };
+
+  if (!raw) return result;
+
+  // 确保只含 T/F
+  var clean = raw.replace(/[^TF]/gi, '').toUpperCase();
+  if (!clean) return result;
+
+  // 判断题：直接存 T/F
+  if (qType === 'judgment' || n === 1) {
+    result.answer = clean.charAt(0);
+    return result;
+  }
+
+  // MTF：转换为 sub_questions
+  if (qType === 'mtf' || qType === 'multi_judge') {
+    var subs = [];
+    for (var i = 0; i < n && i < clean.length; i++) {
+      subs.push({
+        label: String.fromCharCode(65 + i),
+        text: optionLines[i] || '',
+        answer: clean.charAt(i) === 'T'
+      });
+    }
+    result.subQuestions = subs;
+    result.answer = ''; // MTF 不用 answer 字段
+    return result;
+  }
+
+  // 单选/多选：TTFF → 字母组合
+  var letters = '';
+  for (var j = 0; j < n && j < clean.length; j++) {
+    if (clean.charAt(j) === 'T') {
+      letters += String.fromCharCode(65 + j);
+    }
+  }
+  result.answer = letters;
+  return result;
+}
+
 window.handleEditQuestion = function(qData) {
   const modal = document.getElementById('admin-question-modal');
   if (!modal) return;
 
   document.getElementById('eq-id').value = qData.id || '';
   document.getElementById('eq-module').value = qData.module || 'module_1';
-  document.getElementById('eq-question').value = qData.question || '';
-  document.getElementById('eq-answer').value = qData.answer || '';
+  document.getElementById('eq-question').value = qData.question || qData.stem || '';
   document.getElementById('eq-type').value = qData.type || 'single';
   document.getElementById('eq-subject').value = qData.subject || '';
   document.getElementById('eq-concept').value = qData.concept || '';
-  document.getElementById('eq-explanation').value = qData.explanation || '';
+  document.getElementById('eq-explanation').value = qData.explanation || qData.analysis || '';
 
-  // 选项
-  const options = qData.options || [];
-  document.getElementById('eq-options').value = options.join('\n');
+  // 选项（兼容数组、对象、sub_questions 三种格式）
+  const options = qData.options;
+  const subQuestions = qData.sub_questions || qData.subQuestions;
+  let optionsText = '';
+  let optionCount = 0;
+  if (Array.isArray(options) && options.length > 0) {
+    optionsText = options.join('\n');
+    optionCount = options.length;
+  } else if (options && typeof options === 'object' && !Array.isArray(options) && Object.keys(options).length > 0) {
+    var sortedKeys = Object.keys(options).sort();
+    optionsText = sortedKeys.map(function (k) { return options[k]; }).join('\n');
+    optionCount = sortedKeys.length;
+  } else if (Array.isArray(subQuestions) && subQuestions.length > 0) {
+    // MTF：只回填选项文字，对错统一在答案字段用 TTFF 表示
+    optionsText = subQuestions.map(function (s) { return (s.text || ''); }).join('\n');
+    optionCount = subQuestions.length;
+  }
+  document.getElementById('eq-options').value = optionsText;
+
+  // 答案：将存储格式转换为 TTFF 格式显示
+  document.getElementById('eq-answer').value = _answerToTTFF(qData.answer, qData.type, optionCount, subQuestions);
 
   // 难度
   const diff = qData.difficulty || 3;
@@ -3169,16 +3542,35 @@ window.handleEditQuestion = function(qData) {
     const submitBtn = document.getElementById('eq-submit-btn');
     const qid = document.getElementById('eq-id').value;
     const optionsText = document.getElementById('eq-options').value;
-    const options = optionsText.split('\n').map(o => o.trim()).filter(o => o);
+    const qType = document.getElementById('eq-type').value;
+    
+    // 解析选项文本 + TTFF 答案
+    const lines = optionsText.split('\n').map(o => o.trim()).filter(o => o);
+    let options = [];
+    let subQuestions = [];
+    var ttffInput = document.getElementById('eq-answer').value;
+    var parsed = _parseTTFFAnswer(ttffInput, qType, lines);
+
+    if (qType === 'mtf' || qType === 'multi_judge') {
+      // MTF：选项为纯文字数组，答案在 sub_questions
+      subQuestions = parsed.subQuestions || lines.map(function(line, i) {
+        return { label: String.fromCharCode(65 + i), text: line, answer: null };
+      });
+      options = [];
+    } else {
+      // 单选/判断/多选：选项为数组，答案为字母组合或 T/F
+      options = lines;
+    }
 
     const updateData = {
       module: document.getElementById('eq-module').value,
       question: document.getElementById('eq-question').value,
       subject: document.getElementById('eq-subject').value,
       concept: document.getElementById('eq-concept').value,
-      type: document.getElementById('eq-type').value,
+      type: qType,
       options: options,
-      answer: document.getElementById('eq-answer').value,
+      sub_questions: subQuestions.length > 0 ? subQuestions : undefined,
+      answer: parsed.answer,
       explanation: document.getElementById('eq-explanation').value,
       difficulty: parseInt(document.getElementById('eq-difficulty').value),
       tags: _editQuestionTags,
@@ -3338,6 +3730,34 @@ window.handleDeleteCommunityPost = async function(id) {
     } else {
       showAdminToast('删除失败，请重试', 'error');
     }
+  }
+};
+
+// 驳回指定帖子的所有举报（保留帖子，仅清除举报记录）
+window.handleDismissReport = async function(postId) {
+  if (!postId) return;
+  if (!confirm('确定驳回此帖子的所有举报？举报记录将被清除，帖子保留。')) return;
+  const ok = await dismissReportsByPostId(postId);
+  if (ok) {
+    showAdminToast('已驳回该帖子的所有举报', 'success');
+    const container = document.getElementById('admin-tab-content');
+    if (container) await renderCommunityTab(container);
+  } else {
+    showAdminToast('驳回失败，请重试', 'error');
+  }
+};
+
+// 删除被举报的帖子（帖子删除后举报记录由 ON DELETE CASCADE 自动清除）
+window.handleDeleteReportedPost = async function(postId) {
+  if (!postId) return;
+  if (!confirm('确定删除此被举报的帖子？此操作不可恢复。')) return;
+  const success = await deleteCommunityPost(postId);
+  if (success) {
+    showAdminToast('帖子已删除', 'success');
+    const container = document.getElementById('admin-tab-content');
+    if (container) await renderCommunityTab(container);
+  } else {
+    showAdminToast('删除失败，请重试', 'error');
   }
 };
 
@@ -3665,7 +4085,7 @@ async function renderEbookTab(container) {
       <div class="admin-section-header">
         <div class="admin-section-title">
           ${ICONS.ebook}
-          电子书结构 — 陈阅增《普通生物学》第4版
+          笔记结构 — 陈阅增《普通生物学》第4版
         </div>
         <div style="display:flex;gap:8px;">
           <a href="ebook.html" target="_blank" class="admin-btn admin-btn--primary" style="text-decoration:none;">
@@ -3835,7 +4255,7 @@ async function renderEbookTab(container) {
       bookData = eval('(' + match[1] + ')');
     }
   } catch(e) {
-    console.warn('[Admin] 无法加载电子书数据:', e);
+    console.warn('[Admin] 无法加载笔记数据:', e);
   }
 
   function updateChapters() {
@@ -3989,7 +4409,8 @@ async function renderEbookTab(container) {
 
     var rows = PDF_BOOKS.map(function(book) {
       var hasPdf = !!status[book.key];
-      var filePath = 'bioquest-ebooks/' + sanitizeBookName(book.name) + '.pdf';
+      // 注意：filePath 不应包含 bucket 名前缀，因为 .from('bioquest-ebooks') 已指定 bucket
+      var filePath = sanitizeBookName(book.name) + '.pdf';
       return '<tr>' +
         '<td class="admin-table-name">' + book.name + '</td>' +
         '<td>' + (hasPdf
@@ -4061,20 +4482,53 @@ async function renderEbookTab(container) {
 
         try {
           showAdminToast('正在上传 ' + bookName + '...', 'info');
-          var result = await sb.storage
-            .from('bioquest-ebooks')
-            .upload(filePath, file, { upsert: true, contentType: 'application/pdf' });
+          // 通过 server.py 代理上传（使用 service role key 绕过 RLS）
+          const fileB64 = await _ocrReadFileAsBase64(file);
 
-          if (result.error) {
-            showAdminToast('上传失败: ' + result.error.message, 'error');
-            return;
+          // 大文件上传带超时和重试，避免 ERR_CONNECTION_RESET
+          const MAX_RETRY = 3;
+          let success = false;
+          for (let attempt = 0; attempt < MAX_RETRY && !success; attempt++) {
+            try {
+              const ctrl = new AbortController();
+              const timeoutId = setTimeout(() => ctrl.abort(), 300000); // 5 分钟超时
+              const res = await fetch('/admin/ebook-upload', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-Admin-Key': _adminSecretKey || '' },
+                body: JSON.stringify({ file_path: filePath, file_b64: fileB64, content_type: 'application/pdf' }),
+                signal: ctrl.signal,
+                keepalive: true
+              });
+              clearTimeout(timeoutId);
+              const data = await res.json().catch(() => ({ error: '响应解析失败' }));
+              if (!res.ok || !data.ok) {
+                var errMsg = data.error || ('HTTP ' + res.status);
+                if (errMsg.indexOf('Bucket not found') >= 0 || errMsg.indexOf('bucket') >= 0) {
+                  errMsg = 'Storage bucket "bioquest-ebooks" 不存在，请在 Supabase Dashboard → Storage 中创建';
+                }
+                if (attempt >= MAX_RETRY - 1) {
+                  showAdminToast('上传失败: ' + errMsg, 'error');
+                  return;
+                }
+                throw new Error(errMsg);
+              }
+              success = true;
+            } catch (chunkErr) {
+              if (attempt >= MAX_RETRY - 1) {
+                showAdminToast('上传失败: ' + (chunkErr.message || '网络错误'), 'error');
+                return;
+              }
+              showAdminToast('重试上传 (' + (attempt + 1) + '/3)...', 'info');
+              await new Promise(r => setTimeout(r, 2000 * (attempt + 1)));
+            }
           }
 
           setPdfStatus(bookKey, true);
           showAdminToast(bookName + ' PDF 上传成功', 'success');
           renderPdfTable();
         } catch(err) {
-          showAdminToast('上传出错: ' + err.message, 'error');
+          console.error('[PDF Upload] Exception:', err);
+          showAdminToast('上传出错: ' + (err.message || String(err)), 'error');
         }
       });
     });
@@ -4149,13 +4603,41 @@ async function renderEbookTab(container) {
 
       try {
         showAdminToast('正在上传 ' + title + '...', 'info');
-        var result = await sb.storage
-          .from('bioquest-ebooks')
-          .upload(filePath, file, { upsert: true, contentType: 'application/pdf' });
+        // 通过 server.py 代理上传（使用 service role key 绕过 RLS）
+        const fileB64 = await _ocrReadFileAsBase64(file);
 
-        if (result.error) {
-          showAdminToast('上传失败: ' + result.error.message, 'error');
-          return;
+        // 大文件上传带超时和重试
+        const MAX_RETRY = 3;
+        let success = false;
+        for (let attempt = 0; attempt < MAX_RETRY && !success; attempt++) {
+          try {
+            const ctrl = new AbortController();
+            const timeoutId = setTimeout(() => ctrl.abort(), 300000);
+            const result = await fetch('/admin/ebook-upload', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'X-Admin-Key': _adminSecretKey || '' },
+              body: JSON.stringify({ file_path: filePath, file_b64: fileB64, content_type: 'application/pdf' }),
+              signal: ctrl.signal,
+              keepalive: true
+            });
+            clearTimeout(timeoutId);
+            const uploadData = await result.json().catch(() => ({ error: '响应解析失败' }));
+            if (!result.ok || !uploadData.ok) {
+              if (attempt >= MAX_RETRY - 1) {
+                showAdminToast('上传失败: ' + (uploadData.error || '未知错误'), 'error');
+                return;
+              }
+              throw new Error(uploadData.error || ('HTTP ' + result.status));
+            }
+            success = true;
+          } catch (e) {
+            if (attempt >= MAX_RETRY - 1) {
+              showAdminToast('上传失败: ' + (e.message || '网络错误'), 'error');
+              return;
+            }
+            showAdminToast('重试上传 (' + (attempt + 1) + '/3)...', 'info');
+            await new Promise(r => setTimeout(r, 2000 * (attempt + 1)));
+          }
         }
 
         // Save to localStorage
@@ -4206,19 +4688,19 @@ async function renderEbookTab(container) {
 }
 
 window.adminDeletePdf = async function(bookKey, filePath, isCustom) {
-  var sb = (typeof window.getSupabase === 'function') ? window.getSupabase() : null;
-  if (!sb) {
-    showAdminToast('Supabase 未连接', 'error');
-    return;
-  }
-
   try {
-    var result = await sb.storage
-      .from('bioquest-ebooks')
-      .remove([filePath]);
-
-    if (result.error) {
-      showAdminToast('删除失败: ' + result.error.message, 'error');
+    // 通过 server.py 代理删除（使用 service role key 绕过 RLS）
+    const res = await fetch('/admin/ebook-delete', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Admin-Key': _adminSecretKey || ''
+      },
+      body: JSON.stringify({ file_path: filePath })
+    });
+    const data = await res.json().catch(() => ({ error: '响应解析失败' }));
+    if (!res.ok || !data.ok) {
+      showAdminToast('删除失败: ' + (data.error || '未知错误'), 'error');
       return;
     }
 
@@ -4239,13 +4721,6 @@ window.adminDeletePdf = async function(bookKey, filePath, isCustom) {
       } catch(e) {}
       customEbooks = customEbooks.filter(function(eb) { return eb.id !== bookKey; });
       localStorage.setItem('bioquest_custom_ebooks', JSON.stringify(customEbooks));
-
-      // Try to delete from Supabase table
-      try {
-        await sb.from('ebook_pdfs').delete().eq('id', bookKey);
-      } catch(tableErr) {
-        console.warn('Could not delete from ebook_pdfs table:', tableErr.message);
-      }
     }
 
     showAdminToast('PDF 已删除', 'success');

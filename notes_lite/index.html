@@ -16,6 +16,12 @@
   --highlight: #fff3cd;
   --note-bg: #fff8e7;
   --note-border: #e8c84a;
+  --green-bg: #f0f7f4;
+  --green-border: #7cb342;
+  --green-text: #3e6b3e;
+  --green-label: #558b2f;
+  --summary-from: #fdf2f2;
+  --summary-to: #fef9e7;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -55,9 +61,7 @@ body {
   transition: background 0.2s;
 }
 .chapter-header:hover { background: var(--bg2); }
-.chapter-header .ch-title {
-  flex: 1;
-}
+.chapter-header .ch-title { flex: 1; }
 .chapter-header .ch-num {
   font-size: 0.8rem; color: var(--accent); font-weight: 700; letter-spacing: 0.08em;
 }
@@ -80,9 +84,7 @@ body {
 .chapter-body.open { display: block; }
 
 /* Section group */
-.sec-group {
-  margin: 0.8rem 0;
-}
+.sec-group { margin: 0.8rem 0; }
 .sec-group .sec-label {
   font-size: 0.8rem; font-weight: 700; color: var(--accent2);
   padding: 0.3rem 0; border-bottom: 1px dashed var(--rule);
@@ -94,9 +96,7 @@ body {
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   gap: 0.15rem 1rem;
 }
-.sec-group li {
-  font-size: 0.9rem;
-}
+.sec-group li { font-size: 0.9rem; }
 .sec-group a {
   color: var(--ink); text-decoration: none;
   display: block; padding: 0.25rem 0.5rem; border-radius: 4px;
@@ -129,6 +129,14 @@ body {
   font-size: 0.8rem; color: var(--muted); margin-top: 0.2rem;
 }
 
+/* ===== ACCESSIBILITY ===== */
+a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* ===== FOOTER ===== */
 footer {
   margin-top: 3rem; padding: 1.5rem;
   border-top: 1px solid var(--rule);
@@ -136,11 +144,24 @@ footer {
   color: var(--muted);
 }
 
+/* ===== RESPONSIVE ===== */
 @media (max-width: 768px) {
   .cover h1 { font-size: 1.5rem; }
   .sec-group ul { grid-template-columns: 1fr; }
   .main-layout { padding: 0 0.8rem; }
   .chapter-header { flex-wrap: wrap; }
+}
+
+/* ===== PRINT ===== */
+@media print {
+  body { font-size: 12pt; color: #000; background: #fff; }
+  .cover { padding: 1rem; border-bottom: 1px solid #000; background: none; }
+  .cover h1 { font-size: 18pt; }
+  .chapter-body { display: block !important; }
+  .chapter-header .toggle { display: none; }
+  .chapter-card { break-inside: avoid; border: 1px solid #ccc; }
+  a { color: #000; text-decoration: underline; }
+  footer { border-top: 1px solid #000; }
 }
 </style>
 </head>
@@ -160,7 +181,7 @@ footer {
 <div class="main-layout" id="toc"></div>
 
 <footer>
-  生物奥赛集训笔记 · 参考王镜岩《生物化学》、翟中和《细胞生物学》、戴灼华《遗传学》、周德庆《微生物学教程》、孙儒泳《基础生态学》、沈银柱《进化生物学》等大学教材及教师授课PPT · OpenStax / CC BY 配图
+  生物奥赛笔记 · 优化版 · 参考王镜岩《生物化学》、翟中和《细胞生物学》、戴灼华《遗传学》、周德庆《微生物学教程》、孙儒泳《基础生态学》、沈银柱《进化生物学》等大学教材及教师授课PPT · OpenStax / CC BY 配图 · 2026年7月
 </footer>
 
 <script>

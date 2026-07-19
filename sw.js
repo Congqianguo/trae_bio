@@ -5,16 +5,18 @@
  * ============================================================
  */
 
-var CACHE_VERSION = 'bioquest-v2.0.0';
+// 版本号策略：与 index.html 中入口文件 app.js 的 ?v= 参数保持一致，
+// 确保每次发布时 Service Worker 缓存与页面加载版本同步刷新。
+var CACHE_VERSION = 'bioquest-20260719v5';
 var CACHE_NAME = 'bioquest-cache-' + CACHE_VERSION;
 
 // 预缓存核心资源（骨架页面）
-// 修复 P0-5：与 index.html 实际加载资源严格一致，移除死代码（pomodoro.js 已重定向到 /study）
+// v4.0：与 index.html 实际加载资源严格对齐，新增 v4.0 四大深化模块文件
 var CORE_ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  // CSS（index.html 首屏同步加载）
+  // CSS（index.html 首屏同步加载 + 路由级常用）
   './css/globals.css',
   './css/layout.css',
   './css/header.css',
@@ -23,21 +25,68 @@ var CORE_ASSETS = [
   './css/analytics.css',
   './css/cards.css',
   './css/countdown.css',
+  './css/practice.css',
+  './css/habits.css',
+  './css/learning-hub.css',
+  './css/study.css',
+  './css/user.css',
+  './css/resources.css',
+  './css/ebook.css',
+  './css/footer.css',
+  './css/announcements.css',
   // JS（index.html 首屏同步加载）
   './js/app.js',
   './js/utils.js',
-  './js/fsrs-algorithm.js',  // 修复 P0-1：现已首屏加载
-  './js/ai-client.js',       // 修复 P0-5：补充首屏加载的关键资源
+  './js/fsrs-algorithm.js',     // P0-1：FSRS 算法
+  './js/ai-client.js',          // AI 客户端（多 LLM 路由）
+  './js/event-bus.js',          // v4.0：事件总线 + ACTION 标签解析
+  './js/irt-engine.js',         // IRT 项目反应理论
+  './js/tts.js',                // TTS 语音
+  './js/whiteboard.js',         // 白板
+  './js/multi-agent.js',        // v4.0：多智能体讨论 + 苏格拉底引导
+  './js/classmate.js',          // v4.0 模块 2：苏格拉底 AI 同学
+  './js/learning-dna.js',       // v4.0 模块 3：学习 DNA + 情绪 DNA
+  './js/mood-tracker.js',       // v4.0 模块 4：身心健康融合
+  './js/a11y-utils.js',         // v4.0 可访问性工具（焦点陷阱 + aria-live）
+  './js/community.js',
+  './js/learning-hub.js',
+  './js/classroom.js',          // v4.0 模块 1：AI 生物学课堂
+  './js/classroom-player.js',   // v4.0 模块 1：课堂播放器
   // JS（路由级按需加载，但属于核心功能）
   './js/cards.js',
   './js/quiz.js',
+  './js/practice.js',
   './js/exam.js',
   './js/ai-diagnostic-engine.js',
   './js/analytic.js',
   './js/knowledge-graph.js',
   './js/smart-diagnosis.js',
   './js/storage.js',
-  './js/community.js',
+  './js/dashboard.js',          // v4.0：双画像集成
+  './js/supabase-client.js',    // P0-3：Supabase 直连
+  './js/supabase.js',
+  './js/loader.js',
+  './js/question-utils.js',
+  './js/tutor.js',
+  './js/teacher.js',
+  './js/review.js',
+  './js/review-deep.js',
+  './js/wrongbook.js',
+  './js/study.js',
+  './js/habits.js',
+  './js/daily-question.js',
+  './js/bounty.js',
+  './js/bio-lab.js',
+  './js/bio-animation.js',     // v4.0：生物过程动画
+  './js/photo-quiz.js',
+  './js/biology-history.js',
+  './js/ebook.js',
+  './js/resources.js',
+  './js/trends.js',
+  './js/discussion.js',
+  './js/user.js',
+  './js/hero-sketch.js',
+  './js/countdown.js',
   // 数据文件
   './data/cards.json',
   './data/quiz.json',
@@ -45,7 +94,11 @@ var CORE_ASSETS = [
   './data/quiz_m2.json',
   './data/quiz_m3.json',
   './data/quiz_m4.json',
-  './data/resources.json'
+  './data/resources.json',
+  './data/knowledge-graph.json',
+  './data/logic_questions.json',
+  './data/community.json',
+  './data/_version.json'
 ];
 
 // ==================== 安装阶段：预缓存核心资源 ====================
@@ -130,13 +183,18 @@ self.addEventListener('fetch', function (event) {
   }
 
   // 策略 3: CSS/JS - 缓存优先，网络更新
+  // 注意：index.html 中 CSS/JS 带 ?v= 缓存破坏参数，而 CORE_ASSETS 预缓存的是无参数版本。
+  // 匹配与更新缓存时均使用无查询参数的 URL，确保预缓存命中并避免同一文件多个缓存条目。
   if (url.pathname.match(/\.(css|js)$/i)) {
+    var assetUrl = new URL(request.url);
+    assetUrl.search = '';
+    var assetRequest = new Request(assetUrl.toString(), { mode: request.mode, credentials: request.credentials });
     event.respondWith(
-      caches.match(request).then(function (cached) {
+      caches.match(assetRequest).then(function (cached) {
         var networkFetch = fetch(request).then(function (response) {
           var clone = response.clone();
           caches.open(CACHE_NAME).then(function (cache) {
-            cache.put(request, clone);
+            cache.put(assetRequest, clone);
           });
           return response;
         }).catch(function () {

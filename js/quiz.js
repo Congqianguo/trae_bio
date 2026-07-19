@@ -44,12 +44,18 @@ async function loadQuizData() {
     ]);
 
     const qData = await res.json();
-    QData = qData.题库;
+    // P0-4: 应用隔离过滤，移除被标记为 _needs_review / _unverified 的污染题目
+    QData = (typeof window._filterQuarantinedQuestions === 'function')
+      ? window._filterQuarantinedQuestions(qData.题库 || [])
+      : (qData.题库 || []);
     dataLoaded = true;
 
     // 并行加载逻辑题库
     if (logicRes && logicRes.ok) {
-      logicData = await logicRes.json();
+      var _logicRaw = await logicRes.json();
+      logicData = (typeof window._filterQuarantinedQuestions === 'function')
+        ? window._filterQuarantinedQuestions(_logicRaw)
+        : _logicRaw;
       logicLoaded = true;
     }
 
@@ -332,10 +338,22 @@ function renderPaper() {
         resultHtml = `错误！正确答案是 ${correctAnswerDisplay}`;
       }
 
+      // v4.0 题-图-卡-错四向联动：错题展示"查看知识图谱"+"加入错题本"按钮
+      var linkageBtns = '';
+      if (!isCorrect) {
+        var conceptLabel = q.subject || q.category || '';
+        linkageBtns = '<div class="pq-linkage" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">' +
+          '<button type="button" class="btn btn-secondary btn-sm pq-linkage-btn" data-action="kg" data-concept="' + escapeHtml(conceptLabel) + '">🗺️ 查看知识图谱</button>' +
+          '<button type="button" class="btn btn-secondary btn-sm pq-linkage-btn" data-action="wrongbook" data-qidx="' + i + '">📒 加入错题本</button>' +
+          '<button type="button" class="btn btn-secondary btn-sm pq-linkage-btn" data-action="card" data-concept="' + escapeHtml(conceptLabel) + '">🃏 生成卡片</button>' +
+          '</div>';
+      }
+
       html += `
         <div class="pq-exp show ${isCorrect ? 'correct' : (isPartial ? 'partial' : 'wrong')}" id="pqe-${i}">
           ${resultHtml}
           ${q.explanation ? `<div style="margin-top:8px;font-size:0.85rem;line-height:1.6;">${escapeHtml(q.explanation)}</div>` : ''}
+          ${linkageBtns}
         </div>
       `;
     }
@@ -393,6 +411,40 @@ function renderPaper() {
       const qId = parseInt(this.name.split('-')[1]);
       const optIdx = parseInt(this.value);
       selectAnswer(qId, optIdx);
+    });
+  });
+
+  // v4.0 四向联动按钮事件
+  paperEl.querySelectorAll('.pq-linkage-btn').forEach(btn => {
+    btn.addEventListener('click', function () {
+      var action = this.getAttribute('data-action');
+      var concept = this.getAttribute('data-concept') || '';
+      var qidx = this.getAttribute('data-qidx');
+      if (action === 'kg') {
+        // 跳转到知识图谱，并通过 sessionStorage 传递概念
+        try { sessionStorage.setItem('bioquest_kg_focus', concept); } catch (e) {}
+        if (typeof navigateTo === 'function') navigateTo('/knowledge-graph');
+      } else if (action === 'wrongbook') {
+        var q = currentPaper[parseInt(qidx)];
+        if (q && typeof window.addWrongQuestion === 'function') {
+          window.addWrongQuestion(q);
+          this.textContent = '✓ 已加入';
+          this.disabled = true;
+        } else if (q) {
+          // 兜底：直接写入 localStorage
+          try {
+            var arr = JSON.parse(localStorage.getItem('bioquest_wrongbook_concepts') || '[]');
+            arr.push({ id: q.id || ('q_' + Date.now()), question: q.question, subject: q.subject, ts: Date.now() });
+            localStorage.setItem('bioquest_wrongbook_concepts', JSON.stringify(arr.slice(-200)));
+            this.textContent = '✓ 已加入';
+            this.disabled = true;
+          } catch (e) {}
+        }
+      } else if (action === 'card') {
+        // 跳转到卡片页，并通过 sessionStorage 传递概念
+        try { sessionStorage.setItem('bioquest_card_focus', concept); } catch (e) {}
+        if (typeof navigateTo === 'function') navigateTo('/cards');
+      }
     });
   });
 
@@ -520,6 +572,28 @@ function calculateScore() {
 
 function submitPaper() {
   submitted = true;
+  // v4.0 苏格拉底同学触发：上报每题对错（用于共情模式检测）
+  if (typeof window.BioQuestClassmate === 'object' && window.BioQuestClassmate) {
+    try {
+      currentPaper.forEach(function (q, i) {
+        var result = getSingleQuestionScore(q, i);
+        if (result === 'full') {
+          if (typeof window.BioQuestClassmate.onCorrectAnswer === 'function') {
+            window.BioQuestClassmate.onCorrectAnswer();
+          }
+        } else {
+          if (typeof window.BioQuestClassmate.onWrongAnswer === 'function') {
+            window.BioQuestClassmate.onWrongAnswer({
+              question: q.question || '',
+              concept: q.subject || '',
+              subject: q.subject || '',
+              source: 'quiz'
+            });
+          }
+        }
+      });
+    } catch (e) { /* 静默失败 */ }
+  }
   renderPaper();
 }
 

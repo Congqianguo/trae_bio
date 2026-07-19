@@ -109,6 +109,38 @@ function abortAllLoading() {
  * 核心加载函数
  * ============================================================ */
 
+/**
+ * P0-4: 题库防御性过滤 — 排除被隔离的污染题目
+ * 隔离标志：
+ *   - _needs_review: true  （quiz_auto_generated.json 选项污染）
+ *   - _unverified: true    （crawled_competition.json 无答案/无解析）
+ *   - _quarantined: true   （通用隔离标志）
+ * 即使这些数据被误并入题库或通过 Supabase 同步，本函数也能确保它们不会展示给用户
+ * @param {Array} items - 原始题目数组
+ * @returns {Array} 过滤后的题目数组
+ */
+function _filterQuarantinedQuestions(items) {
+  if (!Array.isArray(items)) return [];
+  var removed = 0;
+  var result = [];
+  for (var i = 0; i < items.length; i++) {
+    var q = items[i];
+    if (!q || typeof q !== 'object') { removed++; continue; }
+    if (q._needs_review === true) { removed++; continue; }
+    if (q._unverified === true) { removed++; continue; }
+    if (q._quarantined === true) { removed++; continue; }
+    result.push(q);
+  }
+  if (removed > 0) {
+    console.log('[Loader] P0-4 隔离过滤：移除 ' + removed + ' 道污染/未验证题目，留存 ' + result.length + ' 道');
+  }
+  return result;
+}
+
+// 暴露到全局，供 practice.js / quiz.js / exam.js 共用
+window._filterQuarantinedQuestions = _filterQuarantinedQuestions;
+
+
 function loadQuestions(moduleFilter, options) {
   options = options || {};
   var onProgress = options.onProgress || null;
@@ -222,12 +254,14 @@ function _fetchModuleAndCache(dbKey, moduleNum, signal) {
   return _fetchFromSupabase(moduleNum)
     .then(function (items) {
       if (items && items.length > 0) {
+        // P0-4: 防御性过滤，确保 Supabase 数据也不会包含污染题目
+        items = _filterQuarantinedQuestions(items);
         _saveToDB(dbKey, items);
         return { source: 'supabase', data: items };
       }
       // Supabase 返回空数据，回退到本地 JSON
       return _fetchJSON('data/quiz_m' + moduleNum + '.json', signal).then(function (data) {
-        var items = data.题库 || [];
+        var items = _filterQuarantinedQuestions(data.题库 || []);
         _saveToDB(dbKey, items);
         return { source: 'fetch', data: items };
       });
@@ -235,7 +269,7 @@ function _fetchModuleAndCache(dbKey, moduleNum, signal) {
     .catch(function () {
       // Supabase 不可用，回退到本地 JSON
       return _fetchJSON('data/quiz_m' + moduleNum + '.json', signal).then(function (data) {
-        var items = data.题库 || [];
+        var items = _filterQuarantinedQuestions(data.题库 || []);
         _saveToDB(dbKey, items);
         return { source: 'fetch', data: items };
       });
@@ -531,6 +565,8 @@ function _loadAll(onProgress, signal, forceRefresh) {
     return _fetchFromSupabase(null)
       .then(function (items) {
         if (items && items.length > 0) {
+          // P0-4: 防御性过滤
+          items = _filterQuarantinedQuestions(items);
           _setCached('_all', items);
           _saveToDB('quiz_all', items);
           if (onProgress) onProgress(0, items.length);
@@ -538,7 +574,7 @@ function _loadAll(onProgress, signal, forceRefresh) {
         }
         // Supabase 返回空数据，回退到本地 JSON
         return _fetchJSON('data/quiz.json', signal).then(function (data) {
-          var items = data.题库 || [];
+          var items = _filterQuarantinedQuestions(data.题库 || []);
           _setCached('_all', items);
           _saveToDB('quiz_all', items);
           if (onProgress) onProgress(0, items.length);
@@ -548,7 +584,7 @@ function _loadAll(onProgress, signal, forceRefresh) {
       .catch(function () {
         // Supabase 不可用，回退到本地 JSON
         return _fetchJSON('data/quiz.json', signal).then(function (data) {
-          var items = data.题库 || [];
+          var items = _filterQuarantinedQuestions(data.题库 || []);
           _setCached('_all', items);
           _saveToDB('quiz_all', items);
           if (onProgress) onProgress(0, items.length);

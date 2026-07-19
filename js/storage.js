@@ -118,7 +118,56 @@ function saveRecord(record) {
     records.splice(0, records.length - maxRecords);
   }
 
-  return safeSetJSON(KEYS.RECORDS, records);
+  var saved = safeSetJSON(KEYS.RECORDS, records);
+
+  // P0-3: Dual-write 到 Supabase（fire-and-forget，不阻塞 UI）
+  _syncPracticeRecordToSupabase(fullRecord);
+
+  return saved;
+}
+
+/**
+ * P0-3: 异步同步单条练习记录到 Supabase
+ * 仅登录用户触发；失败静默（localStorage 已是数据源）
+ */
+function _syncPracticeRecordToSupabase(fullRecord) {
+  if (typeof window.isLoggedIn !== 'function' || !window.isLoggedIn()) return;
+  if (typeof window.syncPracticeRecordToSupabase !== 'function') return;
+  try {
+    // 把 storage.js 格式转换为 supabase-client.js 期望的格式
+    var moduleNum = 1;
+    var modStr = String(fullRecord.module || '');
+    if (/^module[_-]?(\d+)/i.test(modStr)) {
+      moduleNum = parseInt(RegExp.$1, 10) || 1;
+    } else if (fullRecord.moduleNum) {
+      moduleNum = parseInt(fullRecord.moduleNum, 10) || 1;
+    }
+    var answers = Array.isArray(fullRecord.questions) ? fullRecord.questions.map(function (q, idx) {
+      return {
+        question_id: q.questionId || q.id || idx,
+        question: q.question || '',
+        subject: q.subject || '',
+        concept: q.concept || '',
+        userAnswers: q.userAnswers || {},
+        correct: (q.score || 0) > 0,
+        score: q.score || 0
+      };
+    }) : [];
+    var record = {
+      answers: answers,
+      module_num: moduleNum,
+      subject: fullRecord.module || '',
+      score: fullRecord.correctCount || 0,
+      duration: fullRecord.duration || 0,
+      is_correct: fullRecord.totalQuestions > 0 && fullRecord.correctCount === fullRecord.totalQuestions,
+      question_id: (answers[0] && answers[0].question_id) || 0
+    };
+    window.syncPracticeRecordToSupabase(record).catch(function (e) {
+      console.warn('[storage] syncPracticeRecordToSupabase 失败:', e && e.message);
+    });
+  } catch (e) {
+    console.warn('[storage] _syncPracticeRecordToSupabase 异常:', e && e.message);
+  }
 }
 
 function getRecords(options) {

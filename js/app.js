@@ -74,6 +74,10 @@ const AppState = {
 // 立即暴露到 window 全局，供其他模块使用
 window.AppState = AppState;
 
+// Modal 焦点陷阱句柄（统一在 app.js 管理）
+var _authFocusTrap = null;
+var _donationFocusTrap = null;
+
 /**
  * 路由配置表
  * 定义每个路由对应的页面标题和渲染函数
@@ -2131,6 +2135,9 @@ function showAuthModal(mode) {
   var overlay = document.createElement('div');
   overlay.id = 'auth-modal';
   overlay.className = 'auth-modal-overlay';
+  overlay.setAttribute('role', 'dialog');
+  overlay.setAttribute('aria-modal', 'true');
+  overlay.setAttribute('aria-label', '登录或注册 BioQuest 账号');
   overlay.innerHTML = `
     <div class="auth-container" id="auth-container">
       <button class="auth-close-btn" onclick="closeAuthModal()" title="关闭">
@@ -2273,12 +2280,22 @@ function showAuthModal(mode) {
     refreshCaptcha('register');
     refreshCaptcha('login');
   }, 100);
+
+  // 焦点陷阱：ESC 关闭、初始聚焦到用户名输入
+  if (window.BioQuestA11y && typeof window.BioQuestA11y.trapFocus === 'function') {
+    if (_authFocusTrap) { _authFocusTrap.release(); _authFocusTrap = null; }
+    _authFocusTrap = window.BioQuestA11y.trapFocus(overlay, {
+      onEscape: closeAuthModal,
+      initialFocus: overlay.querySelector('#auth-login-username')
+    });
+  }
 }
 
 /**
  * 关闭登录弹窗
  */
 function closeAuthModal() {
+  if (_authFocusTrap) { _authFocusTrap.release(); _authFocusTrap = null; }
   var modal = document.getElementById('auth-modal');
   if (modal) modal.classList.remove('visible');
 }
@@ -4173,10 +4190,11 @@ function renderClassroomPage(target) {
     '  <div class="cls-ai-hint" id="cls-ai-hint"></div>',
     '  <div class="cls-mode-row" style="display:flex;align-items:center;gap:8px;margin-top:16px;padding:12px;background:#f8f9fa;border-radius:8px;font-size:13px;color:#666;flex-wrap:wrap;">',
     '    <span>课堂生成模式：</span>',
-    '    <label><input type="radio" name="cls-mode" value="outline" checked /> 6 段式（推荐）</label>',
-    '    <label><input type="radio" name="cls-mode" value="omaic" /> OpenMAIC 6 步进度（先看生成过程）</label>',
-    '    <label><input type="radio" name="cls-mode" value="dsl" /> OpenMAIC DSL（一键生成完整 Slide）</label>',
-    '    <span style="margin-left:auto;color:#999;">OpenMAIC 模式借力其 6 步生成可视化 + Slide+Action 范式</span>',
+    '    <label><input type="radio" name="cls-mode" value="outline" checked /> 6 段式（v3.1 推荐）</label>',
+    '    <label><input type="radio" name="cls-mode" value="v4" /> v4.0 4 段深化（[ACTION:] 标签流）</label>',
+    '    <label><input type="radio" name="cls-mode" value="omaic" /> OpenMAIC 6 步进度</label>',
+    '    <label><input type="radio" name="cls-mode" value="dsl" /> OpenMAIC DSL（完整 Slide）</label>',
+    '    <span style="margin-left:auto;color:#999;">v4.0 模式：4 段课堂 + AI 老师输出含 [ACTION:] 标签驱动动画/图谱/测验</span>',
     '  </div>',
     '</div>'
   ].join('');
@@ -4203,7 +4221,7 @@ function renderClassroomPage(target) {
     var mode = modeRadio ? modeRadio.value : 'outline';
 
     // 通用：选择正确的 GenProgress preset
-    var presetMap = { outline: 'outline-6', omaic: 'omaic', dsl: 'dsl' };
+    var presetMap = { outline: 'outline-6', omaic: 'omaic', dsl: 'dsl', v4: 'outline-4' };
     var preset = presetMap[mode] || 'outline-6';
 
     // 6 段式：直接调用 ClassroomPlayer 进行真实生成，不再显示假进度
@@ -4216,6 +4234,19 @@ function renderClassroomPage(target) {
       hint.textContent = '正在调用 AI 生成 6 段式课堂，请稍候...';
       hint.style.color = '#4a7c59';
       window.ClassroomPlayer.open({ topic: topic, kgNodeId: kgNodeId || '', sourceType: 'outline' });
+      return;
+    }
+
+    // v4.0 4 段深化模式：4 scene + [ACTION:] 标签流
+    if (mode === 'v4') {
+      if (!window.ClassroomPlayer || !window.Classroom || !window.Classroom.generateOutlineV4) {
+        hint.textContent = 'v4.0 课堂模块加载中，请稍后重试';
+        hint.style.color = '#d44';
+        return;
+      }
+      hint.textContent = '正在调用 AI 生成 v4.0 4 段深化课堂（含 [ACTION:] 标签流）...';
+      hint.style.color = '#4a7c59';
+      window.ClassroomPlayer.open({ topic: topic, kgNodeId: kgNodeId || '', sourceType: 'v4', mode: 'v4' });
       return;
     }
 
@@ -4721,6 +4752,7 @@ function openDonation() {
   const overlay = document.createElement('div');
   overlay.className = 'donation-overlay';
   overlay.setAttribute('role', 'dialog');
+  overlay.setAttribute('aria-modal', 'true');
   overlay.setAttribute('aria-label', '赞赏支持');
 
   overlay.innerHTML = `
@@ -4744,16 +4776,12 @@ function openDonation() {
   document.body.style.overflow = 'hidden';
 
   const closeDonation = () => {
+    if (_donationFocusTrap) { _donationFocusTrap.release(); _donationFocusTrap = null; }
     overlay.classList.add('closing');
     overlay.addEventListener('animationend', () => {
       overlay.remove();
       document.body.style.overflow = '';
     }, { once: true });
-    document.removeEventListener('keydown', onKeydown);
-  };
-
-  const onKeydown = (e) => {
-    if (e.key === 'Escape') closeDonation();
   };
 
   overlay.addEventListener('click', (e) => {
@@ -4762,7 +4790,12 @@ function openDonation() {
 
   overlay.querySelector('.donation-close').addEventListener('click', closeDonation);
 
-  document.addEventListener('keydown', onKeydown);
+  if (window.BioQuestA11y && typeof window.BioQuestA11y.trapFocus === 'function') {
+    _donationFocusTrap = window.BioQuestA11y.trapFocus(overlay, {
+      onEscape: closeDonation,
+      initialFocus: overlay.querySelector('.donation-close')
+    });
+  }
 }
 
 // ============================================================

@@ -2894,6 +2894,351 @@ async function getRelatedPracticeQuestions(concepts, limit) {
   }
 }
 
+// ===== 用户统计数据（P0-3：Supabase 优先 + localStorage 回退）=====
+// 修复 dashboard.js / teacher.js 直接读取 localStorage 的问题：
+// 当用户已登录时，所有统计数据优先从 Supabase 读取；未登录或离线时回退到 localStorage。
+
+/**
+ * 从 Supabase 读取用户聚合统计（dashboard._getUserStats 的远端实现）
+ * 数据源：practice_records（按 module_num 聚合）+ daily_checkins（连续打卡）
+ * @returns {Promise<Object|null>} 与 localStorage 'bioquest_stats' 同构的对象，失败返回 null
+ */
+async function getUserStatsFromSupabase() {
+  if (!_currentUser || _currentUser.isGuest) return null;
+  var sb = getSupabase();
+  if (!sb) return null;
+  try {
+    // 1. 拉取近 1000 条练习记录做聚合（足够覆盖学期量级）
+    var { data: records, error: rErr } = await sb.from('practice_records')
+      .select('module_num, is_correct, score, created_at')
+      .eq('profile_id', _currentUser.id)
+      .order('created_at', { ascending: false })
+      .limit(1000);
+    if (rErr) throw rErr;
+    records = records || [];
+
+    var totalAnswered = records.length;
+    var totalCorrect = 0;
+    var modules = {};
+    for (var i = 0; i < records.length; i++) {
+      var r = records[i];
+      var modKey = 'module_' + (r.module_num || 1);
+      if (!modules[modKey]) modules[modKey] = { totalAnswered: 0, totalCorrect: 0 };
+      modules[modKey].totalAnswered++;
+      if (r.is_correct) {
+        totalCorrect++;
+        modules[modKey].totalCorrect++;
+      }
+    }
+
+    // 2. 读取连续打卡天数（daily_checkins 按 checkin_date 倒序）
+    var streak = 0;
+    try {
+      var { data: checkins, error: cErr } = await sb.from('daily_checkins')
+        .select('checkin_date, streak_count')
+        .eq('user_id', _currentUser.id)
+        .order('checkin_date', { ascending: false })
+        .limit(400);
+      if (!cErr && checkins && checkins.length > 0) {
+        // 用 streak_count 字段（取最近一条），无字段则按连续日期计算
+        if (typeof checkins[0].streak_count === 'number') {
+          streak = checkins[0].streak_count;
+        } else {
+          // 退化：按日期集合计算
+          var dateSet = {};
+          checkins.forEach(function (c) { dateSet[c.checkin_date] = true; });
+          var today = new Date();
+          today.setHours(0, 0, 0, 0);
+          for (var d = 0; d < 365; d++) {
+            var dt = new Date(today);
+            dt.setDate(dt.getDate() - d);
+            var key = dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
+            if (dateSet[key]) streak++;
+            else if (d > 0) break;
+          }
+        }
+      }
+    } catch (e) { /* 静默 */ }
+
+    // 3. bio_score 来自 profiles
+    var bioScore = (typeof _currentUser.bio_score === 'number') ? _currentUser.bio_score : 0;
+
+    var stats = {
+      totalAnswered: totalAnswered,
+      totalCorrect: totalCorrect,
+      modules: modules,
+      streak: streak,
+      practiceCount: totalAnswered,
+      bioScore: bioScore,
+      source: 'supabase',
+      syncedAt: Date.now()
+    };
+
+    // 写入 localStorage 缓存，便于离线/快速首屏
+    try {
+      localStorage.setItem('bioquest_stats', JSON.stringify(stats));
+    } catch (e) {}
+
+    return stats;
+  } catch (e) {
+    console.warn('[BioQuest] getUserStatsFromSupabase 失败，回退 localStorage:', e && e.message);
+    return null;
+  }
+}
+
+/**
+ * 从 Supabase 读取练习历史（dashboard._loadPracticeHistory 的远端实现）
+ * @param {number} [limit=200] - 最大返回条数
+ * @returns {Promise<Array|null>} 历史记录数组（与 localStorage 格式兼容），失败返回 null
+ */
+async function getPracticeHistoryFromSupabase(limit) {
+  if (!_currentUser || _currentUser.isGuest) return null;
+  var sb = getSupabase();
+  if (!sb) return null;
+  limit = limit || 200;
+  try {
+    var { data, error } = await sb.from('practice_records')
+      .select('*')
+      .eq('profile_id', _currentUser.id)
+      .order('created_at', { ascending: false })
+      .limit(limit);
+    if (error) throw error;
+    if (!data || data.length === 0) return [];
+
+    // 转换为 dashboard 兼容格式
+    return data.map(function (r) {
+      var answers = Array.isArray(r.user_answers) ? r.user_answers : [];
+      var correct = 0;
+      answers.forEach(function (a) { if (a && a.correct) correct++; });
+      return {
+        date: r.created_at ? r.created_at.slice(0, 10) : null,
+        timestamp: r.created_at ? new Date(r.created_at).getTime() : 0,
+        correct: typeof r.score === 'number' ? r.score : correct,
+        total: answers.length || 1,
+        totalQuestions: answers.length || 1,
+        correctCount: correct,
+        answers: answers,
+        module_num: r.module_num,
+        subject: r.subject,
+        source: 'supabase'
+      };
+    });
+  } catch (e) {
+    console.warn('[BioQuest] getPracticeHistoryFromSupabase 失败:', e && e.message);
+    return null;
+  }
+}
+
+/**
+ * 从 Supabase 读取打卡日志（dashboard._getStreak 的远端实现）
+ * @returns {Promise<Array|null>} 打卡记录数组，失败返回 null
+ */
+async function getHabitLogsFromSupabase() {
+  if (!_currentUser || _currentUser.isGuest) return null;
+  var sb = getSupabase();
+  if (!sb) return null;
+  try {
+    var { data, error } = await sb.from('daily_checkins')
+      .select('checkin_date, streak_count, created_at')
+      .eq('user_id', _currentUser.id)
+      .order('checkin_date', { ascending: false })
+      .limit(400);
+    if (error) throw error;
+    if (!data) return [];
+    // 转换为 bioquest_habit_logs 兼容格式
+    return data.map(function (c) {
+      return {
+        date: c.checkin_date,
+        completed: true,
+        streak: c.streak_count || 1,
+        timestamp: c.created_at ? new Date(c.created_at).getTime() : 0,
+        source: 'supabase'
+      };
+    });
+  } catch (e) {
+    console.warn('[BioQuest] getHabitLogsFromSupabase 失败:', e && e.message);
+    return null;
+  }
+}
+
+/**
+ * 同步单条练习记录到 Supabase（dual-write：刷题完成时调用）
+ * @param {Object} record - 练习记录
+ * @param {Array} record.answers - 答题数组
+ * @param {number} record.module_num - 模块号 1-4
+ * @param {string} [record.subject] - 学科
+ * @param {number} [record.score] - 得分
+ * @param {number} [record.duration] - 用时（秒）
+ * @returns {Promise<{ok: boolean, error?: string}>}
+ */
+async function syncPracticeRecordToSupabase(record) {
+  if (!_currentUser || _currentUser.isGuest || !record) return { ok: false, error: '未登录或数据为空' };
+  var sb = getSupabase();
+  if (!sb) return { ok: false, error: 'Supabase 未初始化' };
+  try {
+    var answers = Array.isArray(record.answers) ? record.answers : [];
+    var correctCount = 0;
+    answers.forEach(function (a) { if (a && a.correct) correctCount++; });
+    var insertData = {
+      profile_id: _currentUser.id,
+      question_id: record.question_id || (answers[0] && answers[0].question_id) || 0,
+      module_num: record.module_num || 1,
+      subject: record.subject || '',
+      user_answers: answers,
+      score: typeof record.score === 'number' ? record.score : correctCount,
+      duration: record.duration || 0,
+      is_correct: answers.length > 0 ? (correctCount === answers.length) : (record.is_correct || false)
+    };
+    var { error } = await sb.from('practice_records').insert(insertData);
+    if (error) throw error;
+    return { ok: true };
+  } catch (e) {
+    console.warn('[BioQuest] syncPracticeRecordToSupabase 失败:', e && e.message);
+    return { ok: false, error: e && e.message };
+  }
+}
+
+/**
+ * 同步打卡记录到 Supabase（dual-write：习惯完成时调用）
+ * 使用 upsert 处理 user_id + checkin_date 唯一约束
+ * @param {string} dateStr - 日期 YYYY-MM-DD
+ * @param {number} [streakCount] - 连续天数
+ * @returns {Promise<{ok: boolean, error?: string}>}
+ */
+async function syncHabitLogToSupabase(dateStr, streakCount) {
+  if (!_currentUser || _currentUser.isGuest || !dateStr) return { ok: false, error: '未登录或日期为空' };
+  var sb = getSupabase();
+  if (!sb) return { ok: false, error: 'Supabase 未初始化' };
+  try {
+    var { error } = await sb.from('daily_checkins')
+      .upsert({
+        user_id: _currentUser.id,
+        checkin_date: dateStr,
+        streak_count: streakCount || 1
+      }, { onConflict: 'user_id,checkin_date' });
+    if (error) throw error;
+    return { ok: true };
+  } catch (e) {
+    console.warn('[BioQuest] syncHabitLogToSupabase 失败:', e && e.message);
+    return { ok: false, error: e && e.message };
+  }
+}
+
+// ===== P0-3 班级成员关系（修复 teacher.js localStorage 模拟）=====
+// 数据表：class_memberships (teacher_id, student_id, student_key, student_name, added_at)
+// 配套迁移：sql/migration_v6_class_memberships.sql
+
+/**
+ * 从 Supabase 读取当前用户（作为教师）的班级成员列表
+ * @returns {Promise<Array|null>} 班级成员数组，失败返回 null
+ */
+async function getClassMembershipsFromSupabase() {
+  if (!_currentUser || _currentUser.isGuest) return null;
+  var sb = getSupabase();
+  if (!sb) return null;
+  try {
+    var { data, error } = await sb.from('class_memberships')
+      .select('id, student_id, student_key, student_name, added_at')
+      .eq('teacher_id', _currentUser.id)
+      .order('added_at', { ascending: false });
+    if (error) throw error;
+    return data || [];
+  } catch (e) {
+    console.warn('[BioQuest] getClassMembershipsFromSupabase 失败:', e && e.message);
+    return null;
+  }
+}
+
+/**
+ * 添加学生到当前用户的班级（Supabase）
+ * @param {Object} student - { student_id?, student_key, student_name }
+ * @returns {Promise<{ok: boolean, error?: string, membership?: Object}>}
+ */
+async function addClassMembershipToSupabase(student) {
+  if (!_currentUser || _currentUser.isGuest || !student) return { ok: false, error: '未登录或参数为空' };
+  if (!student.student_id && !student.student_key) return { ok: false, error: '缺少 student_id 或 student_key' };
+  var sb = getSupabase();
+  if (!sb) return { ok: false, error: 'Supabase 未初始化' };
+  try {
+    var insertData = {
+      teacher_id: _currentUser.id,
+      student_id: student.student_id || null,
+      student_key: student.student_key || null,
+      student_name: student.student_name || ''
+    };
+    var { data, error } = await sb.from('class_memberships')
+      .upsert(insertData, { onConflict: student.student_id ? 'teacher_id,student_id' : 'teacher_id,student_key' })
+      .select()
+      .single();
+    if (error) throw error;
+    return { ok: true, membership: data };
+  } catch (e) {
+    console.warn('[BioQuest] addClassMembershipToSupabase 失败:', e && e.message);
+    return { ok: false, error: e && e.message };
+  }
+}
+
+/**
+ * 从当前用户的班级中移除学生（Supabase）
+ * @param {string} membershipId - class_memberships.id
+ * @returns {Promise<{ok: boolean, error?: string}>}
+ */
+async function removeClassMembershipFromSupabase(membershipId) {
+  if (!_currentUser || _currentUser.isGuest || !membershipId) return { ok: false, error: '参数错误' };
+  var sb = getSupabase();
+  if (!sb) return { ok: false, error: 'Supabase 未初始化' };
+  try {
+    var { error } = await sb.from('class_memberships')
+      .delete()
+      .eq('id', membershipId)
+      .eq('teacher_id', _currentUser.id);
+    if (error) throw error;
+    return { ok: true };
+  } catch (e) {
+    console.warn('[BioQuest] removeClassMembershipFromSupabase 失败:', e && e.message);
+    return { ok: false, error: e && e.message };
+  }
+}
+
+/**
+ * 通过学生 user_key 拉取学生的详细学习数据（含练习记录、错题）
+ * 用于教师查看学生详情
+ * @param {string} userKey - 8 字符 user_key
+ * @returns {Promise<Object|null>} 学生详情
+ */
+async function getStudentDetailByKey(userKey) {
+  if (!userKey) return null;
+  var sb = getSupabase();
+  if (!sb) return null;
+  try {
+    // 1. 通过 user_key 查 profiles（任何用户都可查 user_key 对应的公开资料）
+    var { data: profile, error: pErr } = await sb.from('profiles')
+      .select('id, username, display_name, bio_score, practice_count, total_answered, total_correct, accuracy, current_streak, updated_at')
+      .eq('user_key', userKey.toUpperCase())
+      .maybeSingle();
+    if (pErr || !profile) return null;
+
+    // 2. 拉取该学生最近 50 条练习记录（RLS 限制：只有本人能查，这里通过 RPC 或公开视图绕过）
+    // 由于 RLS，普通查询会返回空。这里返回基础资料，详细历史需要学生本人授权或通过教师密钥机制
+    return {
+      id: profile.id,
+      username: profile.username,
+      display_name: profile.display_name,
+      total_score: profile.bio_score || 0,
+      total_answered: profile.total_answered || 0,
+      total_correct: profile.total_correct || 0,
+      accuracy: profile.accuracy || 0,
+      current_streak: profile.current_streak || 0,
+      last_active: profile.updated_at || new Date().toISOString(),
+      history: [],   // RLS 限制：教师无法直接读学生练习记录
+      wrongQuestions: []  // RLS 限制：教师无法直接读学生错题
+    };
+  } catch (e) {
+    console.warn('[BioQuest] getStudentDetailByKey 失败:', e && e.message);
+    return null;
+  }
+}
+
 // ===== 学习管理工具 =====
 
 /**
@@ -3626,7 +3971,7 @@ window.deleteWrongQuestion = deleteWrongQuestion;
 window.analyzeWrongQuestionWithAI = analyzeWrongQuestionWithAI;
 window.getRelatedPracticeQuestions = getRelatedPracticeQuestions;
 
-// 学习管理工具
+// 瀛︿範绠＄悊宸ュ叿
 window.getStudyTasks = getStudyTasks;
 window.addStudyTask = addStudyTask;
 window.updateStudyTask = updateStudyTask;
@@ -3640,3 +3985,152 @@ window.deleteNote = deleteNote;
 window.getSchedule = getSchedule;
 window.saveScheduleItem = saveScheduleItem;
 window.deleteScheduleItem = deleteScheduleItem;
+
+// P0-3 user stats (Supabase-first + localStorage fallback)
+window.getUserStatsFromSupabase = getUserStatsFromSupabase;
+window.getPracticeHistoryFromSupabase = getPracticeHistoryFromSupabase;
+window.getHabitLogsFromSupabase = getHabitLogsFromSupabase;
+window.syncPracticeRecordToSupabase = syncPracticeRecordToSupabase;
+window.syncHabitLogToSupabase = syncHabitLogToSupabase;
+
+// P0-3 class memberships (replaces teacher.js localStorage)
+window.getClassMembershipsFromSupabase = getClassMembershipsFromSupabase;
+window.addClassMembershipToSupabase = addClassMembershipToSupabase;
+window.removeClassMembershipFromSupabase = removeClassMembershipFromSupabase;
+window.getStudentDetailByKey = getStudentDetailByKey;
+
+// ============================================================
+// v4.0 AI 对话持久化（ai_conversations + ai_messages 表）
+// ============================================================
+
+/**
+ * 保存（upsert）AI 对话
+ * @param {Object} conv - { id, type, title, metadata }
+ * @returns {Promise<{ok:boolean, id?:string, error?:string}>}
+ */
+async function saveAIConversation(conv) {
+  if (!_currentUser || _currentUser.isGuest || !conv) {
+    return { ok: false, error: '未登录或游客模式' };
+  }
+  var sb = getSupabase();
+  if (!sb) return { ok: false, error: 'Supabase 未初始化' };
+  try {
+    var convId = conv.id || ('conv_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8));
+    var upsertData = {
+      id: convId,
+      user_id: _currentUser.id,
+      type: conv.type || 'tutor', // tutor | classmate | classroom
+      title: conv.title || '未命名对话',
+      metadata: conv.metadata || {},
+      updated_at: new Date().toISOString()
+    };
+    var result = await sb.from('ai_conversations').upsert(upsertData, { onConflict: 'id' }).select('id').single();
+    if (result.error) throw result.error;
+    return { ok: true, id: convId };
+  } catch (e) {
+    console.warn('[BioQuest] saveAIConversation 失败:', e && e.message);
+    return { ok: false, error: e && e.message };
+  }
+}
+
+/**
+ * 保存单条 AI 消息
+ * @param {Object} msg - { conversation_id, role, content, metadata }
+ */
+async function saveAIMessage(msg) {
+  if (!_currentUser || _currentUser.isGuest || !msg || !msg.conversation_id) {
+    return { ok: false, error: '参数不完整' };
+  }
+  var sb = getSupabase();
+  if (!sb) return { ok: false, error: 'Supabase 未初始化' };
+  try {
+    var insertData = {
+      conversation_id: msg.conversation_id,
+      role: msg.role || 'user', // user | assistant | system
+      content: msg.content || '',
+      metadata: msg.metadata || {},
+      created_at: new Date().toISOString()
+    };
+    var result = await sb.from('ai_messages').insert(insertData);
+    if (result.error) throw result.error;
+    return { ok: true };
+  } catch (e) {
+    console.warn('[BioQuest] saveAIMessage 失败:', e && e.message);
+    return { ok: false, error: e && e.message };
+  }
+}
+
+/**
+ * 获取当前用户的 AI 对话列表
+ * @param {string} [type] - 可选类型过滤
+ * @param {number} [limit=20]
+ */
+async function getAIConversations(type, limit) {
+  if (!_currentUser || _currentUser.isGuest) return [];
+  var sb = getSupabase();
+  if (!sb) return [];
+  try {
+    var query = sb.from('ai_conversations')
+      .select('id, type, title, metadata, created_at, updated_at')
+      .eq('user_id', _currentUser.id)
+      .order('updated_at', { ascending: false })
+      .limit(limit || 20);
+    if (type) query = query.eq('type', type);
+    var result = await query;
+    if (result.error) throw result.error;
+    return result.data || [];
+  } catch (e) {
+    console.warn('[BioQuest] getAIConversations 失败:', e && e.message);
+    return [];
+  }
+}
+
+/**
+ * 获取某个对话的所有消息
+ * @param {string} conversationId
+ */
+async function getAIMessages(conversationId) {
+  if (!conversationId) return [];
+  var sb = getSupabase();
+  if (!sb) return [];
+  try {
+    var result = await sb.from('ai_messages')
+      .select('id, role, content, metadata, created_at')
+      .eq('conversation_id', conversationId)
+      .order('created_at', { ascending: true });
+    if (result.error) throw result.error;
+    return result.data || [];
+  } catch (e) {
+    console.warn('[BioQuest] getAIMessages 失败:', e && e.message);
+    return [];
+  }
+}
+
+/**
+ * 删除对话（同时删除其所有消息）
+ * @param {string} conversationId
+ */
+async function deleteAIConversation(conversationId) {
+  if (!_currentUser || _currentUser.isGuest || !conversationId) {
+    return { ok: false, error: '参数不完整' };
+  }
+  var sb = getSupabase();
+  if (!sb) return { ok: false, error: 'Supabase 未初始化' };
+  try {
+    // 先删消息，再删对话
+    var r1 = await sb.from('ai_messages').delete().eq('conversation_id', conversationId);
+    if (r1.error) throw r1.error;
+    var r2 = await sb.from('ai_conversations').delete().eq('id', conversationId).eq('user_id', _currentUser.id);
+    if (r2.error) throw r2.error;
+    return { ok: true };
+  } catch (e) {
+    console.warn('[BioQuest] deleteAIConversation 失败:', e && e.message);
+    return { ok: false, error: e && e.message };
+  }
+}
+
+window.saveAIConversation = saveAIConversation;
+window.saveAIMessage = saveAIMessage;
+window.getAIConversations = getAIConversations;
+window.getAIMessages = getAIMessages;
+window.deleteAIConversation = deleteAIConversation;

@@ -488,12 +488,24 @@
   }
 
   // ---------- 自定义模态框（替代 window.prompt / confirm，避免 Trae 预览错误） ----------
+  // v4.0 a11y：当前活跃的焦点陷阱句柄（_closeModal 时释放）
+  var _activeModalTrap = null;
+  function _setupModalTrap(backdrop, initialFocus) {
+    if (typeof window.BioQuestA11y === 'object' && window.BioQuestA11y &&
+        typeof window.BioQuestA11y.trapFocus === 'function') {
+      _activeModalTrap = window.BioQuestA11y.trapFocus(backdrop, {
+        onEscape: function () { _closeModal(); },
+        initialFocus: initialFocus || null
+      });
+    }
+  }
+
   function _showConfirm(message, onResult) {
     _closeModal();
     var backdrop = document.createElement('div');
     backdrop.className = 'lmc-modal-backdrop';
     backdrop.innerHTML = `
-      <div class="lmc-modal" role="dialog" aria-label="确认">
+      <div class="lmc-modal" role="dialog" aria-modal="true" aria-label="确认">
         <div class="lmc-modal-title">提示</div>
         <div class="lmc-modal-body">${_escapeHtml(message)}</div>
         <div class="lmc-modal-actions">
@@ -506,6 +518,7 @@
     backdrop.querySelector('[data-modal-cancel]').addEventListener('click', function () { _closeModal(); onResult && onResult(false); });
     backdrop.querySelector('[data-modal-ok]').addEventListener('click', function () { _closeModal(); onResult && onResult(true); });
     backdrop.addEventListener('click', function (e) { if (e.target === backdrop) { _closeModal(); onResult && onResult(false); } });
+    _setupModalTrap(backdrop, backdrop.querySelector('[data-modal-ok]'));
   }
 
   function _showModal(opts) {
@@ -518,7 +531,7 @@
       return '<button class="lmc-btn ' + (a.primary ? 'lmc-btn-primary' : 'lmc-btn-ghost') + '" data-modal-action="' + i + '">' + _escapeHtml(a.label) + '</button>';
     }).join('');
     backdrop.innerHTML = `
-      <div class="lmc-modal lmc-modal--wide" role="dialog" aria-label="${_escapeHtml(title)}">
+      <div class="lmc-modal lmc-modal--wide" role="dialog" aria-modal="true" aria-label="${_escapeHtml(title)}">
         <div class="lmc-modal-title">${_escapeHtml(title)}</div>
         <div class="lmc-modal-body">${content}</div>
         <div class="lmc-modal-actions">${actions}</div>
@@ -540,10 +553,14 @@
         }
       });
     });
+    // v4.0 a11y：优先聚焦第一个表单输入框，否则聚焦第一个按钮
+    var initialFocus = backdrop.querySelector('input, textarea, select') || backdrop.querySelector('[data-modal-action]');
+    _setupModalTrap(backdrop, initialFocus);
     return backdrop;
   }
 
   function _closeModal() {
+    if (_activeModalTrap) { _activeModalTrap.release(); _activeModalTrap = null; }
     var existing = document.querySelector('.lmc-modal-backdrop');
     if (existing) existing.remove();
   }

@@ -379,6 +379,39 @@ function _persistCurrentSession() {
   if (existingIdx >= 0) sessions[existingIdx] = session;
   else sessions.unshift(session);
   _saveTutorSessions(sessions);
+
+  // v4.0 异步同步到 Supabase（ai_conversations + ai_messages）
+  _syncTutorSessionToSupabase(session);
+}
+
+/**
+ * v4.0 异步同步对话到 Supabase
+ * 非阻塞，失败时静默（localStorage 已是数据真相源）
+ */
+async function _syncTutorSessionToSupabase(session) {
+  if (!window.saveAIConversation || !window.saveAIMessage) return;
+  try {
+    // 1. upsert 对话
+    var convResult = await window.saveAIConversation({
+      id: session.id,
+      type: 'tutor',
+      title: session.title,
+      metadata: { mode: session.mode, messageCount: session.messages.length }
+    });
+    if (!convResult.ok) return;
+
+    // 2. 仅同步最后一条消息（避免重复插入）
+    var lastMsg = session.messages[session.messages.length - 1];
+    if (!lastMsg) return;
+    await window.saveAIMessage({
+      conversation_id: session.id,
+      role: lastMsg.role === 'user' ? 'user' : 'assistant',
+      content: lastMsg.content || '',
+      metadata: { mode: session.mode, ts: lastMsg.ts || Date.now() }
+    });
+  } catch (e) {
+    /* 静默 */
+  }
 }
 
 function _loadTutorSession(sessionId) {

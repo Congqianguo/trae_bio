@@ -1349,9 +1349,14 @@ async function loadQuizData() {
       var json = await res.json();
       allQuestions = json.questions || json.题库 || [];
     }
-    
+
+    // P0-4: 应用隔离过滤（loadQuestions 路径已过滤，本地 fetch 路径需要补充过滤）
+    if (typeof window._filterQuarantinedQuestions === 'function') {
+      allQuestions = window._filterQuarantinedQuestions(allQuestions);
+    }
+
     updateProgress(80, '正在筛选有效题目…', '筛选符合要求的题目');
-    
+
     QData = allQuestions.filter(function (q) {
       return q && Array.isArray(q.subQuestions) && q.subQuestions.length === 4;
     });
@@ -1385,8 +1390,95 @@ function shuffleArray(arr) {
   return a;
 }
 
+/**
+ * v4.0 确定性随机数生成器（LCG）—— 用于固定试卷的稳定洗牌
+ * 同一种子每次产生相同的随机序列，保证 fixed_2024 / fixed_2025 试卷可复现
+ * @param {string|number} seed - 种子（通常是试卷模式字符串）
+ * @returns {function(): number} 返回 [0,1) 之间的伪随机数
+ */
+function seededRandom(seed) {
+  var s = 0;
+  if (typeof seed === 'string') {
+    for (var i = 0; i < seed.length; i++) {
+      s = ((s * 31) + seed.charCodeAt(i)) & 0x7fffffff;
+    }
+  } else {
+    s = seed | 0;
+  }
+  if (s === 0) s = 1;
+  return function () {
+    // LCG 参数（glibc 同款）
+    s = (s * 1103515245 + 12345) & 0x7fffffff;
+    return s / 0x7fffffff;
+  };
+}
+
+/**
+ * v4.0 确定性洗牌——同一 seed 产生相同顺序
+ * @param {Array} arr
+ * @param {string|number} seed
+ * @returns {Array} 洗牌后的新数组
+ */
+function seededShuffle(arr, seed) {
+  var rng = seededRandom(seed);
+  var a = arr.slice();
+  for (var i = a.length - 1; i > 0; i--) {
+    var j = Math.floor(rng() * (i + 1));
+    var tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+  }
+  return a;
+}
+
+/**
+ * 模块字段归一化匹配
+ * 题库中 q.module 可能是 "module_3" 字符串或数字 3，本函数统一处理
+ * @param {*} qModule - 题目的 module 字段
+ * @param {number} moduleKey - 模块编号 1/2/3/4
+ * @returns {boolean}
+ */
+function _matchModule(qModule, moduleKey) {
+  if (qModule == null) return false;
+  if (typeof qModule === 'number') return qModule === moduleKey;
+  var s = String(qModule);
+  return s === 'module_' + moduleKey || s === 'module' + moduleKey || s === String(moduleKey);
+}
+
+/**
+ * 题目去重键——按题干文本去重，避免题库中的文本重复题目在同一份试卷中重复出现
+ * @param {Object} q
+ * @returns {string}
+ */
+function _questionDedupeKey(q) {
+  if (!q) return '__null__';
+  // 优先用题干文本；题干缺失时回退到子题串
+  if (q.question && typeof q.question === 'string') return 'q:' + q.question;
+  if (Array.isArray(q.subQuestions)) {
+    return 's:' + q.subQuestions.map(function (s) { return (s && s.text) || ''; }).join('|');
+  }
+  return 'o:' + JSON.stringify(q);
+}
+
+/**
+ * 对题目数组按题干文本去重（保留首次出现的题目）
+ * 用于在组卷前清理题库中的文本重复条目
+ * @param {Array} arr
+ * @returns {Array}
+ */
+function _dedupeQuestions(arr) {
+  if (!Array.isArray(arr)) return [];
+  var seen = new Set();
+  var result = [];
+  for (var i = 0; i < arr.length; i++) {
+    var key = _questionDedupeKey(arr[i]);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    result.push(arr[i]);
+  }
+  return result;
+}
+
 function pickQuestionsByModule(moduleKey) {
-  const pool = QData.filter((q) => q.module === moduleKey);
+  const pool = _dedupeQuestions(QData.filter((q) => _matchModule(q.module, moduleKey)));
   const shuffled = shuffleArray(pool);
   return shuffled.slice(0, QUESTIONS_PER_MODULE);
 }
@@ -1403,7 +1495,8 @@ let currentPaperMode = 'random';
 /**
  * 根据试卷模式构建题目
  * - random: 按 buildExamPaper 原逻辑随机组卷
- * - fixed_XXXX: 按固定顺序取题，保证同一试卷每次题目相同
+ * - fixed_XXXX: 用 seededShuffle 确定性洗牌，同一试卷每次题目相同
+ *   不同试卷（fixed_2024 / fixed_2025）使用不同种子，题目顺序与选取都不同
  */
 function buildExamPaperWithMode(paperMode) {
   currentPaperMode = paperMode || 'random';
@@ -1413,24 +1506,26 @@ function buildExamPaperWithMode(paperMode) {
     return;
   }
 
-  // 固定试卷：用确定性排序（基于 paperMode 作为种子）避免随机
+  // 固定试卷：用确定性洗牌（seededShuffle）保证可复现
   examQuestions = [];
   var seedStr = currentPaperMode; // 'fixed_2024' 或 'fixed_2025'
+  // 已选题目键集合（按题干文本去重，避免题库文本重复导致同卷重复）
+  var usedKeys = new Set();
+  // 每个模块用独立的子种子（seedStr + moduleKey），避免模块间序列耦合
   for (const moduleKey of [1, 2, 3, 4]) {
-    var pool = QData.filter((q) => q.module === moduleKey);
-    // 确定性排序：按 id 字符串排序，确保同一试卷每次题目相同
-    pool.sort(function (a, b) {
-      var idA = String(a.id || a.question_id || '');
-      var idB = String(b.id || b.question_id || '');
-      // 不同试卷用不同偏移，让两套卷题目不同
-      var offset = seedStr === 'fixed_2025' ? 5 : 0;
-      return idA.charCodeAt(0) + offset - idB.charCodeAt(0) || idA.localeCompare(idB);
-    });
-    var picked = pool.slice(0, QUESTIONS_PER_MODULE);
+    var pool = _dedupeQuestions(QData.filter((q) => _matchModule(q.module, moduleKey)))
+      .filter((q) => !usedKeys.has(_questionDedupeKey(q)));
+    var picked = seededShuffle(pool, seedStr + '_m' + moduleKey).slice(0, QUESTIONS_PER_MODULE);
+    picked.forEach((q) => usedKeys.add(_questionDedupeKey(q)));
 
+    // 模块题量不足时，从未使用的其他模块题目中确定性补足
     if (picked.length < QUESTIONS_PER_MODULE) {
-      var remaining = QData.filter((q) => q.module !== moduleKey);
-      picked = picked.concat(remaining.slice(0, QUESTIONS_PER_MODULE - picked.length));
+      var others = _dedupeQuestions(QData.filter((q) => !_matchModule(q.module, moduleKey)))
+        .filter((q) => !usedKeys.has(_questionDedupeKey(q)));
+      var extra = seededShuffle(others, seedStr + '_extra_m' + moduleKey)
+        .slice(0, QUESTIONS_PER_MODULE - picked.length);
+      extra.forEach((q) => usedKeys.add(_questionDedupeKey(q)));
+      picked = picked.concat(extra);
     }
 
     examQuestions.push(...picked);
@@ -1439,13 +1534,19 @@ function buildExamPaperWithMode(paperMode) {
 
 function buildExamPaper() {
   examQuestions = [];
+  // 已选题目键集合（按题干文本去重，避免题库文本重复导致同卷重复）
+  var usedKeys = new Set();
 
   for (const moduleKey of [1, 2, 3, 4]) {
-    const questions = pickQuestionsByModule(moduleKey);
+    const questions = pickQuestionsByModule(moduleKey)
+      .filter((q) => !usedKeys.has(_questionDedupeKey(q)));
+    questions.forEach((q) => usedKeys.add(_questionDedupeKey(q)));
 
+    // 模块题量不足时，从未使用的其他模块题目中随机补足
     if (questions.length < QUESTIONS_PER_MODULE) {
-      const remaining = QData.filter((q) => q.module !== moduleKey);
+      const remaining = QData.filter((q) => !usedKeys.has(_questionDedupeKey(q)));
       const extra = shuffleArray(remaining).slice(0, QUESTIONS_PER_MODULE - questions.length);
+      extra.forEach((q) => usedKeys.add(_questionDedupeKey(q)));
       questions.push(...extra);
     }
 
@@ -2226,6 +2327,26 @@ function submitExam(isAuto) {
         var userAns = userAnswers[parseInt(qKeys[qi])] || {};
         var isCorrect = (userAns[0] || -1) === q.answer;
         recordQuestionAnswer(q.id || qKeys[qi], isCorrect, q.difficulty || 3);
+
+        // v4.0 苏格拉底同学触发：答错/答对上报（用于共情模式检测）
+        if (typeof window.BioQuestClassmate === 'object' && window.BioQuestClassmate) {
+          try {
+            if (isCorrect) {
+              if (typeof window.BioQuestClassmate.onCorrectAnswer === 'function') {
+                window.BioQuestClassmate.onCorrectAnswer();
+              }
+            } else {
+              if (typeof window.BioQuestClassmate.onWrongAnswer === 'function') {
+                window.BioQuestClassmate.onWrongAnswer({
+                  question: q.question || (q.subQuestions && q.subQuestions[0] && q.subQuestions[0].question) || '',
+                  concept: q.subject || q.module || '',
+                  subject: q.subject || q.module || '',
+                  source: 'exam'
+                });
+              }
+            }
+          } catch (e) { /* 静默失败，不影响考试流程 */ }
+        }
       }
     } catch (e) { /* 静默 */ }
   }

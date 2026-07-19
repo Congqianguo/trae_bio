@@ -727,14 +727,320 @@
     return Promise.resolve();
   }
 
+  // ====== v4.0 4-scene 深化课堂（§7.1 + C.1.2 POC） ======
+  //
+  // 与 v3.1 的 6-scene 模式并存。v4.0 特点：
+  //   1. 4 scene 结构：lecture(导入) → animation(讲解) → discussion(讨论) → quiz(测验)
+  //   2. AI 老师输出 纯文本 + [ACTION:type:param] 标签混合（不再用 JSON）
+  //   3. 用 EventBus.parseStream / executeSegments 顺序执行
+  //   4. Per-stage LLM 路由（outline/teacher_script/discussion/quiz/quick_qa）
+
+  var V4_AVAILABLE_ANIMATIONS = [
+    'microscope', 'mitosis', 'meiosis',
+    'dna_replication', 'transcription', 'translation', 'photosynthesis'
+  ];
+
+  /**
+   * v4.0 课堂大纲生成（4 scene 结构）
+   * @param {Object} input - { topic, kgNodeId?, sourceType, sourceRef? }
+   * @returns {Promise<Object>} outline
+   */
+  function generateOutlineV4(input) {
+    return _loadKgNode(input.kgNodeId).then(function (node) {
+      var nodeDesc = node ? (node.label + '：' + node.description) : input.topic;
+      var prompt = [
+        {
+          role: 'system',
+          content: [
+            '你是一名资深生物教师，把高中生物知识点设计成 5-8 分钟的微课。',
+            '严格输出 JSON（不要 markdown 代码块），结构如下：',
+            '{',
+            '  "title": "课堂标题",',
+            '  "topic": "主题",',
+            '  "kgNodeId": "' + (input.kgNodeId || '') + '",',
+            '  "objective": "学习目标",',
+            '  "scenes": [',
+            '    {"type":"lecture","name":"导入","title":"场景标题","duration":60,"content":{"hook":"导入文案","whiteboardTopic":"白板主题","kgNodes":["节点id"]}},',
+            '    {"type":"animation","name":"讲解","title":"场景标题","duration":180,"content":{"animationId":"动画id","keyPoints":["要点1","要点2"],"animationSteps":[3,5]}},',
+            '    {"type":"discussion","name":"讨论","title":"场景标题","duration":90,"content":{"question":"讨论问题","topStudentQuestion":"学霸提问","confusedStudentQuestion":"困惑同学提问"}},',
+            '    {"type":"quiz","name":"测验","title":"场景标题","duration":90,"content":{"count":3,"focusNode":"知识点id"}}',
+            '  ]',
+            '}',
+            '',
+            '可用动画 ID（animationId）：' + V4_AVAILABLE_ANIMATIONS.join(', '),
+            '要求：4 个 scene，严格 JSON，禁止 markdown 代码块。'
+          ].join('\n')
+        },
+        {
+          role: 'user',
+          content: '主题：' + input.topic + '\n知识点描述：' + nodeDesc + '\n请生成 v4.0 4-scene 课堂大纲。'
+        }
+      ];
+
+      return AiClient.callByStage('classroom_outline', prompt).then(function (text) {
+        return _parseOutlineV4Json(text, input);
+      });
+    });
+  }
+
+  function _parseOutlineV4Json(text, input) {
+    var cleaned = String(text || '').replace(/```json\s*/g, '').replace(/```\s*/g, '').trim();
+    try {
+      var outline = JSON.parse(cleaned);
+      outline.topic = outline.topic || input.topic;
+      outline.kgNodeId = outline.kgNodeId || input.kgNodeId || '';
+      outline._mode = 'v4';
+      if (!outline.scenes || outline.scenes.length < 4) {
+        return _fallbackOutlineV4(input);
+      }
+      // 强制 4 scene，多余的截断
+      outline.scenes = outline.scenes.slice(0, 4);
+      return outline;
+    } catch (e) {
+      console.warn('[Classroom v4] 大纲 JSON 解析失败，使用兜底大纲:', e.message);
+      return _fallbackOutlineV4(input);
+    }
+  }
+
+  function _fallbackOutlineV4(input) {
+    return {
+      title: input.topic + ' — AI 课堂 v4',
+      topic: input.topic,
+      kgNodeId: input.kgNodeId || '',
+      objective: '掌握 ' + input.topic + ' 的核心概念与应用',
+      _mode: 'v4',
+      scenes: [
+        {
+          type: 'lecture', name: '导入', title: '导入：' + input.topic, duration: 60,
+          content: {
+            hook: '让我们从生活现象开始：' + input.topic + ' 在我们身边如何体现？',
+            whiteboardTopic: input.topic,
+            kgNodes: [input.kgNodeId || '']
+          }
+        },
+        {
+          type: 'animation', name: '讲解', title: '核心讲解：' + input.topic, duration: 180,
+          content: {
+            animationId: 'microscope',
+            keyPoints: ['核心概念', '关键过程', '生物学意义'],
+            animationSteps: [1, 3]
+          }
+        },
+        {
+          type: 'discussion', name: '讨论', title: '课堂讨论', duration: 90,
+          content: {
+            question: input.topic + ' 的实际应用有哪些？',
+            topStudentQuestion: '老师，' + input.topic + ' 的关键机制是什么？',
+            confusedStudentQuestion: '我没太理解 ' + input.topic + '，能再讲一下吗？'
+          }
+        },
+        {
+          type: 'quiz', name: '测验', title: '随堂测验', duration: 90,
+          content: { count: 3, focusNode: input.kgNodeId || '' }
+        }
+      ]
+    };
+  }
+
+  /**
+   * v4.0 讲稿生成（输出纯文本 + [ACTION:] 标签）
+   * @param {Object} outline - v4 大纲
+   * @param {Object} scene - 当前 scene
+   * @returns {Promise<string>} LLM 原始输出（含 [ACTION:] 标签）
+   */
+  function generateScriptV4(outline, scene) {
+    var sceneCtx = JSON.stringify(scene.content);
+    var availableActions = 'highlight|lightup|draw|tts|play|pause|seek|quiz|discuss|wait|navigate';
+    var prompt = [
+      {
+        role: 'system',
+        content: [
+          '你是 BioQuest 的 AI 生物老师，正在讲一节关于「' + outline.topic + '」的课。',
+          '当前场景：' + scene.title + '（' + scene.type + '）',
+          '场景配置：' + sceneCtx,
+          '',
+          '## 输出格式',
+          '1. 纯文本讲解 + [ACTION:type:param] 标签混合',
+          '2. 每个 ACTION 标签独占一行',
+          '3. 可用 ACTION 类型：' + availableActions,
+          '   - highlight:CSS 选择器 或 DOM 元素描述（如 #kg-node-photosynthesis）',
+          '   - lightup:知识图谱节点 ID 或标签（如 光合作用）',
+          '   - draw:白板绘图指令（如 画出叶绿体结构 / {"op":"mindmap",...}）',
+          '   - tts:朗读文本（如 现在我们看光反应...）',
+          '   - play:生物动画 ID（如 mitosis / photosynthesis / dna_replication）',
+          '   - pause:暂停动画（无参数）',
+          '   - seek:动画帧号（如 5）',
+          '   - quiz:concept=知识点&count=数量（如 concept=有丝分裂&count=3）',
+          '   - discuss:讨论主题文本',
+          '   - wait:毫秒数（如 2000）',
+          '   - navigate:路由（如 /knowledge-graph）',
+          '',
+          '## 可用动画 ID',
+          V4_AVAILABLE_ANIMATIONS.join(', '),
+          '',
+          '## 要求',
+          '1. 讲稿 80-150 字，口语化、生动、有启发性',
+          '2. 包含 2-4 个 [ACTION:] 标签（按场景类型合理选择）',
+          '3. 禁止 SVG 代码块、禁止 JSON 输出、禁止 [[ANIM:xxx]] 旧标签',
+          '4. 高中生能懂，避免过度学术化',
+          '',
+          '## 示例',
+          '同学们，今天我们学习光合作用。',
+          '[ACTION:tts:光合作用是植物利用光能合成有机物的过程]',
+          '首先看光反应阶段，发生在类囊体膜上。',
+          '[ACTION:play:photosynthesis]',
+          '[ACTION:wait:3000]',
+          '[ACTION:lightup:光合作用]',
+          '[ACTION:quiz:concept=光合作用&count=2]'
+        ].join('\n')
+      },
+      {
+        role: 'user',
+        content: '请讲解「' + scene.title + '」，并配合合适的 ACTION 标签。'
+      }
+    ];
+
+    return AiClient.callByStage('teacher_script', prompt);
+  }
+
+  /**
+   * v4.0 课堂实例（4-scene，使用 EventBus.parseStream/executeSegments）
+   * @param {Object} outline - v4 大纲
+   * @param {Object} hooks - 回调 { onSceneStart, onScriptChunk, onScriptDone, onDiscussionMessage, onSceneEnd, onClassroomEnd }
+   * @param {Object} actionCtx - EventBus.executeSegments 用的上下文（renderText/highlight/lightup/draw/tts/play/pause/seek/quiz/discuss/wait/navigate）
+   */
+  function ClassroomInstanceV4(outline, hooks, actionCtx) {
+    this.outline = outline;
+    this.hooks = hooks || {};
+    this.actionCtx = actionCtx || {};
+    this.currentSceneIndex = -1;
+    this.sceneStates = [];
+    this.aborted = false;
+  }
+
+  ClassroomInstanceV4.prototype.start = function () {
+    this.currentSceneIndex = -1;
+    this._next();
+  };
+
+  ClassroomInstanceV4.prototype._next = function () {
+    if (this.aborted) return;
+    this.currentSceneIndex++;
+    if (this.currentSceneIndex >= this.outline.scenes.length) {
+      if (this.hooks.onClassroomEnd) {
+        this.hooks.onClassroomEnd({ completed: true, sceneStates: this.sceneStates });
+      }
+      return;
+    }
+    var scene = this.outline.scenes[this.currentSceneIndex];
+    if (this.hooks.onSceneStart) this.hooks.onSceneStart(scene, this.currentSceneIndex);
+    this._runScene(scene);
+  };
+
+  ClassroomInstanceV4.prototype._runScene = function (scene) {
+    var self = this;
+
+    if (scene.type === 'quiz') {
+      // quiz scene：触发 EventBus.QUIZ_PUSH 事件，由 player 渲染
+      if (EventBus) {
+        EventBus.emit(EventBus.ACTION.QUIZ_PUSH, scene.content.focusNode ? [scene.content.focusNode] : []);
+      }
+      this.sceneStates.push({ type: 'quiz', status: 'pending' });
+      return;
+    }
+
+    if (scene.type === 'discussion' && MultiAgent && scene.content && scene.content.question) {
+      // discussion scene：调用多智能体讨论
+      this.sceneStates.push({ type: 'discussion', status: 'running' });
+      MultiAgent.runDiscussion({
+        topic: this.outline.topic,
+        question: scene.content.question,
+        roles: ['困惑同学', '学霸同学', '应用同学'],
+        onMessage: function (role, text) {
+          if (self.hooks.onDiscussionMessage) self.hooks.onDiscussionMessage(role, text);
+          if (EventBus) EventBus.emit(EventBus.ACTION.TTS_SPEAK, text, role);
+        },
+        onComplete: function () {
+          self.completeScene({ discussionRounds: 5 });
+        }
+      });
+      return;
+    }
+
+    // lecture / animation scene：生成讲稿（含 [ACTION:] 标签）→ parseStream → executeSegments
+    generateScriptV4(this.outline, scene).then(function (rawScript) {
+      if (self.aborted) return;
+      var segments = EventBus.parseStream(rawScript);
+      var cleanText = EventBus.extractText(segments);
+      var actions = EventBus.extractActions(segments);
+
+      // 通知 UI：讲稿完成（纯文本 + 动作列表）
+      if (self.hooks.onScriptDone) {
+        self.hooks.onScriptDone({ script: cleanText, rawScript: rawScript, actions: actions, segments: segments });
+      }
+
+      // 点亮知识图谱节点（如果 scene 配置了）
+      if (scene.content && scene.content.kgNodes && EventBus) {
+        scene.content.kgNodes.forEach(function (nodeLabel) {
+          if (nodeLabel) EventBus.emit(EventBus.ACTION.HIGHLIGHT_KG_NODE, nodeLabel);
+        });
+      }
+
+      // 顺序执行所有 ACTION 段（renderText 由 player 提供，会把文本写到对话框）
+      var ctx = Object.assign({}, self.actionCtx, {
+        renderText: function (text) {
+          if (self.hooks.onScriptChunk) self.hooks.onScriptChunk(text);
+          return Promise.resolve();
+        }
+      });
+
+      return EventBus.executeSegments(segments, ctx).then(function () {
+        self.sceneStates.push({ type: scene.type, script: cleanText, actions: actions });
+        // 自动进入下一 scene（延迟 3 秒让用户读完）
+        setTimeout(function () {
+          if (!self.aborted) self._next();
+        }, 3000);
+      });
+    }).catch(function (err) {
+      console.error('[Classroom v4] scene 执行失败:', err);
+      self.sceneStates.push({ type: scene.type, error: err && err.message });
+      self._next();
+    });
+  };
+
+  ClassroomInstanceV4.prototype.completeScene = function (result) {
+    if (this.currentSceneIndex < 0) return;
+    this.sceneStates[this.currentSceneIndex] = Object.assign(
+      this.sceneStates[this.currentSceneIndex] || {},
+      { status: 'completed', result: result }
+    );
+    if (this.hooks.onSceneEnd) this.hooks.onSceneEnd(this.outline.scenes[this.currentSceneIndex], result);
+    var self = this;
+    setTimeout(function () { if (!self.aborted) self._next(); }, 1500);
+  };
+
+  ClassroomInstanceV4.prototype.abort = function () {
+    this.aborted = true;
+    if (EventBus) EventBus.emit(EventBus.ACTION.TTS_PAUSE);
+  };
+
+  ClassroomInstanceV4.prototype.skip = function () {
+    this._next();
+  };
+
   // ====== 暴露 API ======
   window.Classroom = {
     generateOutline: generateOutline,
     generateScript: generateScript,
-    generateStageDSL: generateStageDSL,    // 新增：直接生成 OpenMAIC DSL Stage
-    runDSLStage: runDSLStage,              // 新增：DSL 模式播放
+    generateStageDSL: generateStageDSL,    // OpenMAIC DSL 模式
+    runDSLStage: runDSLStage,
     create: function (outline, hooks) { return new ClassroomInstance(outline, hooks); },
-    OUTLINE_SCHEMA: OUTLINE_SCHEMA
+    OUTLINE_SCHEMA: OUTLINE_SCHEMA,
+    // v4.0 4-scene 深化模式
+    generateOutlineV4: generateOutlineV4,
+    generateScriptV4: generateScriptV4,
+    createV4: function (outline, hooks, actionCtx) { return new ClassroomInstanceV4(outline, hooks, actionCtx); },
+    V4_AVAILABLE_ANIMATIONS: V4_AVAILABLE_ANIMATIONS
   };
 
 })();

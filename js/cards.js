@@ -268,7 +268,22 @@
     renderDeckSelector();
     // 默认选中第一个有卡片的牌组
     if (KData.分类 && KData.分类.length > 0) {
-      selectDeck(0);
+      // v4.0 四向联动：若其他模块传递了 focus 概念，匹配对应牌组
+      var focusConcept = null;
+      try {
+        focusConcept = sessionStorage.getItem('bioquest_card_focus');
+        if (focusConcept) sessionStorage.removeItem('bioquest_card_focus');
+      } catch (e) {}
+      var matchedIdx = -1;
+      if (focusConcept) {
+        KData.分类.forEach(function (cat, idx) {
+          if (cat && (cat.name === focusConcept || cat.title === focusConcept ||
+              (cat.subject && cat.subject === focusConcept))) {
+            matchedIdx = idx;
+          }
+        });
+      }
+      selectDeck(matchedIdx >= 0 ? matchedIdx : 0);
     }
   }
 

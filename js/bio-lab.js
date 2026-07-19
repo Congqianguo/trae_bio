@@ -8,6 +8,20 @@
 (function() {
   'use strict';
 
+  // 局部 HTML 转义 fallback，避免未加载 app.js 时参数选项含特殊字符出错
+  function escapeHtml(str) {
+    if (typeof window !== 'undefined' && typeof window.escapeHtml === 'function') {
+      return window.escapeHtml(str);
+    }
+    if (str == null) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
   var _experiments = {
     microscope: {
       id: 'microscope',
@@ -231,10 +245,18 @@
       .bl-feedback.error { background: #fef2f2; color: #b91c1c; }
       .bl-bench { background: #1a2f1d; border-radius: 16px; position: relative; overflow: hidden; min-height: 420px; box-shadow: 0 4px 20px rgba(0,0,0,0.15); }
       .bl-canvas { display: block; width: 100%; height: 420px; }
-      .bl-tools { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; justify-content: center; }
+      .bl-tools { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; justify-content: center; align-items: center; }
       .bl-tool { padding: 10px 16px; border-radius: 10px; border: 1px solid #ddd; background: var(--card-bg, #fff); color: var(--text-primary, #222); cursor: pointer; font-size: 0.9rem; transition: all 0.15s; }
       .bl-tool:hover { border-color: var(--color-sage, #5a7d5c); color: var(--color-sage, #5a7d5c); }
       .bl-tool:disabled { opacity: 0.5; cursor: not-allowed; }
+      .bl-tool--primary { background: var(--color-sage, #5a7d5c); color: #fff; border-color: var(--color-sage, #5a7d5c); }
+      .bl-tool--primary:hover { background: #4a6b4c; color: #fff; }
+      .bl-param-control { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; background: var(--card-bg, #fff); padding: 12px 16px; border-radius: 12px; border: 1px solid #e5e7eb; }
+      .bl-param-label { font-size: 0.9rem; color: var(--text-primary, #222); font-weight: 500; }
+      .bl-param-range-wrap { display: flex; align-items: center; gap: 10px; flex: 1 1 180px; }
+      .bl-param-range { flex: 1; min-width: 120px; }
+      .bl-param-value { font-family: var(--font-mono, monospace); font-size: 0.9rem; color: var(--color-sage, #5a7d5c); min-width: 60px; text-align: right; }
+      .bl-param-select { padding: 8px 12px; border-radius: 8px; border: 1px solid #ddd; background: var(--input-bg, #fff); color: var(--text-primary, #222); font-size: 0.9rem; }
       .bl-report { display: none; background: var(--card-bg, #fff); border-radius: 16px; padding: 20px; margin-top: 16px; box-shadow: 0 1px 6px rgba(0,0,0,0.06); }
       .bl-report h3 { margin: 0 0 10px; color: var(--color-deep, #2c4a3b); }
       .bl-report p { margin: 0; color: var(--text-secondary, #555); line-height: 1.6; }
@@ -259,6 +281,20 @@
       box.textContent = text;
       box.className = 'bl-feedback ' + _state.feedbackType;
     }
+  }
+
+  function _resetExperiment(message) {
+    _state.step = 0;
+    _state.mistakes = 0;
+    _state.finished = false;
+    _state.failed = false;
+    _state.placed = {};
+    _setFeedback(message || '请选择正确的工具开始实验。', 'info');
+    _renderReport(false);
+    var sidebar = document.getElementById('bl-sidebar');
+    if (sidebar) _renderSidebar(sidebar);
+    var tools = document.getElementById('bl-tools');
+    if (tools) _renderTools(tools);
   }
 
   function _renderSidebar(container) {
@@ -299,6 +335,16 @@
   }
 
   function _renderTools(container) {
+    var exp = _experiments[_state.experiment];
+    var current = exp.steps[_state.step];
+
+    // 若当前步骤需要参数调节，优先渲染参数控件
+    if (current && current.param) {
+      container.innerHTML = _renderParamControl(current);
+      _bindParamControl(current, container);
+      return;
+    }
+
     var tools = {
       microscope: [
         { id: 'microscope', label: '显微镜' },
@@ -326,10 +372,23 @@
         { id: 'streak1', label: '一区划线' },
         { id: 'streak2', label: '二三区划线' },
         { id: 'incubate', label: '培养计数' }
+      ],
+      enzyme: [
+        { id: 'prepare', label: '制备酶液' },
+        { id: 'temp', label: '温度梯度' },
+        { id: 'ph', label: 'pH 梯度' },
+        { id: 'substrate', label: '底物浓度' },
+        { id: 'observe', label: '观察气泡' }
+      ],
+      plasmolysis: [
+        { id: 'slide', label: '制备装片' },
+        { id: 'observe', label: '观察' },
+        { id: 'sucrose', label: '蔗糖溶液' },
+        { id: 'water', label: '清水' }
       ]
     };
-    var current = tools[_state.experiment];
-    container.innerHTML = current.map(function(t) {
+    var currentTools = tools[_state.experiment];
+    container.innerHTML = currentTools.map(function(t) {
       return '<button class="bl-tool" data-tool="' + t.id + '">' + t.label + '</button>';
     }).join('');
 
@@ -338,6 +397,83 @@
         _handleTool(btn.dataset.tool);
       });
     });
+  }
+
+  function _renderParamControl(step) {
+    var p = step.param;
+    var html = '<div class="bl-param-control" data-tool="' + step.tool + '">';
+    html += '<label class="bl-param-label">' + escapeHtml(p.prompt || p.label) + '</label>';
+    if (p.type === 'range') {
+      var stepAttr = p.step !== undefined ? p.step : ((p.max - p.min) <= 1 ? 0.01 : 1);
+      html += '<div class="bl-param-range-wrap">' +
+        '<input type="range" class="bl-param-range" id="bl-param-input" ' +
+        'min="' + p.min + '" max="' + p.max + '" step="' + stepAttr + '" value="' + p.min + '">' +
+        '<span class="bl-param-value" id="bl-param-value">' + p.min + (p.unit || '') + '</span>' +
+        '</div>';
+    } else if (p.type === 'select') {
+      html += '<select class="bl-param-select" id="bl-param-input">' +
+        p.options.map(function(opt) {
+          return '<option value="' + escapeHtml(opt) + '">' + escapeHtml(opt) + '</option>';
+        }).join('') +
+        '</select>';
+    }
+    html += '<button class="bl-tool bl-tool--primary" id="bl-param-submit">确认</button>';
+    html += '</div>';
+    return html;
+  }
+
+  function _bindParamControl(step, container) {
+    var p = step.param;
+    var input = container.querySelector('#bl-param-input');
+    var valueEl = container.querySelector('#bl-param-value');
+    if (input && valueEl && p.type === 'range') {
+      input.addEventListener('input', function() {
+        valueEl.textContent = input.value + (p.unit || '');
+      });
+    }
+    var submit = container.querySelector('#bl-param-submit');
+    if (submit) {
+      submit.addEventListener('click', function() {
+        _handleParamSubmit(step, input ? input.value : '');
+      });
+    }
+  }
+
+  function _handleParamSubmit(step, rawValue) {
+    if (_state.finished) return;
+    var p = step.param;
+    var value = p.type === 'range' ? parseFloat(rawValue) : rawValue;
+    var ok = false;
+    if (p.type === 'range') {
+      ok = value >= p.okMin && value <= p.okMax;
+    } else if (p.type === 'select') {
+      ok = value === p.ok;
+    }
+
+    if (ok) {
+      _state.mistakes = 0;
+      _state.step++;
+      _setFeedback(step.feedback, 'success');
+      _state.placed[step.tool] = true;
+      if (_state.step >= _experiments[_state.experiment].steps.length) {
+        _state.finished = true;
+        _setFeedback('实验完成！' + _experiments[_state.experiment].report, 'success');
+        _renderReport(true);
+        if (typeof window.awardCR === 'function') window.awardCR('lab_complete', 2);
+      }
+      _renderSidebar(document.getElementById('bl-sidebar'));
+      _renderTools(document.getElementById('bl-tools'));
+    } else {
+      _state.mistakes++;
+      var msg = '';
+      if (p.type === 'range') {
+        msg = value < p.okMin ? p.tooLow : p.tooHigh;
+      } else if (p.type === 'select') {
+        msg = p.wrong;
+      }
+      var hint = _state.mistakes >= 2 ? ' 提示：当前步骤「' + step.name + '」需要设置正确的 ' + p.label + '。' : '';
+      _setFeedback('操作错误：' + msg + hint, 'error');
+    }
   }
 
   function _handleTool(toolId) {
@@ -358,6 +494,7 @@
         if (typeof window.awardCR === 'function') window.awardCR('lab_complete', 2);
       }
       _renderSidebar(document.getElementById('bl-sidebar'));
+      _renderTools(document.getElementById('bl-tools'));
     } else {
       _state.mistakes++;
       var hint = _state.mistakes >= 2 ? ' 提示：当前步骤是“' + current.name + '”，需要“' + current.tool + '”。可点击“为什么这样做？”查看原理。' : '';
@@ -398,6 +535,8 @@
     else if (_state.experiment === 'pigment') _drawPigment(ctx, cx, cy, w, h);
     else if (_state.experiment === 'dna') _drawDNA(ctx, cx, cy, w, h);
     else if (_state.experiment === 'microbe') _drawMicrobe(ctx, cx, cy, w, h);
+    else if (_state.experiment === 'enzyme') _drawEnzyme(ctx, cx, cy, w, h);
+    else if (_state.experiment === 'plasmolysis') _drawPlasmolysis(ctx, cx, cy, w, h);
   }
 
   function _drawMicroscope(ctx, cx, cy, w, h) {
@@ -579,6 +718,155 @@
     }
 
     _drawLabel(ctx, cx, cy + 120, _state.finished ? '培养完成' : '平板划线法');
+  }
+
+  function _drawEnzyme(ctx, cx, cy, w, h) {
+    // 试管架
+    ctx.fillStyle = '#4a5568';
+    ctx.fillRect(cx - 140, cy + 60, 280, 8);
+    ctx.fillRect(cx - 140, cy + 110, 280, 8);
+    ctx.fillRect(cx - 145, cy + 55, 10, 70);
+    ctx.fillRect(cx + 135, cy + 55, 10, 70);
+
+    // 4 支试管对应 0/20/40/60℃ 或 pH 4/7/8/11 或底物浓度梯度
+    var tubeCount = 4;
+    var tubeW = 30;
+    var tubeH = 70;
+    var spacing = 60;
+    var startX = cx - ((tubeCount - 1) * spacing) / 2;
+
+    var labels = [];
+    if (_state.step <= 1) labels = ['准备', '准备', '准备', '准备'];
+    else if (_state.placed.temp && !_state.placed.ph && !_state.placed.substrate) labels = ['0℃', '20℃', '40℃', '60℃'];
+    else if (_state.placed.ph && !_state.placed.substrate) labels = ['pH 4', 'pH 7', 'pH 8', 'pH 11'];
+    else labels = ['1%', '3%', '6%', '10%'];
+
+    for (var i = 0; i < tubeCount; i++) {
+      var tx = startX + i * spacing;
+      var ty = cy + 45;
+
+      // 试管
+      ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(tx - tubeW / 2, ty);
+      ctx.lineTo(tx - tubeW / 2, ty + tubeH - 8);
+      ctx.quadraticCurveTo(tx - tubeW / 2, ty + tubeH, tx, ty + tubeH);
+      ctx.quadraticCurveTo(tx + tubeW / 2, ty + tubeH, tx + tubeW / 2, ty + tubeH - 8);
+      ctx.lineTo(tx + tubeW / 2, ty);
+      ctx.stroke();
+
+      // 酶液
+      var fillLevel = 0.55;
+      ctx.fillStyle = 'rgba(200,230,255,0.25)';
+      ctx.beginPath();
+      ctx.moveTo(tx - tubeW / 2 + 2, ty + tubeH * (1 - fillLevel));
+      ctx.lineTo(tx - tubeW / 2 + 2, ty + tubeH - 8);
+      ctx.quadraticCurveTo(tx - tubeW / 2 + 2, ty + tubeH - 2, tx, ty + tubeH - 2);
+      ctx.quadraticCurveTo(tx + tubeW / 2 - 2, ty + tubeH - 2, tx + tubeW / 2 - 2, ty + tubeH - 8);
+      ctx.lineTo(tx + tubeW / 2 - 2, ty + tubeH * (1 - fillLevel));
+      ctx.fill();
+
+      // 气泡：最适条件（第 3 支，索引 2）最多，两侧递减
+      if (_state.placed.observe) {
+        var bubbleIntensity = [0.2, 0.5, 1.0, 0.3][i];
+        ctx.fillStyle = 'rgba(255,255,255,0.85)';
+        for (var b = 0; b < 12 * bubbleIntensity; b++) {
+          var bx = tx + (Math.sin(b * 1.3 + i) * 8);
+          var by = ty + tubeH * (1 - fillLevel) + b * 4 + (_state.animPhase * 20) % 30;
+          if (by > ty + tubeH - 6) by = ty + tubeH - 6;
+          ctx.beginPath();
+          ctx.arc(bx, by, 1 + Math.random() * 1.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // 标签
+      ctx.fillStyle = 'rgba(255,255,255,0.8)';
+      ctx.font = '12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(labels[i], tx, ty + tubeH + 18);
+    }
+
+    _drawLabel(ctx, cx, cy + 150, _state.finished ? '探究完成' : '酶活性影响因素');
+  }
+
+  function _drawPlasmolysis(ctx, cx, cy, w, h) {
+    // 显微镜视野：浅绿色背景圆
+    var radius = 110;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.fillStyle = '#e6fffa';
+    ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
+
+    // 根据步骤决定细胞状态：0-1 正常，2-3 质壁分离，4-5 复原
+    var state = 'normal';
+    if (_state.placed.sucrose && !_state.placed.water) state = 'plasmolysis';
+    else if (_state.placed.water) state = 'recovery';
+
+    var cellCount = 5;
+    for (var i = 0; i < cellCount; i++) {
+      var ox = cx + Math.cos(i * 1.2) * 45;
+      var oy = cy + Math.sin(i * 1.5) * 35;
+      _drawPlantCell(ctx, ox, oy, 34, state);
+    }
+
+    ctx.restore();
+
+    // 显微镜外框
+    ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.stroke();
+
+    var statusText = state === 'plasmolysis' ? '质壁分离' : (state === 'recovery' ? '质壁分离复原' : '正常细胞');
+    _drawLabel(ctx, cx, cy + radius + 24, _state.finished ? '实验完成' : statusText);
+  }
+
+  function _drawPlantCell(ctx, cx, cy, size, state) {
+    // 细胞壁（规则多边形）
+    ctx.strokeStyle = '#38a169';
+    ctx.lineWidth = 2;
+    ctx.fillStyle = 'rgba(200,255,220,0.25)';
+    ctx.beginPath();
+    var half = size / 2;
+    ctx.moveTo(cx - half, cy - half + 4);
+    ctx.lineTo(cx + half - 4, cy - half);
+    ctx.lineTo(cx + half, cy + half - 4);
+    ctx.lineTo(cx - half + 4, cy + half);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+
+    // 原生质层 / 液泡
+    var shrink = 0;
+    var color = '#9f7aea';
+    if (state === 'plasmolysis') {
+      shrink = 0.45;
+      color = '#6b46c1';
+    } else if (state === 'recovery') {
+      shrink = 0.1;
+      color = '#805ad5';
+    }
+    var inner = half * (1 - shrink);
+    ctx.fillStyle = color;
+    ctx.globalAlpha = 0.5;
+    ctx.beginPath();
+    ctx.moveTo(cx - inner, cy - inner + 3);
+    ctx.lineTo(cx + inner - 3, cy - inner);
+    ctx.lineTo(cx + inner, cy + inner - 3);
+    ctx.lineTo(cx - inner + 3, cy + inner);
+    ctx.closePath();
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    // 细胞核
+    ctx.fillStyle = '#2f855a';
+    ctx.beginPath();
+    ctx.arc(cx - 2, cy - 2, 3, 0, Math.PI * 2);
+    ctx.fill();
   }
 
   function _drawLabel(ctx, x, y, text) {

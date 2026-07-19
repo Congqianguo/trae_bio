@@ -9,6 +9,11 @@
  */
 
 var _discussionStylesInjected = false;
+var _discFocusTrap = null;
+
+function _releaseDiscModal() {
+  if (_discFocusTrap) { _discFocusTrap.release(); _discFocusTrap = null; }
+}
 
 function injectDiscussionStyles() {
   if (_discussionStylesInjected) return;
@@ -487,8 +492,12 @@ function _renderAgentBar() {
 
 /* ============== 自定义智能体模态 ============== */
 function _openCustomAgentModal() {
+  _releaseDiscModal();
   var overlay = document.createElement('div');
   overlay.className = 'disc-modal-overlay';
+  overlay.setAttribute('role', 'dialog');
+  overlay.setAttribute('aria-modal', 'true');
+  overlay.setAttribute('aria-label', '自定义智能体');
   var customs = _discLoadCustomAgents();
   var listHtml = '';
   if (customs.length > 0) {
@@ -516,7 +525,7 @@ function _openCustomAgentModal() {
     '</div>';
   document.body.appendChild(overlay);
 
-  function close() { overlay.remove(); _renderAgentBar(); }
+  function close() { _releaseDiscModal(); overlay.remove(); _renderAgentBar(); }
   overlay.querySelector('#disc-ca-cancel').addEventListener('click', close);
   overlay.addEventListener('click', function(e) { if (e.target === overlay) close(); });
   overlay.querySelectorAll('[data-del-id]').forEach(function(btn) {
@@ -525,9 +534,16 @@ function _openCustomAgentModal() {
       var arr = _discLoadCustomAgents().filter(function(a) { return a.id !== id; });
       _discSaveCustomAgents(arr);
       _discussionState.activeAgentKeys = _discussionState.activeAgentKeys.filter(function(k) { return k !== 'custom_' + id; });
-      overlay.remove(); _openCustomAgentModal();
+      _releaseDiscModal(); overlay.remove(); _openCustomAgentModal();
     });
   });
+
+  if (window.BioQuestA11y && typeof window.BioQuestA11y.trapFocus === 'function') {
+    _discFocusTrap = window.BioQuestA11y.trapFocus(overlay, {
+      onEscape: close,
+      initialFocus: overlay.querySelector('#disc-ca-name') || overlay.querySelector('button')
+    });
+  }
   overlay.querySelector('#disc-ca-save').addEventListener('click', function() {
     var name = (overlay.querySelector('#disc-ca-name').value || '').trim();
     var role = (overlay.querySelector('#disc-ca-role').value || '').trim();

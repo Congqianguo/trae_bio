@@ -3177,6 +3177,25 @@ mark.search-highlight {
 .classroom-active {
   overflow: hidden;
 }
+/* v4.0 课堂高亮效果（[ACTION:highlight:selector] 触发） */
+.bq-classroom-highlight {
+  outline: 3px solid #c4956a !important;
+  outline-offset: 4px;
+  box-shadow: 0 0 0 6px rgba(196, 149, 106, 0.25), 0 0 24px rgba(196, 149, 106, 0.6) !important;
+  animation: bqClassroomPulse 1s ease-in-out 2;
+  z-index: 10;
+  position: relative;
+}
+@keyframes bqClassroomPulse {
+  0%, 100% { box-shadow: 0 0 0 6px rgba(196, 149, 106, 0.25), 0 0 24px rgba(196, 149, 106, 0.6); }
+  50% { box-shadow: 0 0 0 12px rgba(196, 149, 106, 0.15), 0 0 36px rgba(196, 149, 106, 0.9); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bq-classroom-highlight {
+    animation: none;
+    outline: 4px solid #c4956a !important;
+  }
+}
 .classroom-shell {
   position: fixed;
   inset: 0;

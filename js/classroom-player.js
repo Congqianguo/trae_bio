@@ -30,12 +30,16 @@
   // ====== 主入口：打开课堂 ======
 
   /**
-   * @param {Object} input - { topic, kgNodeId, sourceType }
+   * @param {Object} input - { topic, kgNodeId, sourceType, mode? }
+   *   mode: 'v3' (默认 6-scene) | 'v4' (4-scene 深化 + [ACTION:] 标签流)
    */
   function open(input) {
+    var mode = (input && input.mode) || 'v3';
+    input = input || {};
+    input.mode = mode;
     _renderShell();
     _bindControls();  // 先绑定控件（关闭/快捷键），确保即使生成失败用户也能退出
-    _showLoading('正在为你生成「' + input.topic + '」的 AI 课堂...');
+    _showLoading('正在为你生成「' + input.topic + '」的 AI 课堂' + (mode === 'v4' ? ' (v4 深化模式)' : '') + '...');
 
     // 90s 总超时，避免 LLM 卡死导致一直转圈
     var timeoutHandle = setTimeout(function () {
@@ -43,14 +47,22 @@
       _showError('课堂生成超时（90s）。可能原因：\n1. AI 响应太慢（请稍后重试）\n2. API Key 失效（请在「我的 → 设置」检查）\n3. 网络问题（请检查代理）');
     }, 90000);
 
-    Classroom.generateOutline(input).then(function (ol) {
+    var generatePromise = (mode === 'v4')
+      ? Classroom.generateOutlineV4(input)
+      : Classroom.generateOutline(input);
+
+    generatePromise.then(function (ol) {
       clearTimeout(timeoutHandle);
       outline = ol;
       _hideLoading();
       _renderHeader(ol);
       _renderScenes(ol);
       _subscribeActions();
-      _startClassroom(ol);
+      if (mode === 'v4') {
+        _startClassroomV4(ol);
+      } else {
+        _startClassroom(ol);
+      }
     }).catch(function (err) {
       clearTimeout(timeoutHandle);
       _hideLoading();
@@ -133,7 +145,9 @@
   function _sceneIcon(type) {
     return ({
       intro: '💡', lecture: '📖', simulate: '🔬',
-      discuss: '💬', quiz: '✏️', pbl: '🎯'
+      discuss: '💬', quiz: '✏️', pbl: '🎯',
+      // v4.0 新增类型
+      animation: '🎬', discussion: '💬'
     })[type] || '•';
   }
 
@@ -188,14 +202,289 @@
     instance.start();
   }
 
+  // ====== v4.0 课堂启动（4-scene + [ACTION:] 标签流） ======
+
+  function _startClassroomV4(ol) {
+    // 构造 actionCtx：为 EventBus.executeSegments 提供 ACTION 处理器
+    var actionCtx = _buildV4ActionContext();
+
+    instance = Classroom.createV4(ol, {
+      onSceneStart: function (scene, idx) {
+        _updateProgress(idx, ol.scenes.length);
+        _markTabActive(idx);
+        _renderStageForScene(scene);
+        _addDialogMessage('system', '📚 进入第 ' + (idx + 1) + ' 段：' + scene.title);
+      },
+      onScriptChunk: function (text) {
+        // v4 文本段会通过 renderText 流式追加到对话框
+        _appendTeacherStreamText(text);
+      },
+      onScriptDone: function (parsed) {
+        // parsed: { script, rawScript, actions, segments }
+        // 把完整讲稿作为一条 teacher 消息追加（如果 onScriptChunk 已经追加过，则只补一条系统提示）
+        if (parsed.actions && parsed.actions.length) {
+          _addDialogMessage('system', '▶ 已触发 ' + parsed.actions.length + ' 个动作指令');
+        }
+      },
+      onDiscussionMessage: function (role, text) {
+        var roleKey = ({
+          '主讲老师': 'teacher',
+          '助教': 'assistant',
+          '学霸同学': 'student_top',
+          '困惑同学': 'student_confused',
+          '应用同学': 'student_app'
+        })[role] || 'system';
+        _addDialogMessage(roleKey, text);
+      },
+      onSceneEnd: function (scene, result) {
+        if (scene.type === 'quiz' && result) {
+          _addDialogMessage('system', '测验完成：' + (result.correct || 0) + '/' + (result.total || 0) + ' 正确');
+        } else if (scene.type === 'discussion' || scene.type === 'discuss') {
+          _addDialogMessage('system', '💬 讨论环节结束');
+        }
+      },
+      onClassroomEnd: function (data) {
+        _renderEndPage(data);
+      }
+    }, actionCtx);
+    instance.start();
+  }
+
+  /**
+   * v4.0 ACTION 处理上下文：每个 handler 返回 Promise
+   * 这些 handler 是 EventBus.executeSegments 调用的 ctx[type](param)
+   */
+  function _buildV4ActionContext() {
+    return {
+      // 高亮 DOM 元素
+      highlight: function (selector) {
+        return new Promise(function (resolve) {
+          var el = null;
+          try {
+            // selector 可能是 CSS 选择器，也可能是 DOM 描述（如 "kg-node-photosynthesis"）
+            if (/^[#.\[]/.test(selector)) {
+              el = document.querySelector(selector);
+            } else {
+              // 当作 id 试一下
+              el = document.getElementById(selector) || document.getElementById('kg-node-' + selector);
+            }
+          } catch (e) { el = null; }
+          if (el) {
+            el.classList.add('bq-classroom-highlight');
+            try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+            setTimeout(function () {
+              el.classList.remove('bq-classroom-highlight');
+              resolve();
+            }, 2500);
+          } else {
+            _addDialogMessage('system', '📍 高亮：' + selector);
+            setTimeout(resolve, 800);
+          }
+        });
+      },
+      // 点亮知识图谱节点
+      lightup: function (nodeId) {
+        return new Promise(function (resolve) {
+          if (window.KnowledgeGraphController) {
+            var ok = window.KnowledgeGraphController.highlightNodeById(nodeId)
+              || window.KnowledgeGraphController.highlightNodeByLabel(nodeId);
+            if (ok) _addDialogMessage('system', '✨ 知识图谱节点已点亮：' + nodeId);
+          } else {
+            _addDialogMessage('system', '✨ 点亮节点：' + nodeId);
+          }
+          setTimeout(resolve, 1500);
+        });
+      },
+      // 白板绘图
+      draw: function (instruction) {
+        return new Promise(function (resolve) {
+          if (!window.Whiteboard) { resolve(); return; }
+          // 尝试 JSON 解析
+          var cmds = null;
+          try { cmds = JSON.parse(instruction); } catch (e) {}
+          if (Array.isArray(cmds)) {
+            window.Whiteboard.executeCommands(cmds);
+          } else if (cmds && typeof cmds === 'object') {
+            window.Whiteboard.executeCommands([cmds]);
+          } else {
+            // 纯文本指令：作为标题文字画在白板
+            window.Whiteboard.executeCommands([
+              { op: 'text_block', text: String(instruction), x: 60, y: 80, w: 680, size: 18 }
+            ]);
+          }
+          setTimeout(resolve, 800);
+        });
+      },
+      // 语音朗读
+      tts: function (text) {
+        return new Promise(function (resolve) {
+          if (TTS && TTS.isSupported && TTS.isSupported() && TTS.isEnabled && TTS.isEnabled()) {
+            try {
+              TTS.speak(String(text), '主讲老师');
+              // 粗略估算朗读时长（中文 4 字/秒）
+              var dur = Math.min(8000, (String(text).length / 4) * 1000);
+              setTimeout(resolve, dur);
+            } catch (e) { resolve(); }
+          } else {
+            // TTS 不可用：在对话框显示音频图标 + 文本
+            _addDialogMessage('system', '🔊 ' + text);
+            setTimeout(resolve, 500);
+          }
+        });
+      },
+      // 播放生物动画
+      play: function (animationId) {
+        return new Promise(function (resolve) {
+          if (window.BioAnimationController && typeof window.BioAnimationController.setProcessByName === 'function') {
+            try {
+              window.BioAnimationController.setProcessByName(animationId);
+              _addDialogMessage('system', '🎬 播放动画：' + animationId);
+            } catch (e) {
+              _addDialogMessage('system', '🎬 动画播放失败：' + animationId);
+            }
+          } else {
+            _addDialogMessage('system', '🎬 动画：' + animationId + '（动画模块未加载）');
+          }
+          setTimeout(resolve, 1000);
+        });
+      },
+      // 暂停动画
+      pause: function () {
+        return new Promise(function (resolve) {
+          if (window.BioAnimationController && typeof window.BioAnimationController.pause === 'function') {
+            try { window.BioAnimationController.pause(); } catch (e) {}
+          }
+          if (TTS && TTS.pause) { try { TTS.pause(); } catch (e) {} }
+          resolve();
+        });
+      },
+      // 跳转动画帧
+      seek: function (frameStr) {
+        return new Promise(function (resolve) {
+          var frame = parseInt(frameStr, 10);
+          if (window.BioAnimationController && typeof window.BioAnimationController.gotoStep === 'function' && !isNaN(frame)) {
+            try { window.BioAnimationController.gotoStep(frame); } catch (e) {}
+            _addDialogMessage('system', '▶ 动画跳转到第 ' + (frame + 1) + ' 步');
+          }
+          setTimeout(resolve, 600);
+        });
+      },
+      // 触发小测
+      quiz: function (spec) {
+        return new Promise(function (resolve) {
+          // spec 格式：'concept=有丝分裂&count=3'
+          var params = {};
+          String(spec).split('&').forEach(function (kv) {
+            var pair = kv.split('=');
+            if (pair.length === 2) params[decodeURIComponent(pair[0])] = decodeURIComponent(pair[1]);
+          });
+          var concept = params.concept || (outline && outline.topic) || '';
+          var count = parseInt(params.count || '3', 10);
+          _addDialogMessage('system', '✏️ 推送 ' + count + ' 道关于「' + concept + '」的测验题');
+          // 走和 quiz scene 一样的拉题 + 渲染流程
+          var stage = elements.stage;
+          if (stage) {
+            stage.innerHTML = '<div class="cls-quiz-wrap" style="padding:24px;overflow:auto;height:100%;"><p style="color:#666;">⏳ 正在加载「' + _escapeHtml(concept) + '」相关题目...</p></div>';
+            _loadQuestionsByTag(concept, count).then(function (set) {
+              if (!set || !set.length) {
+                stage.querySelector('.cls-quiz-wrap').innerHTML = '<p style="color:#d44;">未找到相关题目，跳过测验。</p>';
+                setTimeout(resolve, 1500);
+                return;
+              }
+              _renderQuizQuestions(set);
+              // 等待测验完成的简化方案：5 秒后 resolve（实际由用户答题驱动）
+              setTimeout(resolve, 30000);
+            }).catch(function () {
+              setTimeout(resolve, 1500);
+            });
+          } else {
+            setTimeout(resolve, 1000);
+          }
+        });
+      },
+      // 触发多智能体讨论
+      discuss: function (topic) {
+        return new Promise(function (resolve) {
+          _addDialogMessage('system', '💬 启动讨论：' + topic);
+          if (window.MultiAgentDiscussion && typeof window.MultiAgentDiscussion.runDiscussion === 'function') {
+            window.MultiAgentDiscussion.runDiscussion({
+              topic: (outline && outline.topic) || '',
+              question: String(topic),
+              roles: ['困惑同学', '学霸同学', '应用同学'],
+              onMessage: function (role, text) {
+                var roleKey = ({
+                  '主讲老师': 'teacher',
+                  '助教': 'assistant',
+                  '学霸同学': 'student_top',
+                  '困惑同学': 'student_confused',
+                  '应用同学': 'student_app'
+                })[role] || 'system';
+                _addDialogMessage(roleKey, text);
+              },
+              onComplete: function () { resolve(); }
+            });
+          } else {
+            setTimeout(resolve, 1500);
+          }
+        });
+      },
+      // 等待
+      wait: function (msStr) {
+        return new Promise(function (resolve) {
+          var ms = parseInt(msStr, 10) || 1000;
+          setTimeout(resolve, Math.min(ms, 10000));
+        });
+      },
+      // 路由跳转
+      navigate: function (route) {
+        return new Promise(function (resolve) {
+          _addDialogMessage('system', '🔗 跳转到：' + route);
+          // 不在课堂中直接跳转（会破坏课堂 UI），仅提示用户
+          setTimeout(resolve, 500);
+        });
+      }
+    };
+  }
+
+  /**
+   * 流式追加老师讲稿文本到对话框（v4.0 用）
+   * 把多段 text 拼接成一条 teacher 消息
+   */
+  var _v4TeacherStreamEl = null;
+  var _v4TeacherStreamText = '';
+  function _appendTeacherStreamText(text) {
+    if (!text) return;
+    // 如果上一条消息不是 teacher streaming，新建一条
+    if (!_v4TeacherStreamEl || !_v4TeacherStreamEl.parentNode) {
+      var msg = document.createElement('div');
+      msg.className = 'cls-msg cls-msg-teacher';
+      msg.style.cssText = 'margin:8px 0;padding:10px 12px;background:#fff;border:1px solid #eee;border-radius:8px;font-size:14px;line-height:1.6;';
+      msg.innerHTML = '<div style="font-weight:600;font-size:12px;color:#4a7c59;margin-bottom:4px;">🎤 主讲老师</div><div class="cls-streaming"></div>';
+      elements.dialog.appendChild(msg);
+      _v4TeacherStreamEl = msg.querySelector('.cls-streaming');
+      _v4TeacherStreamText = '';
+    }
+    _v4TeacherStreamText += text;
+    _v4TeacherStreamEl.textContent = _v4TeacherStreamText;
+    elements.dialog.scrollTop = elements.dialog.scrollHeight;
+    // 重置 streaming 句柄的存活时间：3 秒内没有新文本就锁定该条消息
+    if (_v4TeacherStreamLockTimer) clearTimeout(_v4TeacherStreamLockTimer);
+    _v4TeacherStreamLockTimer = setTimeout(function () {
+      _v4TeacherStreamEl = null;
+      _v4TeacherStreamText = '';
+    }, 3000);
+  }
+  var _v4TeacherStreamLockTimer = null;
+
   // ====== 场景舞台渲染 ======
 
   function _renderStageForScene(scene) {
     var stage = elements.stage;
     stage.innerHTML = '';
 
-    if (scene.type === 'intro' || scene.type === 'lecture' || scene.type === 'simulate' || scene.type === 'discuss') {
-      // 这些场景都用白板（discuss 也用白板记录讨论要点）
+    if (scene.type === 'intro' || scene.type === 'lecture' || scene.type === 'simulate'
+        || scene.type === 'discuss' || scene.type === 'discussion' || scene.type === 'animation') {
+      // 这些场景都用白板（discuss/discussion 也用白板记录讨论要点；animation 用白板占位，实际动画由 ACTION:play 触发）
       var wbContainer = document.createElement('div');
       wbContainer.style.cssText = 'width:100%;height:100%;';
       stage.appendChild(wbContainer);
@@ -206,6 +495,14 @@
           { op: 'title', text: scene.title, y: 30, size: 26 },
           { op: 'text_block', text: 'AI 老师正在准备内容...', x: 60, y: 90, w: 680, size: 15, color: '#999' }
         ]);
+      }
+      // animation 场景：额外准备动画容器（供 ACTION:play 注入）
+      if (scene.type === 'animation' && scene.content && scene.content.animationId) {
+        var animHint = document.createElement('div');
+        animHint.style.cssText = 'position:absolute;top:12px;right:12px;background:rgba(26,58,42,0.85);color:#fff;padding:6px 12px;border-radius:6px;font-size:12px;z-index:5;';
+        animHint.textContent = '🔬 动画：' + scene.content.animationId;
+        stage.style.position = 'relative';
+        stage.appendChild(animHint);
       }
     } else if (scene.type === 'quiz') {
       _renderQuizStage(scene);

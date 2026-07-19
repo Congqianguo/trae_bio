@@ -210,7 +210,8 @@ var TEACHER_API_BASE = (function () {
 })();
 
 /**
- * 读取班级数据
+ * 读取班级数据（P0-3：localStorage 作为缓存，Supabase 为权威源）
+ * 同步读取，供首屏即时渲染；后台通过 teacherRefreshClassFromSupabase() 异步刷新
  * @returns {Array<{id,name,score,accuracy,lastActive,history,wrongQuestions}>}
  */
 function teacherLoadClass() {
@@ -229,6 +230,133 @@ function teacherSaveClass(list) {
     localStorage.setItem(TEACHER_LS_KEY, JSON.stringify(list || []));
   } catch (e) {
     console.warn('[Teacher] 保存班级数据失败', e);
+  }
+}
+
+/**
+ * P0-3: 异步从 Supabase 拉取班级成员列表并刷新本地缓存
+ * - 仅登录用户触发
+ * - 拉取成功后合并 profiles 表获取学生最新分数/正确率
+ * - 失败静默回退到 localStorage
+ * @returns {Promise<boolean>} 是否刷新成功
+ */
+async function teacherRefreshClassFromSupabase() {
+  // 仅登录用户走 Supabase
+  var loggedIn = false;
+  try { loggedIn = (typeof window.isLoggedIn === 'function') && window.isLoggedIn(); } catch (e) {}
+  if (!loggedIn) return false;
+  if (typeof window.getClassMembershipsFromSupabase !== 'function') return false;
+
+  try {
+    var memberships = await window.getClassMembershipsFromSupabase();
+    if (memberships === null) return false; // 拉取失败
+    if (memberships.length === 0) {
+      // Supabase 中没有数据：清空本地缓存（如果用户在 Supabase 删过）
+      teacherSaveClass([]);
+      return true;
+    }
+
+    // 保留本地缓存的 history/wrongQuestions（RLS 限制，Supabase 无法读学生详细数据）
+    var localCache = {};
+    teacherLoadClass().forEach(function (s) {
+      var key = s.userKey || s.studentId || s.id;
+      if (key) localCache[key] = s;
+    });
+
+    // 对每个成员拉取最新 profile 数据
+    var newList = [];
+    for (var i = 0; i < memberships.length; i++) {
+      var m = memberships[i];
+      var studentKey = m.student_key || '';
+      var cacheKey = studentKey || m.student_id || m.id;
+      var cached = localCache[cacheKey] || {};
+
+      // 尝试拉取最新 profile
+      var freshData = null;
+      if (studentKey && typeof window.getStudentDetailByKey === 'function') {
+        try { freshData = await window.getStudentDetailByKey(studentKey); } catch (e) {}
+      }
+
+      newList.push({
+        id: cached.id || teacherGenId(),  // 保留原 id（避免 UI 状态丢失）
+        membershipId: m.id,  // Supabase 记录 ID（用于删除）
+        studentId: m.student_id || (freshData && freshData.id) || null,
+        userKey: studentKey,
+        name: (freshData && (freshData.display_name || freshData.username)) || m.student_name || cached.name || ('学生 ' + (studentKey ? studentKey.slice(0, 4) : '****')),
+        score: (freshData && freshData.total_score) || cached.score || 0,
+        accuracy: (freshData && freshData.accuracy) || cached.accuracy || 0,
+        totalAnswered: (freshData && freshData.total_answered) || cached.totalAnswered || 0,
+        lastActive: (freshData && freshData.last_active) || cached.lastActive || m.added_at || new Date().toISOString(),
+        history: cached.history || [],
+        wrongQuestions: cached.wrongQuestions || [],
+        source: 'supabase'
+      });
+    }
+
+    teacherSaveClass(newList);
+    return true;
+  } catch (e) {
+    console.warn('[Teacher] Supabase 班级刷新失败:', e && e.message);
+    return false;
+  }
+}
+
+/**
+ * P0-3: 同步添加学生到 Supabase
+ * @param {Object} student - 本地学生对象
+ * @returns {Promise<boolean>} 是否同步成功
+ */
+async function teacherSyncAddToSupabase(student) {
+  var loggedIn = false;
+  try { loggedIn = (typeof window.isLoggedIn === 'function') && window.isLoggedIn(); } catch (e) {}
+  if (!loggedIn) return false;
+  if (typeof window.addClassMembershipToSupabase !== 'function') return false;
+  if (!student) return false;
+
+  try {
+    var result = await window.addClassMembershipToSupabase({
+      student_id: student.studentId || null,
+      student_key: student.userKey || null,
+      student_name: student.name || ''
+    });
+    if (result.ok && result.membership) {
+      // 把 Supabase 返回的 membership.id 回写到本地缓存
+      var list = teacherLoadClass();
+      for (var i = 0; i < list.length; i++) {
+        if (list[i].id === student.id) {
+          list[i].membershipId = result.membership.id;
+          list[i].studentId = result.membership.student_id || list[i].studentId;
+          break;
+        }
+      }
+      teacherSaveClass(list);
+      return true;
+    }
+    return false;
+  } catch (e) {
+    console.warn('[Teacher] 同步添加到 Supabase 失败:', e && e.message);
+    return false;
+  }
+}
+
+/**
+ * P0-3: 同步移除学生到 Supabase
+ * @param {Object} student - 本地学生对象
+ * @returns {Promise<boolean>} 是否同步成功
+ */
+async function teacherSyncRemoveToSupabase(student) {
+  var loggedIn = false;
+  try { loggedIn = (typeof window.isLoggedIn === 'function') && window.isLoggedIn(); } catch (e) {}
+  if (!loggedIn) return false;
+  if (typeof window.removeClassMembershipFromSupabase !== 'function') return false;
+  if (!student || !student.membershipId) return false;
+
+  try {
+    var result = await window.removeClassMembershipFromSupabase(student.membershipId);
+    return result.ok;
+  } catch (e) {
+    console.warn('[Teacher] 同步移除到 Supabase 失败:', e && e.message);
+    return false;
   }
 }
 
@@ -557,6 +685,13 @@ function teacherAddStudent() {
       }
       close();
       teacherRenderAll();
+      // P0-3: 异步同步到 Supabase（dual-write）
+      teacherSyncAddToSupabase(student).then(function(ok) {
+        if (ok) {
+          // 同步成功后刷新一次，确保 membershipId 等字段就绪
+          teacherRefreshClassFromSupabase().then(function() { teacherRenderAll(); });
+        }
+      });
     });
   }
   okBtn.addEventListener('click', submit);
@@ -746,11 +881,16 @@ function teacherRenderDrawerBody(student) {
  */
 function teacherRemoveStudent(studentId) {
   var list = teacherLoadClass();
+  var removed = list.filter(function (s) { return s.id === studentId; })[0];
   list = list.filter(function (s) { return s.id !== studentId; });
   teacherSaveClass(list);
   teacherCloseDrawer();
   teacherRenderAll();
   if (typeof showToast === 'function') showToast('已移出班级');
+  // P0-3: 异步同步到 Supabase（dual-delete）
+  if (removed) {
+    teacherSyncRemoveToSupabase(removed).then(function() {});
+  }
 }
 
 /* ============== AI 辅导建议 ============== */
@@ -1095,9 +1235,15 @@ function teacherRadarChartSVG(moduleList) {
 function initTeacher(target) {
   if (!target) target = document.getElementById('page-content');
   if (!target) return;
+  // P0-3: 先用 localStorage 即时渲染（首屏体验），再异步从 Supabase 刷新
   renderTeacherPage(target);
+  // 异步刷新班级数据（仅登录用户触发）
+  teacherRefreshClassFromSupabase().then(function(ok) {
+    if (ok) teacherRenderAll();
+  });
 }
 
 // 暴露到全局
 window.initTeacher = initTeacher;
 window.renderTeacherPage = renderTeacherPage;
+window.teacherRefreshClassFromSupabase = teacherRefreshClassFromSupabase;

@@ -438,7 +438,11 @@ async function loadPracticeQuestions() {
       } catch (e) {}
       var res = await fetch('data/quiz.json');
       var data = await res.json();
-      PracticeState.allQuestions = (data.题库 || []).filter(
+      // P0-4: 应用隔离过滤，再筛选符合练习格式的题目
+      var rawQuestions = (typeof window._filterQuarantinedQuestions === 'function')
+        ? window._filterQuarantinedQuestions(data.题库 || [])
+        : (data.题库 || []);
+      PracticeState.allQuestions = rawQuestions.filter(
         function (q) { return Array.isArray(q.subQuestions) && q.subQuestions.length >= 4; }
       );
     }
@@ -454,7 +458,11 @@ async function loadLogicQuestions() {
   try {
     const res = await fetch('data/logic_questions.json');
     if (res.ok) {
-      PracticeState.logicData = await res.json();
+      var logicData = await res.json();
+      // P0-4: 应用隔离过滤
+      PracticeState.logicData = (typeof window._filterQuarantinedQuestions === 'function')
+        ? window._filterQuarantinedQuestions(logicData)
+        : logicData;
       PracticeState.logicLoaded = true;
       console.log('[Practice] 逻辑推理题库已加载：' + PracticeState.logicData.length + ' 题');
       // 加载完成后刷新筛选结果
@@ -699,6 +707,26 @@ function updateStatsForQuestion(q, userAnswers) {
   const isFullyCorrect = correct === total;
   if (isFullyCorrect) {
     PracticeState.moduleStats[moduleId].correct++;
+  }
+
+  // v4.0 苏格拉底同学触发：答错/答对上报（用于共情模式检测）
+  if (typeof window.BioQuestClassmate === 'object' && window.BioQuestClassmate) {
+    try {
+      if (isFullyCorrect) {
+        if (typeof window.BioQuestClassmate.onCorrectAnswer === 'function') {
+          window.BioQuestClassmate.onCorrectAnswer();
+        }
+      } else {
+        if (typeof window.BioQuestClassmate.onWrongAnswer === 'function') {
+          window.BioQuestClassmate.onWrongAnswer({
+            question: q.question || (q.subQuestions && q.subQuestions[0] && q.subQuestions[0].question) || '',
+            concept: q.subject || '',
+            subject: q.subject || '',
+            source: 'practice'
+          });
+        }
+      }
+    } catch (e) { /* 静默失败，不影响练习流程 */ }
   }
 
   if (typeof updateStats === 'function') {

@@ -889,30 +889,137 @@ function isAllZero(typeStats) {
 
 /**
  * 薄弱知识点识别
- * 正确率 < 40%: 严重薄弱
- * 正确率 < 60%: 薄弱
- * 正确率 >= 60%: 正常
+ * v4.0：使用可配置的标注规则引擎（window.BioQuestDiagnosisRules 可覆盖默认规则）
+ * 默认规则：
+ *   - 正确率 < 40%: 严重薄弱（severe）
+ *   - 正确率 < 60%: 薄弱（weak）
+ *   - 正确率 >= 80%: 良好（good）
+ *   - 其它: 正常（ok）
  */
 function computeWeakPoints(moduleRanking) {
   var weakPoints = [];
   for (var i = 0; i < moduleRanking.length; i++) {
     var m = moduleRanking[i];
     if (m.totalAnswered === 0) continue; /* 未练习的模块不标记 */
-    var level = 'ok';
-    if (m.accuracy < 40) level = 'severe';
-    else if (m.accuracy < 60) level = 'weak';
-    else if (m.accuracy >= 80) level = 'good';
-
+    var ctx = { accuracy: m.accuracy, totalAnswered: m.totalAnswered, key: m.key, label: m.label };
+    var matched = applyLabelRules(ctx, 'weakPoints');
+    var level = matched ? matched.id : 'ok';
     weakPoints.push({
       key: m.key,
       label: m.label,
       desc: m.desc,
       accuracy: m.accuracy,
       totalAnswered: m.totalAnswered,
-      level: level
+      level: level,
+      levelLabel: matched ? matched.label : '正常',
+      color: matched ? matched.color : '#888888'
     });
   }
   return weakPoints;
+}
+
+/* ============================================================
+ * v4.0 标注规则引擎
+ * 规则可被 window.BioQuestDiagnosisRules 覆盖（无需修改源码）
+ * ============================================================ */
+var DIAGNOSIS_RULES = {
+  // 薄弱等级规则：按顺序匹配，第一个匹配的规则生效
+  weakPoints: [
+    { id: 'severe', label: '严重薄弱', color: '#c45a5a', condition: function (ctx) { return ctx.accuracy < 40; } },
+    { id: 'weak', label: '薄弱', color: '#c49a4a', condition: function (ctx) { return ctx.accuracy < 60; } },
+    { id: 'good', label: '良好', color: '#5a7d5c', condition: function (ctx) { return ctx.accuracy >= 80; } },
+    { id: 'ok', label: '正常', color: '#888888', condition: function () { return true; } }
+  ],
+  // 学习行为标注规则：所有匹配的规则都会被收集
+  annotations: [
+    {
+      id: 'low_volume', label: '练习量不足', icon: '📉',
+      condition: function (ctx) { return ctx.totalAnswered < 20; },
+      suggestion: '建议增加练习量到至少 20 题，以建立基线数据'
+    },
+    {
+      id: 'high_volume_low_acc', label: '刷题多但效果差', icon: '⚠️',
+      condition: function (ctx) { return ctx.totalAnswered >= 50 && ctx.accuracy < 50; },
+      suggestion: '放慢节奏，加强错题复盘，关注理解而非数量'
+    },
+    {
+      id: 'no_recent_activity', label: '近期无活动', icon: '💤',
+      condition: function (ctx) { return ctx.daysSinceLastActivity >= 7; },
+      suggestion: '尽快恢复学习节奏，避免遗忘曲线下降'
+    },
+    {
+      id: 'improving', label: '快速提升中', icon: '🚀',
+      condition: function (ctx) { return ctx.trendDelta > 10; },
+      suggestion: '保持当前节奏，可适当挑战更高难度'
+    },
+    {
+      id: 'declining', label: '状态下滑', icon: '📉',
+      condition: function (ctx) { return ctx.trendDelta < -10; },
+      suggestion: '回顾近期错题，调整学习方法'
+    },
+    {
+      id: 'streak_break', label: '连续中断', icon: '🔥',
+      condition: function (ctx) { return ctx.streak === 0 && ctx.totalAnswered > 0; },
+      suggestion: '重新建立每日学习习惯'
+    },
+    {
+      id: 'excellent', label: '表现优异', icon: '🏆',
+      condition: function (ctx) { return ctx.accuracy >= 90 && ctx.totalAnswered >= 30; },
+      suggestion: '可挑战更高难度的题目，或帮助其他同学'
+    }
+  ]
+};
+
+/**
+ * 应用单选规则（取第一个匹配的）
+ * @param {Object} ctx - 上下文 { accuracy, totalAnswered, ... }
+ * @param {string} ruleType - 'weakPoints' 或其他自定义类型
+ */
+function applyLabelRules(ctx, ruleType) {
+  var rules = (window.BioQuestDiagnosisRules && window.BioQuestDiagnosisRules[ruleType]) || DIAGNOSIS_RULES[ruleType];
+  if (!rules || !rules.length) return null;
+  for (var i = 0; i < rules.length; i++) {
+    var r = rules[i];
+    try {
+      if (r && typeof r.condition === 'function' && r.condition(ctx)) return r;
+    } catch (e) { /* 静默 */ }
+  }
+  return null;
+}
+
+/**
+ * 应用多选规则（收集所有匹配的标注）
+ * @param {Object} ctx - 上下文
+ * @returns {Array} 匹配的标注规则数组
+ */
+function applyAnnotationRules(ctx) {
+  var rules = (window.BioQuestDiagnosisRules && window.BioQuestDiagnosisRules.annotations) || DIAGNOSIS_RULES.annotations;
+  var matched = [];
+  if (!rules || !rules.length) return matched;
+  for (var i = 0; i < rules.length; i++) {
+    try {
+      if (rules[i] && typeof rules[i].condition === 'function' && rules[i].condition(ctx)) {
+        matched.push(rules[i]);
+      }
+    } catch (e) { /* 静默 */ }
+  }
+  return matched;
+}
+
+/**
+ * 为用户整体学情生成标注
+ * @param {Object} stats - { totalAnswered, totalCorrect, accuracy, streak, trendDelta, daysSinceLastActivity }
+ */
+function generateUserAnnotations(stats) {
+  stats = stats || {};
+  var ctx = {
+    accuracy: stats.accuracy || 0,
+    totalAnswered: stats.totalAnswered || 0,
+    streak: stats.streak || 0,
+    trendDelta: stats.trendDelta || 0,
+    daysSinceLastActivity: stats.daysSinceLastActivity != null ? stats.daysSinceLastActivity : 0
+  };
+  return applyAnnotationRules(ctx);
 }
 
 /**
@@ -1760,4 +1867,11 @@ function initSmartDiagnosis(target) {
 window.initSmartDiagnosis = initSmartDiagnosis;
 window.renderSmartDiagnosisPage = renderSmartDiagnosisPage;
 
-console.log('smart-diagnosis.js 模块已加载');
+/* v4.0 标注规则引擎对外暴露（可被 window.BioQuestDiagnosisRules 覆盖） */
+window.DIAGNOSIS_RULES = DIAGNOSIS_RULES;
+window.applyLabelRules = applyLabelRules;
+window.applyAnnotationRules = applyAnnotationRules;
+window.generateUserAnnotations = generateUserAnnotations;
+window.computeWeakPoints = computeWeakPoints;
+
+console.log('smart-diagnosis.js 模块已加载（含 v4.0 标注规则引擎）');

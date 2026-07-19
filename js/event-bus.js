@@ -161,13 +161,161 @@
     });
   }
 
+  // ============================================================
+  // v4.0 流式段解析 + 顺序执行（C.1.1 POC 增强）
+  // 与 parseTeacherOutput/dispatchActions 并存，提供更精细的
+  // 文本/动作交错执行能力，用于 v4.0 4-scene 深化课堂。
+  // ============================================================
+
+  /**
+   * v4.0 简化动作别名（与 C.1.1 POC 一致）
+   * 兼容旧的长名：highlight_animation_step / highlight_kg_node 等
+   */
+  var ACTION_ALIASES = {
+    highlight: 'highlight',           // 高亮 DOM 元素
+    lightup: 'lightup',               // 点亮知识图谱节点
+    draw: 'draw',                     // 白板绘图指令
+    tts: 'tts',                       // 语音朗读
+    play: 'play',                     // 播放生物动画
+    pause: 'pause',                   // 暂停动画
+    seek: 'seek',                     // 跳转动画帧
+    quiz: 'quiz',                     // 触发小测
+    discuss: 'discuss',               // 触发多智能体讨论
+    wait: 'wait',                     // 等待
+    navigate: 'navigate',             // 路由跳转
+    // 兼容旧名（长名归一化到短名）
+    highlight_animation_step: 'highlight_animation_step',
+    highlight_kg_node: 'lightup',
+    highlight_kg_subgraph: 'lightup',
+    whiteboard_draw: 'draw',
+    whiteboard_clear: 'draw',
+    tts_speak: 'tts',
+    tts_pause: 'pause'
+  };
+
+  /**
+   * 流式解析：将 LLM 原始输出拆分为交替的文本段与动作段
+   * @param {string} raw
+   * @returns {Array<{type:'text'|'action', payload}>}
+   *   - text 段：payload 为字符串
+   *   - action 段：payload 为 {type, param}
+   */
+  function parseStream(raw) {
+    var segments = [];
+    if (!raw || typeof raw !== 'string') return segments;
+    var lastIndex = 0;
+    var match;
+    // 重置正则 lastIndex（全局正则需要）
+    ACTION_REGEX.lastIndex = 0;
+    while ((match = ACTION_REGEX.exec(raw)) !== null) {
+      if (match.index > lastIndex) {
+        segments.push({ type: 'text', payload: raw.slice(lastIndex, match.index) });
+      }
+      var actionType = (match[1] || '').toLowerCase();
+      var rawParam = match[2] || '';
+      segments.push({
+        type: 'action',
+        payload: { type: ACTION_ALIASES[actionType] || actionType, param: rawParam.trim() }
+      });
+      lastIndex = match.index + match[0].length;
+    }
+    if (lastIndex < raw.length) {
+      segments.push({ type: 'text', payload: raw.slice(lastIndex) });
+    }
+    return segments;
+  }
+
+  /**
+   * 按顺序执行段落数组
+   * @param {Array} segments - parseStream 返回值
+   * @param {Object} ctx - 课堂上下文，需提供：
+   *   - renderText(text): Promise<void> 渲染文本到对话框
+   *   - highlight(selector): Promise<void>
+   *   - lightup(nodeId): Promise<void>
+   *   - draw(instruction): Promise<void>
+   *   - tts(text): Promise<void>
+   *   - play(animationId): Promise<void>
+   *   - pause(): Promise<void>
+   *   - seek(frame): Promise<void>
+   *   - quiz(spec): Promise<any>
+   *   - discuss(topic): Promise<any>
+   *   - navigate(route): Promise<void>
+   *   - wait(ms): Promise<void>
+   * @returns {Promise<void>}
+   */
+  function executeSegments(segments, ctx) {
+    if (!segments || !segments.length) return Promise.resolve();
+    return segments.reduce(function (chain, seg) {
+      return chain.then(function () {
+        if (seg.type === 'text') {
+          var text = String(seg.payload || '').trim();
+          if (!text) return Promise.resolve();
+          if (ctx && typeof ctx.renderText === 'function') {
+            return Promise.resolve(ctx.renderText(text));
+          }
+          return Promise.resolve();
+        }
+        // action 段
+        var payload = seg.payload || {};
+        var type = payload.type;
+        var param = payload.param;
+        var handler = ctx && ctx[type];
+        if (typeof handler !== 'function') {
+          console.warn('[EventBus] executeSegments: 上下文未提供 handler for', type);
+          // 失败降级：作为纯文本显示
+          if (ctx && typeof ctx.renderText === 'function') {
+            return Promise.resolve(ctx.renderText('[' + type + ': ' + param + ']'));
+          }
+          return Promise.resolve();
+        }
+        try {
+          return Promise.resolve(handler(param)).catch(function (err) {
+            console.warn('[EventBus] ACTION ' + type + ' 执行失败:', err && err.message);
+            if (ctx && typeof ctx.renderText === 'function') {
+              return Promise.resolve(ctx.renderText('[' + type + ': ' + param + ']'));
+            }
+          });
+        } catch (err) {
+          console.warn('[EventBus] ACTION ' + type + ' 同步异常:', err && err.message);
+          return Promise.resolve();
+        }
+      });
+    }, Promise.resolve());
+  }
+
+  /**
+   * 从段落数组中提取所有 ACTION 段
+   */
+  function extractActions(segments) {
+    if (!segments) return [];
+    return segments.filter(function (s) { return s.type === 'action'; })
+      .map(function (s) { return s.payload; });
+  }
+
+  /**
+   * 从段落数组中拼接所有文本段
+   */
+  function extractText(segments) {
+    if (!segments) return '';
+    return segments.filter(function (s) { return s.type === 'text'; })
+      .map(function (s) { return s.payload; })
+      .join('').replace(/\n{3,}/g, '\n\n').trim();
+  }
+
   window.BioQuestEventBus = {
     on: on,
     off: off,
     emit: emit,
     ACTION: ACTION,
+    ACTION_ALIASES: ACTION_ALIASES,
+    // 旧 API（保留，向后兼容）
     parseTeacherOutput: parseTeacherOutput,
-    dispatchActions: dispatchActions
+    dispatchActions: dispatchActions,
+    // v4.0 新 API（C.1.1 POC）
+    parseStream: parseStream,
+    executeSegments: executeSegments,
+    extractActions: extractActions,
+    extractText: extractText
   };
 
 })();

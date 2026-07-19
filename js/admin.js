@@ -9,6 +9,126 @@
 let _adminSecretKey = null;
 let _adminAuthenticated = false;
 
+// admin modal 焦点陷阱管理（统一通过 MutationObserver 监听 display 变化）
+var _adminModalTraps = {};
+
+function _getAdminModalTitle(overlay) {
+  var titleEl = overlay.querySelector('.admin-modal-title, h3');
+  return titleEl ? titleEl.textContent.trim() : '管理弹窗';
+}
+
+function _applyAdminModalA11y(overlay) {
+  if (!overlay) return;
+  if (!overlay.getAttribute('role')) overlay.setAttribute('role', 'dialog');
+  if (overlay.getAttribute('aria-modal') !== 'true') overlay.setAttribute('aria-modal', 'true');
+  var title = _getAdminModalTitle(overlay);
+  if (title && !overlay.getAttribute('aria-label') && !overlay.getAttribute('aria-labelledby')) {
+    overlay.setAttribute('aria-label', title);
+  }
+}
+
+function _trapAdminModal(overlay) {
+  if (!overlay || !window.BioQuestA11y || typeof window.BioQuestA11y.trapFocus !== 'function') return;
+  var id = overlay.id || ('admin-modal-' + Math.random().toString(36).slice(2, 9));
+  if (!overlay.id) overlay.id = id;
+  if (_adminModalTraps[id]) { _adminModalTraps[id].release(); _adminModalTraps[id] = null; }
+  _applyAdminModalA11y(overlay);
+  var firstFocus = overlay.querySelector('input, select, textarea, button, a[href]');
+  _adminModalTraps[id] = window.BioQuestA11y.trapFocus(overlay, {
+    onEscape: function() {
+      // 尝试调用常见的关闭函数；若不存在则隐藏 overlay
+      var closeFn = window['closeUserModal'] || window['closeMuteModal'] || window['closePostStatModal'] ||
+                    window['closeCardModal'] || window['closeQuestionModal'] || window['closePostDetailModal'] ||
+                    window['closeCommentsModal'];
+      if (typeof closeFn === 'function') {
+        try { closeFn(); } catch (e) {}
+      } else {
+        overlay.style.display = 'none';
+      }
+    },
+    initialFocus: firstFocus || overlay.querySelector('.admin-modal-close') || overlay
+  });
+}
+
+function _releaseAdminModal(overlay) {
+  if (!overlay || !overlay.id) return;
+  var trap = _adminModalTraps[overlay.id];
+  if (trap) { trap.release(); delete _adminModalTraps[overlay.id]; }
+}
+
+function _initAdminModalObserver() {
+  if (typeof MutationObserver === 'undefined') return;
+  var observer = new MutationObserver(function(records) {
+    for (var i = 0; i < records.length; i++) {
+      var record = records[i];
+      // 属性变化：监听 style.display
+      if (record.type === 'attributes' && record.attributeName === 'style') {
+        var target = record.target;
+        if (!target.classList || !target.classList.contains('admin-modal-overlay')) continue;
+        if (target.style.display === 'flex' || target.style.display === 'block') {
+          _trapAdminModal(target);
+        } else if (target.style.display === 'none') {
+          _releaseAdminModal(target);
+        }
+      }
+      // 子树变化：为新创建的 overlay 初始化并监控
+      if (record.type === 'childList') {
+        var added = record.addedNodes;
+        for (var j = 0; j < added.length; j++) {
+          var node = added[j];
+          if (node.nodeType !== 1) continue;
+          if (node.classList && node.classList.contains('admin-modal-overlay')) {
+            _applyAdminModalA11y(node);
+            if (node.style.display === 'flex' || node.style.display === 'block') {
+              _trapAdminModal(node);
+            }
+            // 监听该节点的 style 变化
+            observer.observe(node, { attributes: true, attributeFilter: ['style'] });
+          }
+          // 递归子元素
+          var nested = node.querySelectorAll ? node.querySelectorAll('.admin-modal-overlay') : [];
+          for (var k = 0; k < nested.length; k++) {
+            _applyAdminModalA11y(nested[k]);
+            if (nested[k].style.display === 'flex' || nested[k].style.display === 'block') {
+              _trapAdminModal(nested[k]);
+            }
+            observer.observe(nested[k], { attributes: true, attributeFilter: ['style'] });
+          }
+        }
+        // 节点被移除时释放
+        var removed = record.removedNodes;
+        for (var r = 0; r < removed.length; r++) {
+          var rnode = removed[r];
+          if (rnode.nodeType !== 1) continue;
+          if (rnode.id && rnode.classList && rnode.classList.contains('admin-modal-overlay')) {
+            _releaseAdminModal(rnode);
+          }
+          var rnested = rnode.querySelectorAll ? rnode.querySelectorAll('.admin-modal-overlay') : [];
+          for (var rn = 0; rn < rnested.length; rn++) {
+            _releaseAdminModal(rnested[rn]);
+          }
+        }
+      }
+    }
+  });
+
+  // 初始化现有 overlay
+  var existing = document.querySelectorAll('.admin-modal-overlay');
+  for (var e = 0; e < existing.length; e++) {
+    _applyAdminModalA11y(existing[e]);
+    observer.observe(existing[e], { attributes: true, attributeFilter: ['style'] });
+  }
+  // 监听 body 子树，捕获动态创建的 overlay
+  observer.observe(document.body, { childList: true, subtree: true });
+}
+
+// DOM 就绪后启动监听
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', _initAdminModalObserver);
+} else {
+  _initAdminModalObserver();
+}
+
 // escapeHtml 本地 fallback
 var escapeHtml = (typeof window !== 'undefined' && typeof window.escapeHtml === 'function')
   ? window.escapeHtml

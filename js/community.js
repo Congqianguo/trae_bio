@@ -1796,7 +1796,16 @@
     document.body.appendChild(overlay);
     overlay.style.display = 'flex';
 
+    // v4.0 a11y：补全对话框语义
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-labelledby', 'community-report-title');
+    var reportTitleEl = overlay.querySelector('.community-compose-title');
+    if (reportTitleEl) reportTitleEl.id = 'community-report-title';
+
+    var _reportFocusTrap = null;
     function closeReport() {
+      if (_reportFocusTrap) { _reportFocusTrap.release(); _reportFocusTrap = null; }
       overlay.remove();
     }
 
@@ -1805,6 +1814,15 @@
     overlay.addEventListener('click', function(e) {
       if (e.target === overlay) closeReport();
     });
+
+    // v4.0 a11y：焦点陷阱 + ESC 关闭
+    if (typeof window.BioQuestA11y === 'object' && window.BioQuestA11y &&
+        typeof window.BioQuestA11y.trapFocus === 'function') {
+      _reportFocusTrap = window.BioQuestA11y.trapFocus(overlay, {
+        onEscape: closeReport,
+        initialFocus: overlay.querySelector('input[name="report-reason"]')
+      });
+    }
 
     document.getElementById('community-report-submit').addEventListener('click', async function() {
       var selected = document.querySelector('input[name="report-reason"]:checked');
@@ -1977,8 +1995,17 @@
     document.body.appendChild(overlay);
     document.body.style.overflow = 'hidden';
 
+    // v4.0 a11y：补全对话框语义
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-labelledby', 'community-compose-title');
+    var composeTitleEl = overlay.querySelector('.community-compose-title');
+    if (composeTitleEl) composeTitleEl.id = 'community-compose-title';
+
     // 关闭
+    var _composeFocusTrap = null;
     var closeCompose = function () {
+      if (_composeFocusTrap) { _composeFocusTrap.release(); _composeFocusTrap = null; }
       overlay.classList.add('closing');
       overlay.addEventListener('animationend', function () {
         overlay.remove();
@@ -1991,6 +2018,15 @@
     });
 
     document.getElementById('community-compose-close').addEventListener('click', closeCompose);
+
+    // v4.0 a11y：焦点陷阱 + ESC 关闭
+    if (typeof window.BioQuestA11y === 'object' && window.BioQuestA11y &&
+        typeof window.BioQuestA11y.trapFocus === 'function') {
+      _composeFocusTrap = window.BioQuestA11y.trapFocus(overlay, {
+        onEscape: closeCompose,
+        initialFocus: document.getElementById('community-compose-textarea')
+      });
+    }
 
     // 标签选择
     var composeTags = document.getElementById('community-compose-tags');

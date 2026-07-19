@@ -31,13 +31,11 @@
     nvidia:      { base: 'https://integrate.api.nvidia.com/v1', model: 'meta/llama-3.2-90b-vision-instruct', name: 'NVIDIA Llama-Vision' }
   };
 
-  // 默认使用智谱 GLM-4-Flash（免费，稳定）
-  // 注：Metaso 余额已耗尽（errCode:3000），切换到智谱作为默认
-  var DEFAULT_CFG = {
-    provider: 'zhipu',
-    apiKey: 'f514e5711cb4485a918099e4c8a7d3e7.lbQMs3NIZtsYZVWF',
-    model: 'glm-4-flash'
-  };
+  // P0-2 修复：移除硬编码 API Key，遵守 PRD §8.2 安全规范
+  // 默认推荐 provider/model（用户须在「我的 → 设置」配置自有 Key，
+  // 或开发期通过 .env + server.py 代理使用）
+  var DEFAULT_PROVIDER = 'zhipu';
+  var DEFAULT_MODEL = 'glm-4-flash';
 
   // 加载用户配置（与 user.js 共享 localStorage key）
   function loadConfig() {
@@ -49,8 +47,8 @@
         if (cfg.apiKey) return cfg;
       }
     } catch (e) {}
-    // 无用户配置 → 使用默认智谱 GLM-4-Flash（免费）
-    return { provider: DEFAULT_CFG.provider, apiKey: DEFAULT_CFG.apiKey, model: DEFAULT_CFG.model };
+    // 无用户配置 → 返回空 apiKey，触发 server.py 后端回退或提示用户配置
+    return { provider: DEFAULT_PROVIDER, apiKey: '', model: DEFAULT_MODEL };
   }
 
   // 检查每日用量上限

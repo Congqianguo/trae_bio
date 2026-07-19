@@ -10,6 +10,11 @@
   var _currentList = [];
   var _currentDetail = null;
   var _filter = { concept: '', errorReason: '' };
+  var _wbFocusTrap = null;
+
+  function _releaseWbModal() {
+    if (_wbFocusTrap) { _wbFocusTrap.release(); _wbFocusTrap = null; }
+  }
 
   function _addStyles() {
     if (document.getElementById('wrongbook-styles')) return;
@@ -105,6 +110,8 @@
         '<div class="wb-actions">' +
           '<button class="wb-btn wb-detail-btn" data-id="' + q.id + '">查看/编辑</button>' +
           '<button class="wb-btn wb-analyze-btn" data-id="' + q.id + '">AI 分析</button>' +
+          '<button class="wb-btn wb-kg-btn" data-concept="' + (q.concept || q.subject || '') + '">🗺️ 知识图谱</button>' +
+          '<button class="wb-btn wb-card-btn" data-concept="' + (q.concept || q.subject || '') + '">🃏 生成卡片</button>' +
           '<button class="wb-btn wb-btn--danger wb-delete-btn" data-id="' + q.id + '">删除</button>' +
         '</div>' +
       '</div>';
@@ -120,6 +127,21 @@
     });
     container.querySelectorAll('.wb-delete-btn').forEach(function(btn) {
       btn.addEventListener('click', function() { _deleteQuestion(btn.dataset.id); });
+    });
+    // v4.0 四向联动：错题 → 知识图谱 / 卡片
+    container.querySelectorAll('.wb-kg-btn').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        var concept = btn.getAttribute('data-concept') || '';
+        try { sessionStorage.setItem('bioquest_kg_focus', concept); } catch (e) {}
+        if (typeof navigateTo === 'function') navigateTo('/knowledge-graph');
+      });
+    });
+    container.querySelectorAll('.wb-card-btn').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        var concept = btn.getAttribute('data-concept') || '';
+        try { sessionStorage.setItem('bioquest_card_focus', concept); } catch (e) {}
+        if (typeof navigateTo === 'function') navigateTo('/cards');
+      });
     });
   }
 
@@ -171,12 +193,16 @@
 
   /* ============== 摄像头拍照模态 ============== */
   function _openCameraModal() {
+    _releaseWbModal();
     // 移除已有模态
     var old = document.getElementById('wb-camera-modal');
     if (old) old.remove();
 
     var overlay = document.createElement('div');
     overlay.id = 'wb-camera-modal';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-label', '拍照识别错题');
     overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:10020;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;';
     overlay.innerHTML =
       '<div style="width:100%;max-width:560px;background:#fff;border-radius:14px;overflow:hidden;">' +
@@ -199,6 +225,14 @@
         '</div>' +
       '</div>';
     document.body.appendChild(overlay);
+
+    // 焦点陷阱：ESC 关闭、初始聚焦到关闭按钮
+    if (window.BioQuestA11y && typeof window.BioQuestA11y.trapFocus === 'function') {
+      _wbFocusTrap = window.BioQuestA11y.trapFocus(overlay, {
+        onEscape: closeCamera,
+        initialFocus: overlay.querySelector('#wb-cam-close')
+      });
+    }
 
     var video = document.getElementById('wb-cam-video');
     var canvas = document.getElementById('wb-cam-canvas');
@@ -223,6 +257,7 @@
     });
 
     function closeCamera() {
+      _releaseWbModal();
       if (stream) { stream.getTracks().forEach(function(t) { t.stop(); }); }
       overlay.remove();
     }
@@ -477,6 +512,7 @@
   }
 
   function _closeModal() {
+    _releaseWbModal();
     var overlay = document.getElementById('wb-modal-overlay');
     if (overlay) overlay.remove();
   }
@@ -486,6 +522,9 @@
     var overlay = document.createElement('div');
     overlay.id = 'wb-modal-overlay';
     overlay.className = 'wb-modal-overlay';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-label', '添加错题');
     overlay.innerHTML = '<div class="wb-modal">' +
       '<h3>添加错题</h3>' +
       '<div class="wb-form-group"><label>题目内容</label><textarea id="wb-input-question" placeholder="粘贴或输入题目"></textarea></div>' +
@@ -500,6 +539,14 @@
       '</div>' +
     '</div>';
     document.body.appendChild(overlay);
+
+    // 焦点陷阱：ESC 关闭、初始聚焦到题目输入
+    if (window.BioQuestA11y && typeof window.BioQuestA11y.trapFocus === 'function') {
+      _wbFocusTrap = window.BioQuestA11y.trapFocus(overlay, {
+        onEscape: _closeModal,
+        initialFocus: overlay.querySelector('#wb-input-question')
+      });
+    }
 
     document.getElementById('wb-cancel-btn').addEventListener('click', _closeModal);
     document.getElementById('wb-save-btn').addEventListener('click', async function() {
@@ -529,6 +576,9 @@
     var overlay = document.createElement('div');
     overlay.id = 'wb-modal-overlay';
     overlay.className = 'wb-modal-overlay';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-label', '错题详情');
     overlay.innerHTML = '<div class="wb-modal">' +
       '<h3>错题详情</h3>' +
       '<div class="wb-form-group"><label>题目内容</label><textarea id="wb-edit-question">' + (q.question_text || '') + '</textarea></div>' +
@@ -544,6 +594,14 @@
       '</div>' +
     '</div>';
     document.body.appendChild(overlay);
+
+    // 焦点陷阱：ESC 关闭、初始聚焦到题目输入
+    if (window.BioQuestA11y && typeof window.BioQuestA11y.trapFocus === 'function') {
+      _wbFocusTrap = window.BioQuestA11y.trapFocus(overlay, {
+        onEscape: _closeModal,
+        initialFocus: overlay.querySelector('#wb-edit-question')
+      });
+    }
 
     document.getElementById('wb-cancel-btn').addEventListener('click', _closeModal);
     document.getElementById('wb-update-btn').addEventListener('click', async function() {
@@ -571,11 +629,22 @@
     var overlay = document.createElement('div');
     overlay.id = 'wb-modal-overlay';
     overlay.className = 'wb-modal-overlay';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-label', 'AI 错题分析');
     overlay.innerHTML = '<div class="wb-modal">' +
       '<h3>AI 错题分析</h3>' +
       '<p style="color:var(--text-muted);">正在分析中，请稍候...</p>' +
     '</div>';
     document.body.appendChild(overlay);
+
+    // 焦点陷阱：ESC 关闭、初始聚焦到标题（内容后续会替换，动态可聚焦元素仍会被陷阱捕获）
+    if (window.BioQuestA11y && typeof window.BioQuestA11y.trapFocus === 'function') {
+      _wbFocusTrap = window.BioQuestA11y.trapFocus(overlay, {
+        onEscape: _closeModal,
+        initialFocus: overlay.querySelector('h3')
+      });
+    }
 
     var res = await window.analyzeWrongQuestionWithAI(q.question_text, q.user_answer, q.correct_answer);
     if (!res.ok) {

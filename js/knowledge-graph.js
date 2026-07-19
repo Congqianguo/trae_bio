@@ -397,7 +397,85 @@
       '[data-theme="dark"] .kg-edge { stroke: var(--border-default, #3a403d); }',
       '[data-theme="dark"] .kg-edge-arrow { fill: var(--border-default, #3a403d); }',
       '[data-theme="dark"] .kg-edge.highlighted { stroke: var(--color-sage, #5a7d5c); }',
-      '[data-theme="dark"] .kg-edge-arrow.highlighted { fill: var(--color-sage, #5a7d5c); }'
+      '[data-theme="dark"] .kg-edge-arrow.highlighted { fill: var(--color-sage, #5a7d5c); }',
+
+      /* v4.0 节点操作面板 */
+      '.kg-action-panel {',
+      '  position: fixed;',
+      '  z-index: 10000;',
+      '  min-width: 280px;',
+      '  max-width: 320px;',
+      '  padding: 14px 16px;',
+      '  background: var(--surface-primary, #ffffff);',
+      '  border: 1px solid var(--border-light, #ece8e1);',
+      '  border-radius: var(--radius-md, 12px);',
+      '  box-shadow: 0 8px 32px rgba(26, 58, 42, 0.18);',
+      '  opacity: 0;',
+      '  transform: translateY(-6px);',
+      '  transition: opacity 0.18s ease, transform 0.18s ease;',
+      '  font-family: inherit;',
+      '}',
+      '.kg-action-panel.visible { opacity: 1; transform: translateY(0); }',
+      '.kg-action-header {',
+      '  display: flex;',
+      '  align-items: center;',
+      '  justify-content: space-between;',
+      '  margin-bottom: 8px;',
+      '  padding-bottom: 8px;',
+      '  border-bottom: 1px solid var(--border-light, #ece8e1);',
+      '}',
+      '.kg-action-title {',
+      '  font-family: var(--font-serif, "Noto Serif SC", serif);',
+      '  font-size: 1.05rem;',
+      '  font-weight: 700;',
+      '  color: var(--color-deep, #1a3a2a);',
+      '}',
+      '.kg-action-close {',
+      '  background: none;',
+      '  border: none;',
+      '  font-size: 1.4rem;',
+      '  line-height: 1;',
+      '  color: var(--text-muted, #8a8a8a);',
+      '  cursor: pointer;',
+      '  padding: 2px 8px;',
+      '  border-radius: 4px;',
+      '}',
+      '.kg-action-close:hover { background: var(--surface-secondary, #f5f3ef); color: var(--color-deep, #1a3a2a); }',
+      '.kg-action-desc {',
+      '  font-size: 0.82rem;',
+      '  line-height: 1.55;',
+      '  color: var(--text-secondary, #4a4a4a);',
+      '  margin-bottom: 12px;',
+      '  max-height: 80px;',
+      '  overflow-y: auto;',
+      '}',
+      '.kg-action-buttons { display: flex; flex-direction: column; gap: 6px; }',
+      '.kg-action-btn {',
+      '  padding: 8px 12px;',
+      '  border: 1px solid var(--border-default, #e0dcd5);',
+      '  border-radius: var(--radius-sm, 6px);',
+      '  background: var(--surface-primary, #ffffff);',
+      '  color: var(--text-primary, #1a1a1a);',
+      '  font-size: 0.86rem;',
+      '  font-family: inherit;',
+      '  cursor: pointer;',
+      '  transition: all 0.15s ease;',
+      '  text-align: left;',
+      '}',
+      '.kg-action-btn:hover {',
+      '  border-color: var(--color-sage, #5a7d5c);',
+      '  background: rgba(90, 125, 92, 0.06);',
+      '  transform: translateX(2px);',
+      '}',
+      '.kg-action-btn.kg-action-primary {',
+      '  background: var(--color-sage, #5a7d5c);',
+      '  border-color: var(--color-sage, #5a7d5c);',
+      '  color: #fff;',
+      '}',
+      '.kg-action-btn.kg-action-primary:hover {',
+      '  background: #4a6d4c;',
+      '  color: #fff;',
+      '}'
     ].join('\n');
     document.head.appendChild(style);
   }
@@ -901,34 +979,114 @@
       }
     });
 
-    // —— 点击跳转 ——
+    // —— 点击：弹出节点操作面板 ——
     svgEl.addEventListener('click', function (e) {
       var nodeId = getNodeFromEvent(e);
       if (!nodeId) return;
       var node = _nodes.find(function (n) { return n.id === nodeId; });
       if (!node) return;
+      showNodeActionPanel(node, e, container);
+    });
+  }
 
-      // 将节点信息写入 sessionStorage，供练习模块读取并做专项过滤
-      try {
-        sessionStorage.setItem('bioquest_kg_practice', JSON.stringify({
-          nodeId: node.id,
-          label: node.label,
-          category: node.category,
-          module: node.relatedModule,
-          concept: node.label
-        }));
-      } catch (e) {}
+  /**
+   * v4.0：节点点击操作面板（替代直接跳转 /practice）
+   * 提供四个动作：开始练习 / 生成 v4 课堂 / 生成 v3 课堂 / 加入错题复习
+   */
+  function showNodeActionPanel(node, event, container) {
+    // 移除已存在的面板
+    var existing = document.getElementById('kg-action-panel');
+    if (existing) existing.remove();
 
-      // 跳转到对应练习模块，并附带概念和学科参数
-      var practiceHash = '#/practice?concept=' + encodeURIComponent(node.label);
-      if (node.category) {
-        practiceHash += '&category=' + encodeURIComponent(node.category);
-      }
-      if (node.relatedModule) {
-        practiceHash += '&module=' + encodeURIComponent(node.relatedModule);
-      }
-      // navigateTo 不识别带参数的 hash，直接使用 location.hash
-      window.location.hash = practiceHash;
+    // 将节点信息写入 sessionStorage，供练习模块读取并做专项过滤
+    try {
+      sessionStorage.setItem('bioquest_kg_practice', JSON.stringify({
+        nodeId: node.id,
+        label: node.label,
+        category: node.category,
+        module: node.relatedModule,
+        concept: node.label
+      }));
+    } catch (e) {}
+
+    var panel = document.createElement('div');
+    panel.id = 'kg-action-panel';
+    panel.className = 'kg-action-panel';
+    panel.innerHTML = [
+      '<div class="kg-action-header">',
+      '  <span class="kg-action-title">' + escapeHtml(node.label) + '</span>',
+      '  <button class="kg-action-close" aria-label="关闭">×</button>',
+      '</div>',
+      '<div class="kg-action-desc">' + escapeHtml(node.description || '（暂无描述）') + '</div>',
+      '<div class="kg-action-buttons">',
+      '  <button class="kg-action-btn kg-action-primary" data-action="practice">📝 开始练习</button>',
+      '  <button class="kg-action-btn" data-action="classroom-v4">🎓 生成 AI 课堂 v4</button>',
+      '  <button class="kg-action-btn" data-action="classroom-v3">🏫 生成 AI 课堂 v3</button>',
+      '  <button class="kg-action-btn" data-action="wrongbook">📋 加入错题复习</button>',
+      '</div>'
+    ].join('');
+
+    document.body.appendChild(panel);
+
+    // 定位（基于点击位置）
+    var x = event.clientX + 12;
+    var y = event.clientY - 10;
+    var panelRect = panel.getBoundingClientRect();
+    if (x + panelRect.width > window.innerWidth - 16) x = window.innerWidth - panelRect.width - 16;
+    if (y + panelRect.height > window.innerHeight - 16) y = window.innerHeight - panelRect.height - 16;
+    if (y < 16) y = 16;
+    panel.style.left = x + 'px';
+    panel.style.top = y + 'px';
+    panel.classList.add('visible');
+
+    // 关闭按钮
+    panel.querySelector('.kg-action-close').addEventListener('click', function () { panel.remove(); });
+
+    // 点击面板外部关闭
+    setTimeout(function () {
+      var outsideClickHandler = function (ev) {
+        if (!panel.contains(ev.target)) {
+          panel.remove();
+          document.removeEventListener('click', outsideClickHandler);
+        }
+      };
+      document.addEventListener('click', outsideClickHandler);
+    }, 50);
+
+    // 按钮事件
+    panel.querySelectorAll('.kg-action-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var action = btn.getAttribute('data-action');
+        panel.remove();
+        if (action === 'practice') {
+          var practiceHash = '#/practice?concept=' + encodeURIComponent(node.label);
+          if (node.category) practiceHash += '&category=' + encodeURIComponent(node.category);
+          if (node.relatedModule) practiceHash += '&module=' + encodeURIComponent(node.relatedModule);
+          window.location.hash = practiceHash;
+        } else if (action === 'classroom-v4') {
+          if (window.ClassroomPlayer && window.Classroom && window.Classroom.generateOutlineV4) {
+            window.ClassroomPlayer.open({ topic: node.label, kgNodeId: node.id, sourceType: 'kg-node', mode: 'v4' });
+          } else {
+            alert('v4.0 课堂模块未加载，请刷新页面重试');
+          }
+        } else if (action === 'classroom-v3') {
+          if (window.ClassroomPlayer) {
+            window.ClassroomPlayer.open({ topic: node.label, kgNodeId: node.id, sourceType: 'kg-node' });
+          } else {
+            alert('课堂模块未加载，请刷新页面重试');
+          }
+        } else if (action === 'wrongbook') {
+          // 把节点标记为待复习，跳转到错题本
+          try {
+            var list = JSON.parse(localStorage.getItem('bioquest_wrongbook_concepts') || '[]');
+            if (!list.some(function (c) { return c.label === node.label; })) {
+              list.push({ label: node.label, nodeId: node.id, addedAt: Date.now() });
+              localStorage.setItem('bioquest_wrongbook_concepts', JSON.stringify(list));
+            }
+          } catch (err) {}
+          window.location.hash = '#/wrongbook';
+        }
+      });
     });
   }
 
@@ -1262,6 +1420,13 @@
     // 停止之前的动画
     stopAnimation();
 
+    // v4.0 四向联动：读取其他模块传递的 focus 概念，自动定位/高亮节点
+    var focusConcept = null;
+    try {
+      focusConcept = sessionStorage.getItem('bioquest_kg_focus');
+      if (focusConcept) sessionStorage.removeItem('bioquest_kg_focus');
+    } catch (e) {}
+
     // 断开之前的 ResizeObserver，避免内存泄漏
     if (_containerEl && _containerEl._resizeObserver) {
       _containerEl._resizeObserver.disconnect();
@@ -1320,6 +1485,22 @@
     }
 
     console.log('[KnowledgeGraph] 初始化完成，共 ' + _nodes.length + ' 个节点，' + _edges.length + ' 条边');
+
+    // v4.0 四向联动：自动定位/高亮来自其他模块的概念
+    if (focusConcept) {
+      try {
+        var matched = _nodes.find(function (n) {
+          return n && (n.label === focusConcept || n.id === focusConcept ||
+            (n.subject && n.subject === focusConcept));
+        });
+        if (matched) {
+          highlightNode(matched);
+          console.log('[KnowledgeGraph] 已聚焦概念:', focusConcept);
+        }
+      } catch (e) {
+        console.warn('[KnowledgeGraph] focus 失败:', e && e.message);
+      }
+    }
   }
 
   /**

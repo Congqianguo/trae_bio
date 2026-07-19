@@ -9,6 +9,12 @@ var HABITS_KEY = 'bioquest_habits';
 var HABIT_LOGS_KEY = 'bioquest_habit_logs';
 var BADGES_KEY = 'bioquest_badges';
 
+var _habitFocusTrap = null;
+
+function _releaseHabitModal() {
+  if (_habitFocusTrap) { _habitFocusTrap.release(); _habitFocusTrap = null; }
+}
+
 var AUTO_HABIT_DEFS = [
   { id: 'auto_practice', name: '每日刷题', icon: '', color: '#5a7d5c', targetType: 'count', targetValue: 30, frequency: 'daily', auto: true },
   { id: 'auto_focus', name: '专注学习', icon: '', color: '#e8a87c', targetType: 'duration', targetValue: 60, frequency: 'daily', auto: true },
@@ -1068,9 +1074,13 @@ function updateHabitCardUI(hid, container) {
 }
 
 function showHabitModal(habit, container) {
+  _releaseHabitModal();
   var isEdit = !!habit;
   var overlay = document.createElement('div');
   overlay.className = 'habit-modal-overlay';
+  overlay.setAttribute('role', 'dialog');
+  overlay.setAttribute('aria-modal', 'true');
+  overlay.setAttribute('aria-label', isEdit ? '编辑习惯' : '新建习惯');
   overlay.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.4);backdrop-filter:blur(8px);z-index:2000;display:flex;align-items:center;justify-content:center;';
 
   var iconPresets = ['📚','🏃','💧','🧘','🎹','💊','🥗','📝','🎯','🌱','☀️','🌙','💪','🧠','🎨','🔬'];
@@ -1163,7 +1173,16 @@ function showHabitModal(habit, container) {
   overlay.innerHTML = html;
   document.body.appendChild(overlay);
 
+  // 焦点陷阱：ESC 关闭、初始聚焦到名称输入
+  if (window.BioQuestA11y && typeof window.BioQuestA11y.trapFocus === 'function') {
+    _habitFocusTrap = window.BioQuestA11y.trapFocus(overlay, {
+      onEscape: closeModal,
+      initialFocus: overlay.querySelector('#hm-name')
+    });
+  }
+
   function closeModal() {
+    _releaseHabitModal();
     if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
   }
 

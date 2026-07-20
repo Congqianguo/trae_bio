@@ -299,6 +299,10 @@
 
   function _renderSidebar(container) {
     var exp = _experiments[_state.experiment];
+    if (!exp || !exp.steps) {
+      container.innerHTML = '';
+      return;
+    }
     container.innerHTML = '<select class="bl-exp-select" id="bl-exp-select">' +
       '<option value="microscope">显微镜观察</option>' +
       '<option value="pigment">色素提取与分离</option>' +
@@ -336,6 +340,10 @@
 
   function _renderTools(container) {
     var exp = _experiments[_state.experiment];
+    if (!exp || !exp.steps || _state.step < 0 || _state.step >= exp.steps.length) {
+      container.innerHTML = '';
+      return;
+    }
     var current = exp.steps[_state.step];
 
     // 若当前步骤需要参数调节，优先渲染参数控件
@@ -441,8 +449,19 @@
 
   function _handleParamSubmit(step, rawValue) {
     if (_state.finished) return;
+    if (!step || !step.param) {
+      _setFeedback('当前步骤无需设置参数。', 'error');
+      return;
+    }
     var p = step.param;
     var value = p.type === 'range' ? parseFloat(rawValue) : rawValue;
+    if (p.type === 'range' && (isNaN(value) || !isFinite(value))) {
+      _setFeedback('请输入有效的数值。', 'error');
+      return;
+    }
+    if (p.type === 'range') {
+      value = Math.max(p.min || p.okMin, Math.min(p.max || p.okMax, value));
+    }
     var ok = false;
     if (p.type === 'range') {
       ok = value >= p.okMin && value <= p.okMax;
@@ -515,6 +534,7 @@
   function _drawBench(canvas) {
     if (!canvas) return;
     var ctx = canvas.getContext('2d');
+    if (!ctx) return;
     var w = canvas.width = canvas.clientWidth;
     var h = canvas.height = canvas.clientHeight;
 

@@ -850,5 +850,5 @@
   }
 
   window.initTrends = initTrends;
-  console.log('[BioQuest] trends.js 模块已加载');
+
 })();

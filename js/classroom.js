@@ -376,7 +376,7 @@
   function _parseStageDSL(text) {
     var raw = String(text || '').trim();
     if (raw.length > 0) {
-      console.log('[DSL] LLM 输出前 200 字符:', raw.substring(0, 200));
+
     }
 
     // 优先使用 OpenMAIC JSON Repair 库（已包含 brace balancing + control char 修复 + 多种策略）

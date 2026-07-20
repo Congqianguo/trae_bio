@@ -300,7 +300,7 @@ function updateNavActive(route) {
  * @param {HTMLElement} target - 渲染目标元素
  */
 function renderPracticePage(target) {
-  console.log('[BioQuest] app.js:renderPracticePage 调用, window.initPractice:', typeof window.initPractice);
+
   if (typeof window.initPractice === 'function') {
     window.initPractice(target);
   } else {
@@ -324,8 +324,7 @@ function renderPracticePage(target) {
  * @param {HTMLElement} target - 渲染目标元素
  */
 function renderExamPage(target) {
-  console.log('[BioQuest] app.js:renderExamPage 调用, window.initExam:', typeof window.initExam);
-  
+
   // 确保 target 正确
   if (!target) {
     target = document.getElementById('page-content');
@@ -380,7 +379,7 @@ function renderExamPage(target) {
  * @param {HTMLElement} target - 渲染目标元素
  */
 function renderAnalyticsPage(target) {
-  console.log('渲染学习分析页面');
+
   if (typeof window.initAnalytics === 'function') {
     window.initAnalytics(target);
   } else {
@@ -403,7 +402,7 @@ function renderAnalyticsPage(target) {
  * @param {HTMLElement} target - 渲染目标元素
  */
 function renderUserPage(target) {
-  console.log('渲染用户中心页面');
+
   if (typeof window.initUser === 'function') {
     window.initUser(target);
   } else {
@@ -464,7 +463,7 @@ function renderCardsPage() {
     var script = document.createElement('script');
     script.src = 'js/cards.js';
     script.onload = function () {
-      console.log('[BioQuest] Anki 卡片模块加载完成');
+
     };
     document.head.appendChild(script);
   } else {
@@ -2005,16 +2004,16 @@ function restoreSettings() {
  * 诊断后端 API 连通性（暴露到全局供调试）
  */
 window.testSupabaseAPI = async function() {
-  console.log('[Test] 正在测试 Supabase 连通性...');
+
   try {
     var sb = typeof window.getSupabase === 'function' ? window.getSupabase() : null;
-    if (!sb) { console.log('[Test] Supabase 客户端未初始化'); return { status: 'error', msg: 'Supabase 未初始化' }; }
+    if (!sb) { return { status: 'error', msg: 'Supabase 未初始化' }; }
     var { data, error } = await sb.from('profiles').select('id,username').limit(1);
-    if (error) { console.log('[Test] 查询失败:', error.message); return { status: 'error', msg: error.message }; }
-    console.log('[Test] 连接成功! 数据:', data);
+    if (error) { return { status: 'error', msg: error.message }; }
+
     return { status: 'ok', data: data };
   } catch (err) {
-    console.log('[Test] 异常:', err.message);
+
     return { status: 'error', msg: err.message };
   }
 };
@@ -2046,7 +2045,6 @@ async function initSupabase() {
       __jsBase + 'js/storage.js?v=' + v
     ];
     await __loadScriptChain(supabaseScripts);
-    console.log('[BioQuest] Supabase 脚本加载完成');
 
     // 先检测 API 基地址
     if (typeof initApi === 'function') {
@@ -2057,7 +2055,7 @@ async function initSupabase() {
     var restored = await restoreSession();
     if (restored) {
       var user = getCurrentUser();
-      console.log('[BioQuest] 已恢复登录会话:', user ? user.email : 'unknown');
+
       showStorageStatus('cloud');
       updateAuthUI();
       await mergeCloudData();
@@ -2066,7 +2064,7 @@ async function initSupabase() {
 
     // 尝试恢复游客会话
     if (typeof restoreGuestSession === 'function' && restoreGuestSession()) {
-      console.log('[BioQuest] 已恢复游客会话');
+
       showStorageStatus('local');
       updateAuthUI();
       return;
@@ -3635,7 +3633,6 @@ async function handleLogin() {
   errorEl.textContent = '';
   try {
     var result = await loginUser(username, password);
-    console.log('[BioQuest] loginUser result:', result);
 
     if (result && result.ok) {
       setAuthCooldown('login');
@@ -3645,7 +3642,7 @@ async function handleLogin() {
       if (typeof _setCurrentUser === 'function') _setCurrentUser(result.user);
       await mergeCloudData();
       var uname = (result.user || {}).username || '用户';
-      console.log('[BioQuest] 登录成功:', uname);
+
     } else {
       var origErr = (result && result.error) || '登录失败';
       // 密码错误时附一条嘲讽
@@ -3754,8 +3751,6 @@ async function handleRegister() {
   var password = document.getElementById('auth-register-password').value;
   var errorEl = document.getElementById('auth-register-error');
 
-  console.log('[BioQuest] 点击注册按钮', { username: username, email: email, displayName: displayName, hasPassword: !!password });
-
   // 客户端冷却检查
   if (errorEl) {
     var cooldown = checkAuthCooldown('register');
@@ -3817,7 +3812,7 @@ async function handleRegister() {
 
   try {
     var result = await registerUser(username, password, displayName, email);
-    console.log('[BioQuest] registerUser result:', result);
+
   } catch (e) {
     console.error('[BioQuest] handleRegister 异常:', e);
     errorEl.textContent = '注册异常: ' + (e.message || String(e));
@@ -3878,7 +3873,7 @@ function _continueRegisterSuccess(result, password) {
   updateAuthUI();
   if (typeof _setCurrentUser === 'function') _setCurrentUser(result.user);
   var uname = (result.user || {}).username || '用户';
-  console.log('[BioQuest] 注册成功:', uname);
+
   if (typeof showToast === 'function') {
     showToast('注册成功！欢迎加入 BioQuest');
   }
@@ -4328,7 +4323,7 @@ function renderClassroomPage(target) {
           if (window.ClassroomPlayer.openDSL) {
             window.ClassroomPlayer.openDSL(stageDataCache);
           } else if (window.Classroom.runDSLStage) {
-            window.Classroom.runDSLStage(stageDataCache, { onSceneStart: function (s) { console.log('[DSL] scene:', s.title); } });
+            window.Classroom.runDSLStage(stageDataCache, { onSceneStart: function () {} });
           } else {
             // 终极降级：6 段式
             showHint('DSL 播放器未加载，已降级到 6 段式', '#c4956a');
@@ -4580,7 +4575,7 @@ function initApp() {
   });
 
   AppState.initialized = true;
-  console.log('[BioQuest] 应用初始化完成，当前路由:', route);
+
 }
 
 function openDonation() {

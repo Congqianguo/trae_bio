@@ -1318,4 +1318,3 @@ function initAnalytics(target) {
 window.initAnalytics = initAnalytics;
 window.renderKnowledgeCards = renderKnowledgeCards;
 window.renderStatsSummary = renderStatsSummary;
-console.log('analytic.js 模块已加载');

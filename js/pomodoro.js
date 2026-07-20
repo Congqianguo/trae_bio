@@ -458,5 +458,4 @@
   window.renderPomodoroPage = renderPomodoroPage;
   window.cleanupPomodoro = cleanup;
 
-  console.log('pomodoro.js 模块已加载');
 })();

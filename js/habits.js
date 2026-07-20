@@ -1287,5 +1287,3 @@ window.getMonthlyCalendar = getMonthlyCalendar;
 window.syncAutoHabits = syncAutoHabits;
 window.checkBadges = checkBadges;
 window.getTodayLog = getTodayLog;
-
-console.log('habits.js 模块已加载');

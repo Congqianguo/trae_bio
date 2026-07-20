@@ -148,7 +148,7 @@ window._onAuthUserLoaded = function(user) {
       _adminAuthenticated = true;
       _adminSecretKey = 'supabase_admin';
       sessionStorage.setItem('bioquest_admin_auth', '1');
-      console.log('[Admin] _onAuthUserLoaded: 检测到管理员用户，自动认证');
+
     }
   } else if (user) {
     // 普通用户登录时，如果当前 _adminAuthenticated 是从 sessionStorage 恢复的但用户不是 admin，
@@ -157,7 +157,7 @@ window._onAuthUserLoaded = function(user) {
       _adminAuthenticated = false;
       _adminSecretKey = null;
       sessionStorage.removeItem('bioquest_admin_auth');
-      console.log('[Admin] _onAuthUserLoaded: 当前用户不是 admin，已清除 admin 认证');
+
     }
   } else {
     // 用户登出时
@@ -1053,7 +1053,7 @@ async function adminLogin(key) {
     _adminAuthenticated = true;
     // 恢复密钥标记（实际密钥不存储到 sessionStorage 以保安全，但标记已认证即可）
     _adminSecretKey = 'session_restored';
-    console.log('[Admin] 已从会话恢复管理员认证状态');
+
   }
 })();
 
@@ -1128,7 +1128,7 @@ async function adminFetchRest(method, table, queryParams, body) {
   if (body && (method === 'POST' || method === 'PATCH' || method === 'PUT')) {
     fetchOpts.body = JSON.stringify(body);
   }
-  console.log('[Admin REST]', method, table, queryParams || '', token ? '(已认证)' : '(匿名)');
+
   try {
     var resp = await fetch(url, fetchOpts);
     var json = null;
@@ -1145,7 +1145,7 @@ async function adminFetchRest(method, table, queryParams, body) {
       }
       return { ok: false, data: { error: errMsg }, status: resp.status, _raw: json };
     }
-    console.log('[Admin REST] 成功:', method, table, Array.isArray(json) ? json.length + '条' : '');
+
     return { ok: true, data: json, status: resp.status };
   } catch (fetchErr) {
     console.error('[Admin REST] 网络错误:', fetchErr.message);
@@ -1160,7 +1160,7 @@ async function handleAdminSupabaseCall(method, endpoint, body) {
       var result = await adminFetchRest('GET', 'profiles', 'select=*&order=created_at.desc', null);
       if (!result.ok) return { ok: false, data: { error: '查询用户列表失败: ' + result.data.error }, status: result.status };
       var data = Array.isArray(result.data) ? result.data : [];
-      console.log('[Admin] 成功加载用户数据，共', data.length, '条');
+
       return { ok: true, data: { users: data }, status: 200 };
     }
     if (endpoint.startsWith('/admin/users/') && method === 'DELETE') {
@@ -1240,7 +1240,6 @@ async function handleAdminSupabaseCall(method, endpoint, body) {
           }
         }
         modules.sort();
-        console.log('[Admin] 题目总数:', totalCount, '模块:', modules.length, '当前页数据:', data.length);
 
         return { ok: true, data: { questions: data, total: totalCount, modules: modules, page: page, per_page: perPage }, status: 200 };
       }
@@ -1299,7 +1298,6 @@ async function handleAdminSupabaseCall(method, endpoint, body) {
         // 使用 limit 获取总数（更高效）
         var countResult = await adminFetchRest('GET', 'cards', 'select=id&limit=1000', null);
         var totalCount = Array.isArray(countResult.data) ? countResult.data.length : (Array.isArray(result.data) ? result.data.length : 0);
-        console.log('[Admin] 卡片总数:', totalCount, '当前页数据:', data.length);
 
         return { ok: true, data: { cards: data, total: totalCount, categories: [], page: page, per_page: perPage }, status: 200 };
       }
@@ -1340,7 +1338,7 @@ async function handleAdminSupabaseCall(method, endpoint, body) {
           return { ok: false, data: { error: '查询帖子列表失败: ' + result.data.error }, status: result.status };
         }
         var data = Array.isArray(result.data) ? result.data : [];
-        console.log('[Admin] 成功加载帖子数据，共', data.length, '条');
+
         return { ok: true, data: { posts: data, total: data.length, page: 1, per_page: 100 }, status: 200 };
       }
     }
@@ -1409,7 +1407,7 @@ async function handleAdminSupabaseCall(method, endpoint, body) {
           return { ok: false, data: { error: '查询公告列表失败: ' + result.data.error }, status: result.status };
         }
         var data = Array.isArray(result.data) ? result.data : [];
-        console.log('[Admin] 成功加载公告数据，共', data.length, '条');
+
         return { ok: true, data: { announcements: data, total: data.length }, status: 200 };
       }
       if (method === 'POST') {
@@ -1735,7 +1733,7 @@ function renderAdminDashboard(target) {
       _adminAuthenticated = true;
       _adminSecretKey = 'supabase_admin';
       sessionStorage.setItem('bioquest_admin_auth', '1');
-      console.log('[Admin] 已通过 Supabase 管理员身份自动认证');
+
     }
   }
 
@@ -2191,7 +2189,7 @@ async function renderCommunityTab(container) {
         posts = directResult.data;
         totalPosts = directResult.data.length;
         fallbackSource = 'anon-direct';
-        console.log('[Admin] 通过 anon 直连获取到帖子:', posts.length, '条');
+
       }
     } catch (e2) {
       console.error('[Admin] anon 直连也失败:', e2);
@@ -5880,4 +5878,3 @@ function initAdmin(target) {
 
 window.initAdmin = initAdmin;
 window.renderAdminPage = renderAdminPage;
-console.log('admin.js 模块已加载');

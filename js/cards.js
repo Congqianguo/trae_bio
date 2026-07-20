@@ -604,7 +604,6 @@
                   'general';
     var isCorrect = rating !== 'again';
     var mastery = updateBKT(concept, isCorrect);
-    console.log('[BKT] 概念掌握度更新:', concept, mastery.toFixed(3), isCorrect ? '正确' : '错误');
 
     // 更新会话状态
     sessionState.reviewedCount++;

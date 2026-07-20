@@ -347,5 +347,4 @@
   window.showQuestionFeedbackModal = showQuestionFeedbackModal;
   window.closeQuestionFeedbackModal = closeQuestionFeedbackModal;
 
-  console.log('[BioQuest] 题目工具模块已加载（难度调整 + 题目反馈）');
 })();

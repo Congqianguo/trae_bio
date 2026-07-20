@@ -409,7 +409,7 @@ async function loadPracticeQuestions() {
     if (typeof window.loadQuestions === 'function') {
       var items = await window.loadQuestions(modNums, {
         onProgress: function (mod, count) {
-          console.log('[Practice] Module ' + mod + ' loaded: ' + count + ' questions');
+
         }
       });
       PracticeState.allQuestions = items.filter(
@@ -464,7 +464,7 @@ async function loadLogicQuestions() {
         ? window._filterQuarantinedQuestions(logicData)
         : logicData;
       PracticeState.logicLoaded = true;
-      console.log('[Practice] 逻辑推理题库已加载：' + PracticeState.logicData.length + ' 题');
+
       // 加载完成后刷新筛选结果
       applyFilters();
       updateAvailableCount();
@@ -1503,7 +1503,6 @@ function bindWrongPracticeEntry() {
         typeof getFavorites === 'function' ? getFavorites() : []
       );
 
-      console.log('[BioQuest Practice] 错题专项练习启动，共 ' + redoable.length + ' 道可重做');
       renderQuiz();
     } else {
       // 没有完整题目数据，尝试逐个重做第一道错题
@@ -2023,8 +2022,6 @@ function handleRedoQuestion(redoData) {
     return false;
   }
 
-  console.log('[BioQuest Practice] 收到重做请求:', typeof redoData === 'string' ? redoData.slice(0, 50) : 'object');
-
   // 解析 redoData：可能是 JSON 对象（新格式）或纯文本 qId（旧格式兼容）
   var redoItem = null;
   var redoQId = null;
@@ -2039,19 +2036,17 @@ function handleRedoQuestion(redoData) {
     redoQId = String(redoData).trim();
   }
 
-  console.log('[BioQuest Practice] 重做题目ID:', redoQId);
-
   // 方案 A: 有完整题目对象 → 直接使用
   if (redoItem && redoItem.fullQuestion && redoItem.fullQuestion.question) {
     var targetQ = redoItem.fullQuestion;
     if (Array.isArray(targetQ.subQuestions) && targetQ.subQuestions.length >= 4) {
-      console.log('[BioQuest Practice] 使用完整题目对象重做');
+
       startRedoSession([targetQ]);
       return true;
     }
     // subQuestions 不够4个但仍有 question，尝试补全
     if (targetQ.question) {
-      console.log('[BioQuest Practice] 题目对象 subQuestions 不足，尝试补全后重做');
+
       targetQ = ensureMinSubQuestions(targetQ);
       startRedoSession([targetQ]);
       return true;
@@ -2060,7 +2055,6 @@ function handleRedoQuestion(redoData) {
 
   // 方案 B: 有 questionText → 从已加载的题库中搜索
   if (redoQId && redoQId.length > 5) {
-    console.log('[BioQuest Practice] 搜索匹配题目...');
 
     // 搜索全局缓存中的题目
     var allQuestions = PracticeState.allQuestions;
@@ -2083,7 +2077,7 @@ function handleRedoQuestion(redoData) {
             (q.concept || '').indexOf(redoQId.substring(0, 15)) >= 0 ||
             redoQId.indexOf((q.question || '').substring(0, 20)) >= 0 ||
             q.question === redoQId) {
-          console.log('[BioQuest Practice] 找到匹配题目:', q.question ? q.question.slice(0, 40) : '');
+
           startRedoSession([q]);
           return true;
         }
@@ -2103,7 +2097,7 @@ function handleRedoQuestion(redoData) {
           if (score > bestScore) { bestScore = score; bestMatch = qj; }
         }
         if (bestScore >= 2 && bestMatch) {
-          console.log('[BioQuest Practice] 关键词模糊匹配找到题目:', bestMatch.question ? bestMatch.question.slice(0, 40) : '');
+
           startRedoSession([bestMatch]);
           return true;
         }
@@ -2113,7 +2107,7 @@ function handleRedoQuestion(redoData) {
 
   // 方案 C: 构造一个最小可用的题目对象（基于错题文本）
   if (redoItem && redoItem.questionText) {
-    console.log('[BioQuest Practice] 使用错题文本构造题目');
+
     var fakeQuestion = {
       question: redoItem.questionText,
       subject: redoItem.subject || 'general',
@@ -2191,7 +2185,6 @@ function startRedoSession(questions) {
     typeof getFavorites === 'function' ? getFavorites() : []
   );
 
-  console.log('[BioQuest Practice] 启动重做模式，共 ' + questions.length + ' 道题');
   renderQuiz();
 }
 
@@ -2242,4 +2235,3 @@ function initPractice(target) {
 
 // 挂载到 window 对象，供 app.js 调用
 window.initPractice = initPractice;
-console.log('practice.js 模块已加载');

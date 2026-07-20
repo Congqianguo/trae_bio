@@ -1484,8 +1484,6 @@
       window.addEventListener('resize', handleResize);
     }
 
-    console.log('[KnowledgeGraph] 初始化完成，共 ' + _nodes.length + ' 个节点，' + _edges.length + ' 条边');
-
     // v4.0 四向联动：自动定位/高亮来自其他模块的概念
     if (focusConcept) {
       try {
@@ -1495,7 +1493,7 @@
         });
         if (matched) {
           highlightNode(matched);
-          console.log('[KnowledgeGraph] 已聚焦概念:', focusConcept);
+
         }
       } catch (e) {
         console.warn('[KnowledgeGraph] focus 失败:', e && e.message);

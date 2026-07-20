@@ -623,7 +623,6 @@ async function importData(jsonString) {
     // 版本兼容性检查
     var dataVersion = data.version || '1.0.0';
     var currentVersion = '2.0.0';
-    console.log('[BioQuest Storage] 导入数据版本: ' + dataVersion + ', 当前版本: ' + currentVersion);
 
     if (!data || typeof data !== 'object') {
       throw new Error('无效的数据格式');

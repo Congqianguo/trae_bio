@@ -1368,7 +1368,7 @@ async function loadQuizData() {
     updateProgress(100, '题库加载完成', `已加载 ${QData.length} 道题目`);
     
     dataLoaded = true;
-    console.log(`题库加载完成，共 ${QData.length} 道题`);
+
     return true;
   } catch (err) {
     console.error('[BioQuest Exam] 加载题目数据失败', err);
@@ -1529,6 +1529,14 @@ function buildExamPaperWithMode(paperMode) {
     }
 
     examQuestions.push(...picked);
+  }
+
+  // 固定卷生成后校验总题量，不足时给出明确错误提示并阻止考试
+  if (examQuestions.length < EXAM_TOTAL) {
+    var actualCount = examQuestions.length;
+    examQuestions = [];
+    _showError('固定试卷生成失败：题库题量不足（当前可用 ' + actualCount + ' 题，需要 ' + EXAM_TOTAL + ' 题）。请尝试“随机抽题”模式或稍后重试。');
+    return;
   }
 }
 
@@ -2799,4 +2807,3 @@ function initExam(target) {
 
 // 挂载到 window 对象，供 app.js 调用
 window.initExam = initExam;
-console.log('exam.js 模块已加载');

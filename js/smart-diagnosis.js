@@ -1873,5 +1873,3 @@ window.applyLabelRules = applyLabelRules;
 window.applyAnnotationRules = applyAnnotationRules;
 window.generateUserAnnotations = generateUserAnnotations;
 window.computeWeakPoints = computeWeakPoints;
-
-console.log('smart-diagnosis.js 模块已加载（含 v4.0 标注规则引擎）');

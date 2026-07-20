@@ -2416,4 +2416,3 @@ function generateShareCard() {
 // 挂载到 window 对象，供 app.js 调用
 window.initUser = initUser;
 window.generateShareCard = generateShareCard;
-console.log('user.js 模块已加载');

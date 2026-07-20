@@ -66,7 +66,6 @@ var CR_LEVELS = [
 
 var _UNCIVIL_WORDS = ['傻逼','脑残','nmsl','你妈','草泥马','滚','去死','废物','垃圾','贱','sb','cnm','tmd','mdzz','智障','混蛋','狗屎','屎','烂','白痴','蠢货','婊子','娘炮','死全家','杀了你','操','肏','日你妈','麻痹','特么','马勒戈壁','法克','fuck','shit','bitch'];
 
-
 /**
  * 获取 Supabase 客户端实例
  */
@@ -352,7 +351,6 @@ async function getUserKeyForCurrentUser() {
  * @param {string} [email] - 可选真实邮箱，验证后升级为认证会员
  */
 async function registerUser(username, password, displayName, email) {
-  console.log('[BioQuest] registerUser 调用', { username: username, email: email, displayName: displayName, pwdLen: password && password.length });
 
   // 防止重复提交：同邮箱 30 秒内只允许一次注册请求
   var lockKey = 'bioquest_signup_lock:' + (email || '').toLowerCase();
@@ -364,7 +362,6 @@ async function registerUser(username, password, displayName, email) {
   }
 
   var sb = getSupabase();
-  console.log('[BioQuest] getSupabase() 返回:', sb ? '已初始化' : 'NULL', 'window.supabase:', typeof window.supabase);
 
   if (!sb) {
     var detail = '';
@@ -380,7 +377,7 @@ async function registerUser(username, password, displayName, email) {
     var cleanUsername = (username || 'user').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 20);
     if (!cleanUsername) cleanUsername = 'user';
     email = cleanUsername + '@bioquest.local';
-    console.log('[BioQuest] 用户未填邮箱，使用占位邮箱：', email);
+
   } else if (!email.includes('@')) {
     return { ok: false, error: '请输入有效的邮箱地址（或留空使用占位）' };
   }
@@ -432,7 +429,6 @@ async function registerUser(username, password, displayName, email) {
     var signUpResult = null;
     var strategy1Error = null;
 
-    console.log('[BioQuest] 执行 signUp 策略 1...');
     try {
       signUpResult = await sb.auth.signUp({
         email: email,
@@ -446,7 +442,7 @@ async function registerUser(username, password, displayName, email) {
           emailRedirectTo: window.location.origin + '/index.html'
         }
       });
-      console.log('[BioQuest] 策略 1 signUp 返回:', signUpResult);
+
     } catch (tryErr) {
       strategy1Error = tryErr;
       console.warn('[BioQuest] signUp (含data) 抛出异常，尝试简化请求:', tryErr && tryErr.message, tryErr);
@@ -464,7 +460,7 @@ async function registerUser(username, password, displayName, email) {
             emailRedirectTo: window.location.origin + '/index.html'
           }
         });
-        console.log('[BioQuest] 策略 2 signUp 返回:', signUpResult);
+
       } catch (tryErr2) {
         console.error('[BioQuest] signUp 策略 2 也抛出异常:', tryErr2 && tryErr2.message, tryErr2);
         if (!signUpResult || !signUpResult.error) signUpResult = { data: null, error: tryErr2 };
@@ -535,7 +531,7 @@ async function registerUser(username, password, displayName, email) {
         try { upsertData.email = email; } catch (e) {}
         try { upsertData.device_id = deviceId; } catch (e) {}
         await sb.from('profiles').upsert(upsertData, { onConflict: 'id' });
-        console.log('[BioQuest] profiles upsert 成功（邮箱验证前）');
+
       } catch (e1) {
         try {
           await sb.from('profiles').upsert({

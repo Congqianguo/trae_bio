@@ -132,14 +132,13 @@ function _filterQuarantinedQuestions(items) {
     result.push(q);
   }
   if (removed > 0) {
-    console.log('[Loader] P0-4 隔离过滤：移除 ' + removed + ' 道污染/未验证题目，留存 ' + result.length + ' 道');
+
   }
   return result;
 }
 
 // 暴露到全局，供 practice.js / quiz.js / exam.js 共用
 window._filterQuarantinedQuestions = _filterQuarantinedQuestions;
-
 
 function loadQuestions(moduleFilter, options) {
   options = options || {};
@@ -280,7 +279,7 @@ function _loadModuleFromDBOrFetch(moduleNum, signal) {
   var dbKey = 'quiz_module_' + moduleNum;
   return _loadFromDB(dbKey).then(function (record) {
     if (_isCacheRecordValid(record, MODULE_CACHE_TTL)) {
-      console.log('[Loader] 命中缓存:', dbKey, record.data.length, '题');
+
       return { source: 'db', data: record.data };
     }
     // 缓存无效或过期，优先从 Supabase 直连获取
@@ -337,7 +336,7 @@ function _fetchFromSupabase(moduleNum) {
   return Promise.race([
     fetchAll(controller.signal).then(function(rows) {
       clearTimeout(timer);
-      console.log('[Loader] Supabase 加载 ' + (moduleLabel || '全部') + ' 共 ' + rows.length + ' 题');
+
       return rows.map(function(q) { return _normalizeQuestion(q); });
     }).catch(function(err) {
       clearTimeout(timer);
@@ -439,7 +438,6 @@ function fetchQuestionsBatch(options) {
         return true;
       });
 
-      console.log('[Loader] 批量拉取 ' + rows.length + ' 题，命中 ' + filtered.length + ' 题');
       return filtered.slice(0, count);
     }).catch(function(err) {
       clearTimeout(timer);
@@ -557,7 +555,7 @@ function _loadAll(onProgress, signal, forceRefresh) {
 
   return _loadFromDB('quiz_all').then(function (record) {
     if (!forceRefresh && _isCacheRecordValid(record, ALL_CACHE_TTL)) {
-      console.log('[Loader] 命中缓存: quiz_all', record.data.length, '题');
+
       _setCached('_all', record.data);
       return record.data;
     }

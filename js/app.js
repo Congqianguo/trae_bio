@@ -432,7 +432,7 @@ function renderCardsPage() {
       <div class="anki-page-header" style="margin-bottom:32px;">
         <div class="section-label">SPACED REPETITION</div>
         <h2 class="section-title" style="font-size:2rem;">间隔重复记忆卡</h2>
-        <p class="section-desc">基于 SM-2 算法的智能复习系统 · 选择牌组开始学习</p>
+        <p class="section-desc">基于 FSRS 算法的智能复习系统 · 选择牌组开始学习</p>
       </div>
 
       <!-- 牌组选择器（动态渲染） -->

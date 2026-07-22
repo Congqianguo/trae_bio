@@ -2622,13 +2622,9 @@ async function recordWrongAnswer(question) {
   if (!sb) return { ok: false, error: 'Supabase 未初始化' };
 
   try {
-    // 使用 FSRS-4.5 初始化新卡片状态（已在 index.html 首屏加载）
+    // ts-fsrs 引擎已加载，直接调用 window.FSRS.schedule（P0-1 已修复）
     var fsrsState = { stability: 0, difficulty: 5, lastReview: 0, repetitions: 0, lapses: 0 };
-    if (typeof window.FSRS === 'undefined' || !window.FSRS.schedule) {
-      console.error('[supabase-client] FSRS-4.5 未加载，请检查 index.html');
-    } else {
-      fsrsState = window.FSRS.schedule(fsrsState, window.FSRS.RATING ? window.FSRS.RATING.AGAIN : 1, Date.now());
-    }
+    fsrsState = window.FSRS.schedule(fsrsState, window.FSRS.RATING.AGAIN, Date.now());
 
     var { error } = await sb.from('review_cards')
       .upsert({
@@ -2700,12 +2696,8 @@ async function reviewQuestion(questionId, rating) {
       lapses: card.lapses || 0
     };
 
-    var newState = currentState;
-    if (typeof window.FSRS === 'undefined' || !window.FSRS.schedule) {
-      console.error('[supabase-client] FSRS-4.5 未加载，请检查 index.html');
-    } else {
-      newState = window.FSRS.schedule(currentState, rating, Date.now());
-    }
+    // ts-fsrs 引擎已加载，直接调用 window.FSRS.schedule（P0-1 已修复）
+    var newState = window.FSRS.schedule(currentState, rating, Date.now());
 
     var { error } = await sb.from('review_cards')
       .update({
@@ -2767,11 +2759,7 @@ async function addWrongQuestion(question) {
   if (!sb) return { ok: false, error: 'Supabase 未初始化' };
   try {
     var fsrsState = { stability: 0, difficulty: 5, lastReview: 0, repetitions: 0, lapses: 0 };
-    if (typeof window.FSRS === 'undefined' || !window.FSRS.schedule) {
-      console.error('[supabase-client] FSRS-4.5 未加载，请检查 index.html');
-    } else {
-      fsrsState = window.FSRS.schedule(fsrsState, window.FSRS.RATING ? window.FSRS.RATING.AGAIN : 1, Date.now());
-    }
+    fsrsState = window.FSRS.schedule(fsrsState, window.FSRS.RATING.AGAIN, Date.now());
     var { data, error } = await sb.from('review_cards')
       .insert({
         user_id: _currentUser.id,

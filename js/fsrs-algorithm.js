@@ -1,162 +1,157 @@
 /**
  * ============================================================
- * BioQuest - FSRS-4.5 间隔重复算法模块
- * 免费升级：从 SM-2 → FSRS-4.5
- * 基于：https://github.com/open-spaced-repetition/free-spaced-repetition-scheduler
+ * BioQuest - FSRS 间隔重复算法模块 (v2.0)
  *
- * FSRS vs SM-2 优势：
- * 1. 预测记忆力稳定性（Stability）而非固定间隔倍增
- * 2. 根据遗忘曲线动态调整下次复习时间
- * 3. 支持用户设定"期望保留率"（默认0.9）
- * 4. 比SM-2减少20-30%复习量
- * 5. 完全免费开源，纯数学公式
+ * 基于 ts-fsrs (MIT License, Copyright (c) 2026 Open Spaced Repetition)
+ * Source: https://github.com/open-spaced-repetition/ts-fsrs
+ *
+ * 本文件是 ts-fsrs 的兼容包装层，维持 BioQuest 原有 window.FSRS API
+ * 不再包含自研算法实现，也不包含 SM-2 回退分支
  * ============================================================
  */
 
 (function () {
   'use strict';
 
-  // ==================== FSRS-4.5 核心参数 ====================
+  // ts-fsrs UMD 加载后会设置 window.FSRS = { Rating, State, fsrs, createEmptyCard, ... }
+  // 本包装层在此基础上追加 BioQuest 专用 API
+  var TS = window.FSRS;
+  if (!TS || typeof TS.fsrs !== 'function') {
+    console.error('[FSRS] ts-fsrs UMD 未加载！请检查 index.html 是否引入 js/vendor/ts-fsrs.umd.min.js');
+    // 不再回退到 SM-2 — 宁可报错也不使用虚假的间隔重复
+    return;
+  }
 
-  // FSRS v4.5 默认参数（经过1亿条复习数据优化）
-  var FSRS_DEFAULT_PARAMS = {
-    w: [
-      0.4072, 1.1829, 3.1262, 15.4722, 7.2106, 0.5316,  // 稳定性相关
-      1.0651, 0.0234, 1.616, 0.1544, 1.0824, 1.9813,    // 难度相关
-      0.0953, 0.2975, 2.2042, 0.2407, 0.0030, 1.8474    // 长期记忆参数
-    ],
-    requestRetention: 0.9,   // 期望保留率（0.8-0.95）
-    maximumInterval: 36500,  // 最大间隔（天）
-    easyBonus: 1.3            // 简单题间隔奖励
-  };
+  // ==================== 兼容常量 ====================
 
-  // 评分等级（Anki兼容）
+  // BioQuest 原有 RATING 常量（与 ts-fsrs Rating 值一致：1=Again, 2=Hard, 3=Good, 4=Easy）
   var RATING = {
-    AGAIN: 1,   // 完全忘记
-    HARD: 2,    // 回忆困难
-    GOOD: 3,    // 正常回忆
-    EASY: 4     // 轻松回忆
+    AGAIN: TS.Rating.Again,
+    HARD: TS.Rating.Hard,
+    GOOD: TS.Rating.Good,
+    EASY: TS.Rating.Easy
   };
 
-  // ==================== FSRS-4.5 核心算法 ====================
+  // 默认参数（从 ts-fsrs 默认配置派生）
+  var DEFAULT_PARAMS = {
+    requestRetention: 0.9,
+    maximumInterval: 36500,
+    easyBonus: 1.3
+  };
 
-  /**
-   * 计算难度（Difficulty）
-   */
-  function fsrsDifficulty(d, rating, params) {
-    var w = params.w;
-    var newD = d - w[6] * (rating - 3);
-    // 约束：1 < D < 10
-    return Math.min(Math.max(newD, 1), 10);
-  }
+  // ==================== ts-fsrs 调度器单例 ====================
 
-  /**
-   * 计算稳定性（Stability） - 初始学习
-   */
-  function fsrsInitialStability(rating, params) {
-    var w = params.w;
-    // S0 = w[rating-1]
-    return Math.max(w[rating - 1], 0.1);
-  }
+  var _scheduler = null;
 
-  /**
-   * 计算稳定性（Stability） - 复习时
-   */
-  function fsrsNextStability(stability, difficulty, retrievability, rating, params) {
-    var w = params.w;
-    if (rating === RATING.AGAIN) {
-      // 忘记后重置
-      return Math.max(w[0] * Math.pow(w[1], -difficulty / 10), 0.1);
+  function getScheduler() {
+    if (!_scheduler) {
+      _scheduler = TS.fsrs({
+        request_retention: DEFAULT_PARAMS.requestRetention,
+        maximum_interval: DEFAULT_PARAMS.maximumInterval,
+        enable_fuzz: true
+      });
     }
-
-    var hardPenalty = rating === RATING.HARD ? w[5] : 1;
-    var easyBonus = rating === RATING.EASY ? w[4] : 1;
-
-    // S_new = S × (1 + (e^(w[2]) × (11-D) × S^(-w[3])) × (w[rating-3] - 1) × ...)
-    var newStability = stability * (
-      1 + Math.exp(w[2]) * (11 - difficulty) *
-      Math.pow(stability, -w[3]) *
-      hardPenalty * easyBonus *
-      (Math.exp((1 - retrievability) * w[7]) - 1) *
-      w[8]
-    );
-
-    return Math.min(Math.max(newStability, 0.1), params.maximumInterval);
+    return _scheduler;
   }
 
-  /**
-   * 计算可提取性（Retrievability）
-   * R(t, S) = e^(-t/S × ln(2))
-   */
-  function fsrsRetrievability(stability, elapsedDays) {
-    return Math.exp(-elapsedDays / stability * Math.log(2));
-  }
+  // ==================== 状态格式转换 ====================
 
   /**
-   * 计算下次复习间隔
+   * 将 BioQuest 旧格式卡片状态转换为 ts-fsrs Card 对象
+   * @param {Object} state - BioQuest 格式 { stability, difficulty, lastReview, repetitions, lapses, dueDate }
+   * @returns {Object} ts-fsrs Card
    */
-  function fsrsNextInterval(stability, params) {
-    // interval = S / ln(2) × ln(1/requestRetention + 1)
-    // 简化版：interval = S × ln(1/retention) / ln(2)
-    var interval = stability * Math.log(1 / params.requestRetention) / Math.log(2);
-    return Math.min(Math.max(Math.round(interval), 1), params.maximumInterval);
-  }
+  function toTsCard(state) {
+    if (!state) return TS.createEmptyCard();
 
-  /**
-   * 主调度函数：根据当前卡片状态和用户评分，计算下次复习时间
-   */
-  function fsrsSchedule(cardState, rating, nowTimestamp) {
-    var params = FSRS_DEFAULT_PARAMS;
-    var now = nowTimestamp || Date.now();
+    var reps = state.repetitions || 0;
+    var now = new Date();
 
-    // 当前状态
-    var stability = cardState.stability || 0;
-    var difficulty = cardState.difficulty || 5;
-    var lastReview = cardState.lastReview || now;
-    var repetitions = cardState.repetitions || 0;
-
-    // 计算距上次复习天数
-    var elapsedDays = Math.max(0, Math.floor((now - lastReview) / (1000 * 60 * 60 * 24)));
-
-    // 计算当前可提取性
-    var retrievability = repetitions > 0
-      ? fsrsRetrievability(stability, elapsedDays)
-      : 0;
-
-    // 第一次复习
-    if (repetitions === 0 || !cardState.stability) {
-      stability = fsrsInitialStability(rating, params);
-      difficulty = fsrsDifficulty(5, rating, params);
+    // 判断卡片状态：New(0) / Learning(1) / Review(2) / Relearning(3)
+    var cardState;
+    if (reps === 0) {
+      cardState = TS.State.New;
+    } else if (state.state !== undefined) {
+      cardState = state.state;
     } else {
-      // 更新难度
-      difficulty = fsrsDifficulty(difficulty, rating, params);
-
-      // 更新稳定性
-      if (rating === RATING.AGAIN) {
-        // 忘记后重置
-        stability = fsrsInitialStability(RATING.AGAIN, params);
-      } else {
-        stability = fsrsNextStability(stability, difficulty, retrievability, rating, params);
-      }
+      cardState = TS.State.Review;
     }
 
-    // 计算下次间隔
-    var intervalDays = fsrsNextInterval(stability, params);
-
-    // 返回新状态
     return {
-      stability: stability,
-      difficulty: difficulty,
-      retrievability: fsrsRetrievability(stability, 0),
-      interval: intervalDays,
-      dueDate: now + intervalDays * 24 * 60 * 60 * 1000,
-      lastReview: now,
-      repetitions: repetitions + 1,
-      lapses: rating === RATING.AGAIN ? (cardState.lapses || 0) + 1 : (cardState.lapses || 0)
+      due: state.dueDate ? new Date(state.dueDate) : now,
+      stability: Math.max(state.stability || 0, 0.1),
+      difficulty: state.difficulty || 0,
+      elapsed_days: 0,
+      scheduled_days: state.interval || 0,
+      reps: reps,
+      lapses: state.lapses || 0,
+      state: cardState,
+      last_review: state.lastReview ? new Date(state.lastReview) : null
     };
   }
 
-  // ==================== 卡片状态持久化 ====================
+  /**
+   * 将 ts-fsrs Card + log 转换回 BioQuest 格式
+   * @param {Object} tsCard - ts-fsrs Card 对象
+   * @param {Object} log - ts-fsrs log 对象（可选）
+   * @returns {Object} BioQuest 格式
+   */
+  function fromTsCard(tsCard, log) {
+    var scheduler = getScheduler();
+    var now = new Date();
+    var retrievability = 0;
+
+    try {
+      var r = scheduler.get_retrievability(tsCard, now, false);
+      retrievability = typeof r === 'number' ? r : parseFloat(r) || 0;
+    } catch (e) {
+      retrievability = 0;
+    }
+
+    return {
+      stability: tsCard.stability || 0,
+      difficulty: tsCard.difficulty || 5,
+      retrievability: retrievability,
+      interval: tsCard.scheduled_days || 0,
+      dueDate: tsCard.due ? tsCard.due.getTime() : now.getTime(),
+      lastReview: tsCard.last_review ? tsCard.last_review.getTime() : now.getTime(),
+      repetitions: tsCard.reps || 0,
+      lapses: tsCard.lapses || 0,
+      state: tsCard.state,
+      version: 'ts-fsrs'
+    };
+  }
+
+  // ==================== 核心调度函数 ====================
+
+  /**
+   * 主调度函数：根据当前卡片状态和用户评分，计算下次复习时间
+   * @param {Object} cardState - BioQuest 格式卡片状态
+   * @param {number} rating - 评分 (1=Again, 2=Hard, 3=Good, 4=Easy)
+   * @param {number} nowTimestamp - 当前时间戳 (ms)
+   * @returns {Object} 更新后的卡片状态（BioQuest 格式）
+   */
+  function fsrsSchedule(cardState, rating, nowTimestamp) {
+    var scheduler = getScheduler();
+    var now = new Date(nowTimestamp || Date.now());
+
+    // 转换为 ts-fsrs 卡片
+    var tsCard = toTsCard(cardState);
+
+    // 如果是首次复习（reps=0），需要先初始化卡片
+    if (tsCard.reps === 0 && tsCard.state === TS.State.New) {
+      // 使用 repeat 获取所有可能的预览，然后取用户选择的评分
+      var preview = scheduler.repeat(tsCard, now);
+      var result = preview[rating] || preview[TS.Rating.Good];
+      return fromTsCard(result.card, result.log);
+    }
+
+    // 非首次复习：使用 next 直接调度
+    var result = scheduler.next(tsCard, now, rating);
+    return fromTsCard(result.card, result.log);
+  }
+
+  // ==================== 卡片状态持久化（localStorage） ====================
 
   var STORAGE_KEY = 'bioquest_fsrs_cards';
 
@@ -213,20 +208,19 @@
     var now = nowTimestamp || Date.now();
     var states = loadCardStates();
     var due = [];
-    var new_cards = [];
+    var newCards = [];
 
     cardIds.forEach(function (cardId) {
       var state = states[cardId];
       if (!state || state.repetitions === 0) {
-        new_cards.push(cardId);
+        newCards.push(cardId);
       } else if (state.dueDate <= now) {
-        // 计算过期程度
         var overdueDays = Math.floor((now - state.dueDate) / (24 * 60 * 60 * 1000));
         due.push({
           id: cardId,
           state: state,
           overdueDays: overdueDays,
-          priority: overdueDays * 10 + state.lapses * 5
+          priority: overdueDays * 10 + (state.lapses || 0) * 5
         });
       }
     });
@@ -236,7 +230,7 @@
 
     return {
       due: due,
-      newCards: new_cards
+      newCards: newCards
     };
   }
 
@@ -249,7 +243,6 @@
     var dueToday = 0;
     var totalStability = 0;
     var totalDifficulty = 0;
-
     var now = Date.now();
 
     cardIds.forEach(function (id) {
@@ -269,7 +262,7 @@
       dueToday: dueToday,
       avgStability: learned > 0 ? (totalStability / learned).toFixed(1) : 0,
       avgDifficulty: learned > 0 ? (totalDifficulty / learned).toFixed(1) : 0,
-      retentionRate: Math.round(FSRS_DEFAULT_PARAMS.requestRetention * 100)
+      retentionRate: Math.round(DEFAULT_PARAMS.requestRetention * 100)
     };
   }
 
@@ -278,26 +271,17 @@
   function generateForecast(cardIds, daysAhead) {
     daysAhead = daysAhead || 30;
     var states = loadCardStates();
-    var params = FSRS_DEFAULT_PARAMS;
     var forecast = [];
 
     for (var d = 1; d <= daysAhead; d++) {
-      var targetDate = Date.now() + d * 24 * 60 * 60 * 1000;
       var count = 0;
 
       cardIds.forEach(function (id) {
         var s = states[id];
         if (!s || !s.stability) return;
 
-        // 预测这一天需要复习的卡片
         var dueInDays = Math.floor((s.dueDate - Date.now()) / (24 * 60 * 60 * 1000));
         if (dueInDays <= d && dueInDays > d - 1) count++;
-
-        // 预测记忆稳定性衰减
-        if (s.repetitions > 0 && dueInDays > 0 && dueInDays <= daysAhead) {
-          var retrievability = fsrsRetrievability(s.stability, dueInDays);
-          if (retrievability < params.requestRetention) count++;
-        }
       });
 
       forecast.push({ day: d, count: count });
@@ -306,40 +290,46 @@
     return forecast;
   }
 
-  // ==================== 暴露到全局 ====================
+  // ==================== 暴露到全局（扩展 ts-fsrs 的 window.FSRS） ====================
 
-  window.FSRS = {
-    params: FSRS_DEFAULT_PARAMS,
-    RATING: RATING,
-    schedule: fsrsSchedule,
-    reviewCard: reviewCard,
-    getCardState: getCardState,
-    getDueCards: getDueCards,
-    getStatistics: getStatistics,
-    generateForecast: generateForecast,
-    // 兼容旧版 SM-2 接口
-    calculateNextReview: function (easeFactor, interval, performanceRating) {
-      // 将SM-2参数映射到FSRS评分
-      var rating;
-      if (performanceRating < 2) rating = RATING.AGAIN;
-      else if (performanceRating < 3) rating = RATING.HARD;
-      else if (performanceRating < 4) rating = RATING.GOOD;
-      else rating = RATING.EASY;
+  // 保留 ts-fsrs 原始导出（Rating, State, fsrs, createEmptyCard 等）
+  // 追加 BioQuest 兼容 API
+  TS.RATING = RATING;
+  TS.params = DEFAULT_PARAMS;
+  TS.schedule = fsrsSchedule;
+  TS.reviewCard = reviewCard;
+  TS.getCardState = getCardState;
+  TS.getDueCards = getDueCards;
+  TS.getStatistics = getStatistics;
+  TS.generateForecast = generateForecast;
 
-      var state = {
-        stability: interval / 2 || 1,
-        difficulty: 10 - easeFactor * 2,
-        lastReview: Date.now(),
-        repetitions: 1
-      };
+  // SM-2 兼容接口（供旧代码调用，内部已完全使用 ts-fsrs）
+  TS.calculateNextReview = function (easeFactor, interval, performanceRating) {
+    var rating;
+    if (performanceRating < 2) rating = RATING.AGAIN;
+    else if (performanceRating < 3) rating = RATING.HARD;
+    else if (performanceRating < 4) rating = RATING.GOOD;
+    else rating = RATING.EASY;
 
-      var newState = fsrsSchedule(state, rating);
-      return {
-        nextInterval: newState.interval,
-        easeFactor: (10 - newState.difficulty) / 2,
-        dueDate: newState.dueDate
-      };
-    }
+    var state = {
+      stability: interval / 2 || 1,
+      difficulty: 10 - easeFactor * 2,
+      lastReview: Date.now(),
+      repetitions: 1
+    };
+
+    var newState = fsrsSchedule(state, rating, Date.now());
+    return {
+      nextInterval: newState.interval,
+      easeFactor: (10 - newState.difficulty) / 2,
+      dueDate: newState.dueDate
+    };
   };
+
+  // 标记加载成功
+  TS._loaded = true;
+  TS._engine = 'ts-fsrs';
+
+  console.log('[FSRS] ts-fsrs 引擎已就绪 (window.FSRS._loaded = true)');
 
 })();

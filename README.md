@@ -117,7 +117,9 @@ bioquest/
 │   ├── app.js              # SPA 路由与模块加载器
 │   ├── supabase-client.js  # Supabase 客户端（认证/数据/存储）
 │   ├── ai-client.js        # 6 家 LLM 统一封装 + 视觉 OCR
-│   ├── fsrs-algorithm.js   # FSRS 间隔重复算法
+│   ├── fsrs-algorithm.js   # FSRS 间隔重复算法（基于 ts-fsrs 包装层）
+│   ├── vendor/             # 第三方库本地副本
+│   │   └── ts-fsrs.umd.min.js  # ts-fsrs (MIT) — 官方 FSRS-5 引擎
 │   ├── cards.js            # 知识卡片（Anki 风格）
 │   ├── quiz.js / exam.js   # 模拟试题 / 联考
 │   ├── wrongbook.js        # 错题本 + OCR
@@ -161,15 +163,14 @@ bioquest/
 <details>
 <summary><b>FSRS 间隔重复算法</b>（点击展开）</summary>
 
-采用 FSRS（Free Spaced Repetition Scheduler）替代传统 SM-2，基于记忆三成分模型（稳定度 S / 可检索性 R / 难度 D）动态计算下次复习时间。
+采用 FSRS（Free Spaced Repetition Scheduler）替代传统 SM-2，基于记忆三成分模型（稳定度 S / 可检索性 R / 难度 D）动态计算下次复习时间。底层引擎使用官方 [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs)（MIT License），`js/fsrs-algorithm.js` 为兼容包装层。
 
 ```js
-// 核心公式：可检索性随时间衰减
-R(t) = (1 + t / (9 * S))^(-1)
-// 稳定度更新：复习后记忆稳定度增长
-S' = S * (1 + exp(-w) * (11 - D) * R^(-w) * ((1 - R) * R) - 1)
-// 下次复习间隔
-I = S' * (R_target / (1 - R_target))^(1/w - 1)
+// ts-fsrs 官方引擎调度（内部实现）
+const scheduler = tsFsrs.fsrs({ request_retention: 0.9, maximum_interval: 36500, enable_fuzz: true });
+const result = scheduler.next(card, now, Rating.Good);
+// 返回 BioQuest 兼容格式
+{ stability, difficulty, retrievability, interval, dueDate, repetitions, lapses }
 ```
 
 用户自评难度（再次 / 困难 / 良好 / 容易）映射为评分 1-4，驱动稳定度与难度更新。详见 `js/fsrs-algorithm.js`。
@@ -274,6 +275,22 @@ await updateStudyTask(linkedTaskId, { pomodoro_count: newCount });
 - 用户 API Key 仅存 localStorage，每用户每日 100 次限额
 - 社区内容移除 HTML 标签防 XSS
 - 教师模式增删学生需 8 位 user_key 验证
+
+## 开源依赖与许可声明
+
+本项目使用以下开源项目，在此表示感谢：
+
+| 依赖 | 版本 | 许可证 | 用途 | 来源 |
+|------|------|--------|------|------|
+| [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs) | latest | [MIT](https://opensource.org/licenses/MIT) | FSRS-5 间隔重复算法引擎 | [open-spaced-repetition/ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs) |
+| [Supabase JS](https://github.com/supabase/supabase-js) | v2 | [MIT](https://opensource.org/licenses/MIT) | 数据库/认证/存储客户端 | CDN 加载 |
+| [p5.js](https://github.com/processing/p5.js) | v1.x | [LGPL-2.1](https://opensource.org/licenses/LGPL-2.1) | 主页粒子动画 | CDN 加载 |
+| [KaTeX](https://github.com/KaTeX/KaTeX) | v0.16.9 | [MIT](https://opensource.org/licenses/MIT) | 数学公式渲染 | CDN 加载 |
+| [Tesseract.js](https://github.com/naptha/tesseract.js) | v5 | [Apache-2.0](https://opensource.org/licenses/Apache-2.0) | OCR 文字识别（WASM） | CDN 加载 |
+| [marked](https://github.com/markedjs/marked) | v12 | [MIT](https://opensource.org/licenses/MIT) | Markdown 渲染 | CDN 加载 |
+| [LXGW WenKai](https://github.com/lxgw/LxgwWenKai) | v1.522 | [OFL-1.1](https://opensource.org/licenses/OFL-1.1) | 中文字体（本地加载） | 本地文件 |
+
+> **ts-fsrs 特别说明**：`js/vendor/ts-fsrs.umd.min.js` 是 [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs) 的 UMD 构建本地副本，版权归 Open Spaced Repetition 所有，遵循 MIT 许可证。`js/fsrs-algorithm.js` 是基于 ts-fsrs 的兼容包装层，提供 BioQuest 原有的 `window.FSRS` API。
 
 ## License
 

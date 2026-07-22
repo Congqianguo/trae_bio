@@ -1354,7 +1354,8 @@ function initDashboard(target) {
  */
 async function _refreshDashboardFromSupabase(target) {
   if (!target) return;
-  // 仅登录用户走 Supabase
+  // P0-3: 仅当 Supabase SDK 可用且用户已登录时才走云端，否则回退 localStorage
+  if (typeof window.supabase === 'undefined') return;
   var loggedIn = false;
   try { loggedIn = typeof window.isLoggedIn === 'function' && window.isLoggedIn(); } catch (e) {}
   if (!loggedIn) return;

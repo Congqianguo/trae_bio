@@ -37,7 +37,8 @@ var CORE_ASSETS = [
   // JS（index.html 首屏同步加载）
   './js/app.js',
   './js/utils.js',
-  './js/fsrs-algorithm.js',     // P0-1：FSRS 算法
+  './js/vendor/ts-fsrs.umd.min.js', // ts-fsrs (MIT): 官方 FSRS-5 引擎
+  './js/fsrs-algorithm.js',     // P0-1：FSRS 兼容包装层
   './js/ai-client.js',          // AI 客户端（多 LLM 路由）
   './js/event-bus.js',          // v4.0：事件总线 + ACTION 标签解析
   './js/irt-engine.js',         // IRT 项目反应理论

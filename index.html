@@ -473,8 +473,10 @@
   <!-- supabase-client.js / supabase.js / storage.js 已从 HTML 移除，节省 ~140KB 首屏加载 -->
 
   <script src="js/utils.js?v=20260629a" defer></script>
-  <!-- FSRS-4.5 间隔重复算法：首屏同步加载，供 cards/wrongbook 使用（修复 P0-1） -->
-  <script src="js/fsrs-algorithm.js?v=20260629a" defer></script>
+  <!-- ts-fsrs (MIT): 官方 FSRS-5 引擎 UMD 构建，必须在 fsrs-algorithm.js 之前加载 -->
+  <script src="js/vendor/ts-fsrs.umd.min.js?v=20260722a" defer></script>
+  <!-- FSRS 间隔重复算法包装层：基于 ts-fsrs，暴露 window.FSRS 兼容 API（修复 P0-1） -->
+  <script src="js/fsrs-algorithm.js?v=20260722a" defer></script>
   <!-- question-utils.js / loader.js 已从 HTML 移除，由 practice/exam 模块按需加载 -->
   <!-- 降级导航：仅在 app.js 尚未加载时兜底处理 data-route 点击 -->
   <script>

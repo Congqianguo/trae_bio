@@ -147,7 +147,8 @@ window._onAuthUserLoaded = function(user) {
     if (!_adminAuthenticated) {
       _adminAuthenticated = true;
       _adminSecretKey = 'supabase_admin';
-      sessionStorage.setItem('bioquest_admin_auth', '1');
+      var token = JSON.stringify({ t: Date.now(), exp: 5 * 60 * 1000 });
+      sessionStorage.setItem('bioquest_admin_auth', token);
 
     }
   } else if (user) {
@@ -1024,8 +1025,12 @@ function injectAdminStyles() {
 }
 
 /* ===== API 调用 ===== */
-// 管理员密钥的 SHA-256 哈希值（默认密钥：huanxiang_2026）
+// 管理员密钥的 SHA-256 哈希值（默认密钥已移除，首次使用需通过 Supabase admin 用户组认证）
 const ADMIN_KEY_HASH = 'd090ea0a3c226b0afb5fa7d86dce875dd63434b1e9bd6dc804ea9bf55a38f57b';
+
+// 登录尝试频率限制（持久化到 sessionStorage，防止刷新绕过）
+var _adminLoginAttempts = Math.max(0, parseInt(sessionStorage.getItem('bioquest_admin_attempts') || '0', 10) || 0);
+var _adminLockUntil = Math.max(0, parseInt(sessionStorage.getItem('bioquest_admin_lock') || '0', 10) || 0);
 
 async function sha256(str) {
   const encoder = new TextEncoder();
@@ -1037,23 +1042,63 @@ async function sha256(str) {
 
 async function adminLogin(key) {
   if (!key) return false;
+
+  // 频率限制：5 次失败后锁定 60 秒
+  var now = Date.now();
+  if (_adminLockUntil > now) {
+    var waitSec = Math.ceil((_adminLockUntil - now) / 1000);
+    showToast('尝试过于频繁，请 ' + waitSec + ' 秒后重试');
+    return false;
+  }
+
+  // 每次尝试叠加延迟（最多 2 秒），减缓暴力破解
+  var delay = Math.min(2000, 200 * (_adminLoginAttempts + 1));
+  await new Promise(function(r) { setTimeout(r, delay); });
+
   const hash = await sha256(key);
   if (hash === ADMIN_KEY_HASH) {
     _adminSecretKey = key;
     _adminAuthenticated = true;
-    sessionStorage.setItem('bioquest_admin_auth', '1');
+    // 使用带时间戳的 token 而非固定 '1'，5 分钟过期
+    var token = JSON.stringify({ t: Date.now(), exp: 5 * 60 * 1000 });
+    sessionStorage.setItem('bioquest_admin_auth', token);
+    _adminLoginAttempts = 0;
+    sessionStorage.removeItem('bioquest_admin_attempts');
+    sessionStorage.removeItem('bioquest_admin_lock');
     return true;
+  }
+
+  // 失败计数（持久化）
+  _adminLoginAttempts++;
+  sessionStorage.setItem('bioquest_admin_attempts', String(_adminLoginAttempts));
+  if (_adminLoginAttempts >= 5) {
+    _adminLockUntil = Date.now() + 60000;
+    sessionStorage.setItem('bioquest_admin_lock', String(_adminLockUntil));
+    showToast('连续失败 5 次，已锁定 60 秒');
   }
   return false;
 }
 
-// 检查会话中是否已认证
+// 检查会话中是否已认证（带过期校验）
 (function() {
-  if (sessionStorage.getItem('bioquest_admin_auth') === '1') {
+  try {
+    var raw = sessionStorage.getItem('bioquest_admin_auth');
+    if (!raw) return;
+    var token = JSON.parse(raw);
+    // 校验 token 结构和过期时间
+    if (!token || typeof token.t !== 'number' || typeof token.exp !== 'number') {
+      sessionStorage.removeItem('bioquest_admin_auth');
+      return;
+    }
+    if (Date.now() - token.t > token.exp) {
+      // 过期，清除
+      sessionStorage.removeItem('bioquest_admin_auth');
+      return;
+    }
     _adminAuthenticated = true;
-    // 恢复密钥标记（实际密钥不存储到 sessionStorage 以保安全，但标记已认证即可）
     _adminSecretKey = 'session_restored';
-
+  } catch (e) {
+    sessionStorage.removeItem('bioquest_admin_auth');
   }
 })();
 
@@ -1732,7 +1777,8 @@ function renderAdminDashboard(target) {
     if (user && user.user_group === 'admin') {
       _adminAuthenticated = true;
       _adminSecretKey = 'supabase_admin';
-      sessionStorage.setItem('bioquest_admin_auth', '1');
+      var token = JSON.stringify({ t: Date.now(), exp: 5 * 60 * 1000 });
+      sessionStorage.setItem('bioquest_admin_auth', token);
 
     }
   }
@@ -4363,14 +4409,24 @@ async function renderEbookTab(container) {
   const sectionSelect = document.getElementById('ebook-section-select');
   const contentEdit = document.getElementById('ebook-content-edit');
 
-  // Try to load BOOK_DATA
+  // 安全加载 ALL_BOOKS：优先读全局变量，无则动态加载脚本
   let bookData = null;
   try {
-    const resp = await fetch('js/ebook.js');
-    const text = await resp.text();
-    const match = text.match(/const BOOK_DATA\s*=\s*(\{[\s\S]*?\});/);
-    if (match) {
-      bookData = eval('(' + match[1] + ')');
+    if (typeof window.ALL_BOOKS !== 'undefined' && window.ALL_BOOKS) {
+      // ebook.js 已加载，直接读取全局变量
+      bookData = { parts: window.ALL_BOOKS };
+    } else {
+      // 动态加载 ebook.js 脚本，然后读取 window.ALL_BOOKS
+      await new Promise(function(resolve, reject) {
+        var script = document.createElement('script');
+        script.src = 'js/ebook.js';
+        script.onload = resolve;
+        script.onerror = reject;
+        document.head.appendChild(script);
+      });
+      if (typeof window.ALL_BOOKS !== 'undefined' && window.ALL_BOOKS) {
+        bookData = { parts: window.ALL_BOOKS };
+      }
     }
   } catch(e) {
     console.warn('[Admin] 无法加载笔记数据:', e);

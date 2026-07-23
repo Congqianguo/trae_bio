@@ -8,7 +8,7 @@
   max-width: 1200px;
   margin: 0 auto;
   color: var(--text-primary, #1a2f1d);
-  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif;
+  /* 字体继承 body 的 var(--font-sans)（LXGW WenKai），不再硬编码 -apple-system 栈 */
 }
 
 .lmc-header {
@@ -40,9 +40,9 @@
 .lmc-card {
   background: var(--surface-base, #fff);
   border: 1px solid var(--border-light, #ece8e1);
-  border-radius: 12px;
+  border-radius: var(--radius-lg, 12px);
   padding: 16px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+  box-shadow: var(--shadow-sm, 0 2px 6px rgba(0, 0, 0, 0.03));
 }
 .lmc-card-header {
   display: flex;
@@ -61,7 +61,7 @@
 
 .lmc-btn {
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-md, 8px);
   padding: 6px 12px;
   font-size: 13px;
   font-weight: 500;
@@ -70,10 +70,10 @@
 }
 .lmc-btn-sm { padding: 4px 8px; font-size: 12px; }
 .lmc-btn-primary {
-  background: linear-gradient(135deg, #4a7c59, #6ba07a);
-  color: #fff;
+  background: linear-gradient(135deg, var(--color-primary, #4a7c59), var(--color-primary-light, #6ba07a));
+  color: var(--color-text-inverse, #fff);
 }
-.lmc-btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(74, 124, 89, 0.25); }
+.lmc-btn-primary:hover { transform: translateY(-1px); box-shadow: var(--shadow-md, 0 4px 12px rgba(74, 124, 89, 0.25)); }
 .lmc-btn-ghost {
   background: var(--surface-secondary, #faf7f2);
   color: var(--text-primary, #1a2f1d);
@@ -99,9 +99,9 @@
   background: var(--surface-base, #fff);
   transition: all 0.2s;
 }
-.lmc-task:hover { border-color: var(--color-sage, #4a7c59); box-shadow: 0 2px 8px rgba(74, 124, 89, 0.08); }
-.lmc-task.lmc-due-soon { border-color: #f59e0b; background: #fffbeb; }
-.lmc-task.lmc-due-overdue { border-color: #ef4444; background: #fef2f2; }
+.lmc-task:hover { border-color: var(--color-sage, #4a7c59); box-shadow: var(--shadow-sm, 0 2px 8px rgba(74, 124, 89, 0.08)); }
+.lmc-task.lmc-due-soon { border-color: var(--state-warning, #d4a030); background: var(--state-warning-bg, #fdf8ec); }
+.lmc-task.lmc-due-overdue { border-color: var(--state-error, #c0553a); background: var(--state-error-bg, #fdf0ec); }
 
 .lmc-task-icon {
   font-size: 24px;
@@ -133,8 +133,8 @@
   font-size: 11px;
   color: var(--text-muted, #8a8a8a);
 }
-.lmc-due.lmc-due-soon { color: #f59e0b; font-weight: 600; }
-.lmc-due.lmc-due-overdue { color: #ef4444; font-weight: 600; }
+.lmc-due.lmc-due-soon { color: var(--state-warning, #d4a030); font-weight: 600; }
+.lmc-due.lmc-due-overdue { color: var(--state-error, #c0553a); font-weight: 600; }
 .lmc-task-source { font-size: 10px; opacity: 0.7; }
 
 .lmc-task-progress {
@@ -146,7 +146,7 @@
 }
 .lmc-task-progress-fill {
   height: 100%;
-  background: linear-gradient(90deg, #4a7c59, #6ba07a);
+  background: linear-gradient(90deg, var(--color-sage, #4a7c59), var(--color-primary-light, #6ba07a));
   transition: width 0.3s;
 }
 
@@ -159,15 +159,15 @@
 
 .lmc-badge {
   padding: 2px 6px;
-  border-radius: 4px;
+  border-radius: var(--radius-sm, 4px);
   font-size: 10px;
   font-weight: 600;
 }
-.lmc-badge-pending { background: #f1f5f9; color: #64748b; }
-.lmc-badge-running { background: #dbeafe; color: #1d4ed8; }
-.lmc-badge-done { background: #d1fae5; color: #047857; }
-.lmc-badge-failed { background: #fee2e2; color: #b91c1c; }
-.lmc-badge-aborted { background: #f3f4f6; color: #6b7280; }
+.lmc-badge-pending { background: var(--state-info-bg, #edf3f9); color: var(--state-info, #5a8cb8); }
+.lmc-badge-running { background: var(--state-info-bg, #edf3f9); color: var(--state-info, #5a8cb8); }
+.lmc-badge-done { background: var(--state-success-bg, #edf7f0); color: var(--state-success, #3a8c5c); }
+.lmc-badge-failed { background: var(--state-error-bg, #fdf0ec); color: var(--state-error, #c0553a); }
+.lmc-badge-aborted { background: var(--color-bg-warm, #f3f4f6); color: var(--text-muted, #6b7280); }
 
 /* ---------- 时间线 ---------- */
 .lmc-timeline { display: flex; flex-direction: column; padding-left: 8px; }
@@ -185,12 +185,12 @@
   top: 14px;
   width: 12px;
   height: 12px;
-  border-radius: 9999px;
-  background: #4a7c59;
-  border: 2px solid #fff;
+  border-radius: var(--radius-full, 9999px);
+  background: var(--color-sage, #4a7c59);
+  border: 2px solid var(--color-surface, #fff);
   box-shadow: 0 0 0 1px var(--border-light, #ece8e1);
 }
-.lmc-tl-done .lmc-tl-dot { background: #10b981; }
+.lmc-tl-done .lmc-tl-dot { background: var(--state-success, #10b981); }
 .lmc-tl-title { font-size: 13px; font-weight: 500; color: var(--text-primary, #1a2f1d); }
 .lmc-tl-time { font-size: 11px; color: var(--text-muted, #8a8a8a); margin-top: 2px; }
 .lmc-tl-done .lmc-tl-title { text-decoration: line-through; opacity: 0.6; }
@@ -214,7 +214,7 @@
 }
 .lmc-prog-bar-fill {
   height: 100%;
-  background: linear-gradient(90deg, #4a7c59, #6ba07a);
+  background: linear-gradient(90deg, var(--color-sage, #4a7c59), var(--color-primary-light, #6ba07a));
   transition: width 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 .lmc-prog-foot {
@@ -226,9 +226,9 @@
 .lmc-prog-done {
   margin-top: 10px;
   padding: 8px;
-  background: #d1fae5;
-  color: #047857;
-  border-radius: 6px;
+  background: var(--state-success-bg, #d1fae5);
+  color: var(--state-success, #047857);
+  border-radius: var(--radius-sm, 6px);
   text-align: center;
   font-weight: 600;
   font-size: 12px;
@@ -237,12 +237,12 @@
 /* ---------- 抢救方案 ---------- */
 .lmc-rescue-msg {
   font-size: 13px;
-  color: #c2410c;
+  color: var(--state-warning, #c2410c);
   margin-bottom: 10px;
   padding: 8px 10px;
-  background: #fff7ed;
-  border-left: 3px solid #f59e0b;
-  border-radius: 4px;
+  background: var(--state-warning-bg, #fff7ed);
+  border-left: 3px solid var(--state-warning, #f59e0b);
+  border-radius: var(--radius-sm, 4px);
 }
 .lmc-rescue-list {
   margin: 8px 0 12px 0;
@@ -266,10 +266,10 @@
 .lmc-log-icon { flex-shrink: 0; }
 .lmc-log-msg { flex: 1; color: var(--text-primary, #1a2f1d); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lmc-log-time { color: var(--text-muted, #8a8a8a); flex-shrink: 0; }
-.lmc-log-success { background: #f0fdf4; }
-.lmc-log-warning { background: #fffbeb; }
-.lmc-log-error { background: #fef2f2; }
-.lmc-log-activity { background: #eff6ff; }
+.lmc-log-success { background: var(--state-success-bg, #f0fdf4); }
+.lmc-log-warning { background: var(--state-warning-bg, #fffbeb); }
+.lmc-log-error { background: var(--state-error-bg, #fef2f2); }
+.lmc-log-activity { background: var(--state-info-bg, #eff6ff); }
 
 /* ---------- 模态框（替代 window.prompt/confirm） ---------- */
 .lmc-modal-backdrop {
@@ -286,12 +286,12 @@
 @keyframes lmc-fade-in { from { opacity: 0; } to { opacity: 1; } }
 
 .lmc-modal {
-  background: #fff;
-  border-radius: 14px;
+  background: var(--color-surface, #fff);
+  border-radius: var(--radius-xl, 14px);
   width: 100%;
   max-width: 420px;
   padding: 24px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.18);
+  box-shadow: var(--shadow-floating, 0 20px 60px rgba(0, 0, 0, 0.18));
   animation: lmc-pop-in 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 .lmc-modal--wide { max-width: 560px; }
@@ -357,9 +357,9 @@ textarea.lmc-form-input { resize: vertical; min-height: 60px; line-height: 1.5; 
   font-size: 12px;
   color: var(--text-muted, #6b7280);
   padding: 8px 10px;
-  background: #eff6ff;
-  border-left: 3px solid #3b82f6;
-  border-radius: 4px;
+  background: var(--state-info-bg, #eff6ff);
+  border-left: 3px solid var(--state-info, #3b82f6);
+  border-radius: var(--radius-sm, 4px);
   line-height: 1.5;
 }
 
@@ -367,9 +367,9 @@ textarea.lmc-form-input { resize: vertical; min-height: 60px; line-height: 1.5; 
 .lmc-task-source {
   font-size: 10px;
   padding: 2px 6px;
-  border-radius: 4px;
-  background: #f3f4f6;
-  color: #6b7280;
+  border-radius: var(--radius-sm, 4px);
+  background: var(--color-bg-warm, #f3f4f6);
+  color: var(--text-muted, #6b7280);
 }
 
 /* ---------- 任务操作按钮（图标列） ---------- */

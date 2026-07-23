@@ -41,22 +41,8 @@
   flex-shrink: 0;
 }
 
-.auth-btn {
-  padding: 8px 20px;
-  border-radius: 20px;
-  border: none;
-  font-size: 0.85rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  background: linear-gradient(135deg, #3a8c5c, #2d6a47);
-  color: #fff;
-}
-
-.auth-btn:hover {
-  background: linear-gradient(135deg, #2d6a47, #1a3a2a);
-  transform: translateY(-1px);
-}
+/* 注：.auth-btn 样式由 globals.css 统一定义（避免与 globals.css 重复定义导致
+   padding/font-weight 冲突），此处不再覆盖。 */
 
 .hamburger {
   display: flex;
@@ -114,13 +100,14 @@
   width: 280px;
   max-width: 85vw;
   height: 100%;
-  background: #ffffff;
+  background-color: var(--color-surface);
+  background-image: none;
   z-index: 201;
   transform: translateX(100%);
   transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
   display: flex;
   flex-direction: column;
-  box-shadow: -4px 0 24px rgba(0, 0, 0, 0.15);
+  box-shadow: var(--shadow-lg, -4px 0 24px rgba(0, 0, 0, 0.15));
 }
 
 .mobile-nav.active {
@@ -139,7 +126,7 @@
   display: flex;
   align-items: center;
   padding: 14px 24px;
-  color: #2d2d2d;
+  color: var(--color-text, #2d2d2d);
   text-decoration: none;
   font-size: 0.95rem;
   font-weight: 600;
@@ -150,8 +137,8 @@
 .mobile-nav-scroll a:hover,
 .mobile-nav-scroll a.active {
   background: rgba(90, 125, 92, 0.12);
-  color: #3a6b4a;
-  border-left-color: #3a6b4a;
+  color: var(--color-primary, #3a6b4a);
+  border-left-color: var(--color-primary, #3a6b4a);
 }
 
 .theme-toggle-row {
@@ -159,10 +146,10 @@
   align-items: center;
   justify-content: space-between;
   padding: 14px 24px;
-  border-top: 1px solid #e5e5e5;
+  border-top: 1px solid var(--color-border-light, #e5e5e5);
   margin-top: auto;
   font-size: 0.9rem;
-  color: #2d2d2d;
+  color: var(--color-text, #2d2d2d);
 }
 
 .mobile-nav-close {

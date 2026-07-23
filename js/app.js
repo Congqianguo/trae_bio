@@ -203,6 +203,11 @@ const Routes = {
     render: 'renderBioLabPage',
     module: 'bio-lab'
   },
+  '/phet-sims': {
+    title: 'PhET 互动模拟实验',
+    render: 'renderPhetSimsPage',
+    module: 'phet-sims'
+  },
   '/trends': {
     title: '学情趋势',
     render: 'renderTrendsPage',
@@ -222,6 +227,37 @@ const Routes = {
     title: '学习管理中心',
     redirect: '/study',
     redirectFlag: 'lmc'
+  },
+  // —— 集成模块路由（对应 js/integrations/*.js，已在 index.html 中通过 defer 预加载） ——
+  '/games': {
+    title: 'kaplay 小游戏',
+    render: 'renderGamesPage',
+    module: 'kaplay-games'
+  },
+  '/sketch': {
+    title: '画板',
+    render: 'renderSketchPadPage',
+    module: 'sketch-pad'
+  },
+  '/smiles': {
+    title: '分子结构 (SMILES)',
+    render: 'renderSmilesPage',
+    module: 'rdkit-viewer'
+  },
+  '/molecules': {
+    title: '3D 分子查看',
+    render: 'renderMoleculesPage',
+    module: 'molecule-viewer'
+  },
+  '/genome': {
+    title: '基因组浏览器',
+    render: 'renderGenomeBrowserPage',
+    module: 'genome-browser'
+  },
+  '/community-enhanced': {
+    title: '社区（增强版）',
+    render: 'renderCommunityEnhancedPage',
+    module: 'community-enhanced'
   },
 };
 
@@ -432,7 +468,7 @@ function renderCardsPage() {
       <div class="anki-page-header" style="margin-bottom:32px;">
         <div class="section-label">SPACED REPETITION</div>
         <h2 class="section-title" style="font-size:2rem;">间隔重复记忆卡</h2>
-        <p class="section-desc">基于 SM-2 算法的智能复习系统 · 选择牌组开始学习</p>
+        <p class="section-desc">基于 FSRS 算法的智能复习系统 · 选择牌组开始学习</p>
       </div>
 
       <!-- 牌组选择器（动态渲染） -->
@@ -1334,6 +1370,7 @@ function handleRoute(route) {
     '/tutor': 'tutor',
     '/discussion': 'discussion',
     '/bio-lab': 'bio-lab',
+    '/phet-sims': 'phet-sims',
     '/trends': 'trends',
     '/teacher': 'teacher'
   };
@@ -1471,6 +1508,7 @@ function modNameToInitFn(modName) {
     'tutor': 'initTutor',
     'discussion': 'initDiscussion',
     'bio-lab': 'initBioLab',
+    'phet-sims': 'initPhetSims',
     'trends': 'initTrends',
     'teacher': 'initTeacher',
     'photo-quiz': 'initPhotoQuiz',
@@ -1757,6 +1795,9 @@ function doRouteRender(route, target) {
       case '/bio-lab':
         _safeInit('initBioLab', route, target);
         break;
+      case '/phet-sims':
+        _safeInit('initPhetSims', route, target);
+        break;
       case '/trends':
         _safeInit('initTrends', route, target);
         break;
@@ -1771,6 +1812,62 @@ function doRouteRender(route, target) {
         break;
       case '/reset-password':
         renderResetPasswordPage(target);
+        break;
+      // —— 集成模块路由（脚本在 index.html 中 defer 预加载，直接调用 window 上暴露的渲染函数） ——
+      case '/games':
+        // kaplay-games.js -> window.renderGamesPage / window.initKaplayGames
+        if (typeof window.renderGamesPage === 'function') {
+          window.renderGamesPage(target);
+        } else {
+          _renderModuleError(target, route, new Error('kaplay-games 模块未加载'));
+        }
+        break;
+      case '/sketch':
+        // sketch-pad.js -> window.renderSketchPadPage
+        if (typeof window.renderSketchPadPage === 'function') {
+          window.renderSketchPadPage(target);
+        } else {
+          _renderModuleError(target, route, new Error('sketch-pad 模块未加载'));
+        }
+        break;
+      case '/smiles':
+        // rdkit-viewer.js -> window.renderSmilesPage
+        if (typeof window.renderSmilesPage === 'function') {
+          window.renderSmilesPage(target);
+        } else {
+          _renderModuleError(target, route, new Error('rdkit-viewer 模块未加载'));
+        }
+        break;
+      case '/molecules':
+        // molecule-viewer.js -> window.renderMoleculesPage
+        if (typeof window.renderMoleculesPage === 'function') {
+          window.renderMoleculesPage(target);
+        } else {
+          _renderModuleError(target, route, new Error('molecule-viewer 模块未加载'));
+        }
+        break;
+      case '/genome':
+        // genome-browser.js -> window.renderGenomeBrowserPage
+        // igv.js (MIT) 懒加载：访问路由时才动态注入 igv.min.js（~1.5MB）
+        if (typeof window.renderGenomeBrowserPage === 'function') {
+          window.renderGenomeBrowserPage(target);
+        } else if (window.GenomeBrowser && typeof window.GenomeBrowser.renderGenomeBrowserPage === 'function') {
+          window.GenomeBrowser.renderGenomeBrowserPage(target);
+        } else if (typeof window.initGenomeBrowser === 'function') {
+          window.initGenomeBrowser(route, target);
+        } else {
+          _renderModuleError(target, route, new Error('genome-browser 模块未加载'));
+        }
+        break;
+      case '/community-enhanced':
+        // community-enhanced.js -> window.initCommunityEnhanced / window.CommunityEnhanced.renderCommunityEnhancedPage
+        if (typeof window.initCommunityEnhanced === 'function') {
+          window.initCommunityEnhanced(route, target);
+        } else if (window.CommunityEnhanced && typeof window.CommunityEnhanced.renderCommunityEnhancedPage === 'function') {
+          window.CommunityEnhanced.renderCommunityEnhancedPage(target);
+        } else {
+          _renderModuleError(target, route, new Error('community-enhanced 模块未加载'));
+        }
         break;
       default:
         target.classList.add('page-content--home');

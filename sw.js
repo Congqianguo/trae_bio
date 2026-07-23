@@ -7,7 +7,7 @@
 
 // 版本号策略：与 index.html 中入口文件 app.js 的 ?v= 参数保持一致，
 // 确保每次发布时 Service Worker 缓存与页面加载版本同步刷新。
-var CACHE_VERSION = 'bioquest-20260719v5';
+var CACHE_VERSION = 'bioquest-20260723g';
 var CACHE_NAME = 'bioquest-cache-' + CACHE_VERSION;
 
 // 预缓存核心资源（骨架页面）
@@ -34,10 +34,61 @@ var CORE_ASSETS = [
   './css/ebook.css',
   './css/footer.css',
   './css/announcements.css',
+  './css/phet-sims.css',         // v4.1: PhET 模拟实验页样式
   // JS（index.html 首屏同步加载）
   './js/app.js',
   './js/utils.js',
-  './js/fsrs-algorithm.js',     // P0-1：FSRS 算法
+  './js/vendor/ts-fsrs.umd.min.js', // ts-fsrs (MIT): 官方 FSRS-5 引擎
+  './js/vendor/purify.min.js',      // DOMPurify (MPL-2.0/Apache-2.0): SVG/HTML XSS sanitizer
+  // v5.0 Tier1 vendor 库
+  './js/vendor/katex.min.js',        // KaTeX (MIT): 数学公式
+  './js/vendor/katex.min.css',       // KaTeX 样式
+  './js/vendor/mhchem.min.js',       // mhchem (Apache-2.0): KaTeX 化学方程式插件
+  './js/vendor/dexie.min.js',        // Dexie.js (Apache-2.0): IndexedDB ORM
+  './js/vendor/chart.umd.min.js',    // Chart.js (MIT): 学习分析图表
+  './js/vendor/cytoscape.min.js',    // Cytoscape.js (MIT): 知识图谱
+  './js/vendor/mermaid.min.js',      // Mermaid (MIT): 文本→图表
+  './js/vendor/gsap.min.js',         // GSAP (MIT): 动画引擎
+  './js/vendor/three.min.js',        // Three.js (MIT): 3D WebGL
+  './js/vendor/3Dmol-min.js',        // 3Dmol.js (BSD-3): 分子查看器
+  './js/vendor/jszip.min.js',        // JSZip (MIT): ZIP 压缩
+  './js/vendor/mammoth.browser.min.js', // mammoth.js (BSD-2): Word→HTML
+  './js/vendor/d3.min.js',           // d3 (BSD-3): cal-heatmap 4.x 依赖
+  './js/vendor/cal-heatmap.min.js',  // cal-heatmap (MIT): 学习热力图
+  './js/vendor/cal-heatmap.css',     // cal-heatmap 样式
+  './js/vendor/pdf.min.js',          // PDF.js (Apache-2.0): PDF 渲染
+  './js/vendor/pdf.worker.min.js',   // PDF.js worker
+  // Tier 2 vendor（懒加载，但预缓存以便离线）
+  './js/vendor/kaplay.js',            // KAPLAY (MIT): 2D 教育游戏引擎
+  './js/vendor/irt.umd.js',           // @geekie/irt (MIT): 3PL 项目反应理论
+  './js/vendor/RDKit_minimal.js',     // @rdkit/rdkit (BSD-3): SMILES→2D 分子 js
+  './js/vendor/RDKit_minimal.wasm',   // RDKit wasm 二进制
+  './js/vendor/react.production.min.js',     // React (MIT): Excalidraw 依赖
+  './js/vendor/react-jsx-runtime-polyfill.js',// jsx-runtime polyfill（自实现）
+  './js/vendor/react-dom.production.min.js',  // ReactDOM (MIT): Excalidraw 依赖
+  './js/vendor/excalidraw.production.min.js',// Excalidraw (MIT): 手绘白板
+  './js/vendor/quikchat.umd.min.js',  // quikchat (BSD-2): 实时聊天 UI
+  './js/vendor/marked.umd.js',        // marked (MIT): markdown 解析
+  './js/vendor/igv.min.js',           // igv.js (MIT): 基因组浏览器（路由懒加载，预缓存以便离线）
+  // v5.0 Tier1 集成模块
+  './js/integrations/vendor-init.js',
+  './js/integrations/study-heatmap.js',
+  './js/integrations/analytics-charts.js',
+  './js/integrations/diagram-renderer.js',
+  './js/integrations/molecule-viewer.js',
+  './js/integrations/document-tools.js',
+  './js/integrations/data-store.js',
+  './js/fsrs-optimizer.js',
+  // Tier 2 集成模块
+  './js/integrations/irt-enhanced.js',
+  './js/integrations/bkt-engine.js',
+  './js/integrations/kaplay-games.js',
+  './js/integrations/rdkit-viewer.js',
+  './js/integrations/sketch-pad.js',
+  './js/integrations/community-enhanced.js',
+  './js/integrations/ai-chat-enhanced.js',
+  './js/integrations/genome-browser.js',
+  './js/fsrs-algorithm.js',     // P0-1：FSRS 兼容包装层
   './js/ai-client.js',          // AI 客户端（多 LLM 路由）
   './js/event-bus.js',          // v4.0：事件总线 + ACTION 标签解析
   './js/irt-engine.js',         // IRT 项目反应理论
@@ -78,6 +129,7 @@ var CORE_ASSETS = [
   './js/bounty.js',
   './js/bio-lab.js',
   './js/bio-animation.js',     // v4.0：生物过程动画
+  './js/phet-sims.js',         // v4.1：PhET 互动模拟实验
   './js/photo-quiz.js',
   './js/biology-history.js',
   './js/ebook.js',

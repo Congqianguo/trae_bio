@@ -1,7 +1,12 @@
 {
-  "version": "4.0.0",
-  "updated_at": "2026-07-19",
+  "version": "4.1.0",
+  "updated_at": "2026-07-22",
   "changes": [
+    {
+      "date": "2026-07-22",
+      "version": "4.1.0",
+      "description": "P0 修复：FSRS 算法替换为官方 ts-fsrs (MIT)，移除自研实现及 SM-2 回退；清除硬编码 API Key；数据层统一走 Supabase（localStorage 仅作离线缓存）；quiz_auto_generated.json 移除 749 条 _needs_review 污染题目，保留 97 条有效题目（8 匹配题 + 89 填空题）。"
+    },
     {
       "date": "2026-07-19",
       "version": "4.0.0",
@@ -23,10 +28,10 @@
     "data/quiz_m4.json",
     "data/exam_sample.json",
     "data/logic_questions.json",
-    "data/cards.json (200 张知识卡片)"
+    "data/cards.json (200 张知识卡片)",
+    "data/crawled_competition.json (272 题，已清洗验证)"
   ],
   "quarantined_sources": [
-    "data/quiz_auto_generated.json (_needs_review=true，选项污染待修复)",
-    "data/crawled_competition.json (_unverified 题目已标记)"
+    "data/quiz_auto_generated.json 题库部分（749 条 _needs_review 污染题目已于 2026-07-22 移除，仅保留 8 匹配题 + 89 填空题）"
   ]
 }

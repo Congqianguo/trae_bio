@@ -927,6 +927,25 @@ function _loadForecast(container) {
     container.innerHTML = html;
   }
 
+  // 静态部署（无后端 / 用户未配置 AI Key）时直接走本地兜底预测，
+  // 避免对 /forecast 发起 POST 触发浏览器 "Failed to load resource: 501" console.error。
+  // 注：fetch 的 .catch() 只能吞掉 Promise reject，无法抑制浏览器自动产生的网络错误日志。
+  var _hasForecastBackend = (function () {
+    try {
+      var raw = localStorage.getItem('bioquest_ai_key_config');
+      if (raw) {
+        var cfg = JSON.parse(raw);
+        if (cfg && cfg.apiKey) return true;   // 用户配置了 AI Key → 后端可能可用
+      }
+    } catch (e) {}
+    return false;
+  })();
+
+  if (!_hasForecastBackend) {
+    _renderForecasts(_buildLocalForecasts());
+    return;
+  }
+
   fetch('/forecast', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -1354,7 +1373,8 @@ function initDashboard(target) {
  */
 async function _refreshDashboardFromSupabase(target) {
   if (!target) return;
-  // 仅登录用户走 Supabase
+  // P0-3: 仅当 Supabase SDK 可用且用户已登录时才走云端，否则回退 localStorage
+  if (typeof window.supabase === 'undefined') return;
   var loggedIn = false;
   try { loggedIn = typeof window.isLoggedIn === 'function' && window.isLoggedIn(); } catch (e) {}
   if (!loggedIn) return;

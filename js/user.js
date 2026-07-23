@@ -1079,7 +1079,7 @@ function renderSettingsPanel(container) {
         <div>
           <div class="user-setting-label">API Key</div>
           <div style="display:flex;gap:8px;margin-top:6px;">
-            <input type="password" id="aiApiKeyInput" placeholder="sk-..." value="${escapeHtml(apiKeyConfig.apiKey || '')}" style="flex:1;padding:10px 12px;border:1px solid var(--border-light,#e3e0d8);border-radius:10px;font-size:0.88rem;font-family:var(--font-mono,monospace);background:var(--surface-primary,#fff);color:var(--text-primary,#1a1a1a);outline:none;">
+            <input type="password" id="aiApiKeyInput" placeholder="sk-..." value="${apiKeyConfig.apiKey ? (apiKeyConfig.apiKey.length > 4 ? '****' + apiKeyConfig.apiKey.slice(-4) : '****') : ''}" style="flex:1;padding:10px 12px;border:1px solid var(--border-light,#e3e0d8);border-radius:10px;font-size:0.88rem;font-family:var(--font-mono,monospace);background:var(--surface-primary,#fff);color:var(--text-primary,#1a1a1a);outline:none;" data-has-key="${apiKeyConfig.apiKey ? '1' : '0'}">
             <button id="aiKeyToggleBtn" class="btn btn-sm btn-secondary" style="padding:0 14px;">显示</button>
           </div>
         </div>
@@ -1256,14 +1256,27 @@ function _bindApiKeySettings() {
         toggleBtn.textContent = '显示';
       }
     });
+    // 用户聚焦输入框时清空遮罩值，允许输入新 Key
+    keyInput.addEventListener('focus', function() {
+      if (keyInput.value.indexOf('****') !== -1) {
+        keyInput.value = '';
+        keyInput.removeAttribute('data-has-key');
+      }
+    });
   }
 
   var saveBtn = document.getElementById('aiKeySaveBtn');
   if (saveBtn) {
     saveBtn.addEventListener('click', function() {
+      var inputVal = keyInput.value.trim();
+      // 如果输入框是遮罩值（未修改），保留原 Key
+      if (inputVal.indexOf('****') !== -1) {
+        var existingCfg = _loadApiKeyConfig();
+        inputVal = existingCfg.apiKey || '';
+      }
       var cfg = {
         provider: document.getElementById('aiProviderSelect').value,
-        apiKey: keyInput.value.trim(),
+        apiKey: inputVal,
         model: document.getElementById('aiModelInput').value.trim()
       };
       if (!cfg.apiKey) {
@@ -1271,6 +1284,9 @@ function _bindApiKeySettings() {
         return;
       }
       _saveApiKeyConfig(cfg);
+      // 恢复遮罩显示
+      keyInput.value = cfg.apiKey.length > 4 ? '****' + cfg.apiKey.slice(-4) : '****';
+      keyInput.type = 'password';
       if (typeof showToast === 'function') showToast('AI API Key 已保存（仅本机可用）');
     });
   }
@@ -1295,9 +1311,15 @@ function _bindApiKeySettings() {
 function _testAiKeyConnection() {
   var resultEl = document.getElementById('aiKeyTestResult');
   if (!resultEl) return;
+  var inputVal = document.getElementById('aiApiKeyInput').value.trim();
+  // 如果输入框是遮罩值，从 localStorage 读取真实 Key
+  if (inputVal.indexOf('****') !== -1) {
+    var existingCfg = _loadApiKeyConfig();
+    inputVal = existingCfg.apiKey || '';
+  }
   var cfg = {
     provider: document.getElementById('aiProviderSelect').value,
-    apiKey: document.getElementById('aiApiKeyInput').value.trim(),
+    apiKey: inputVal,
     model: document.getElementById('aiModelInput').value.trim()
   };
   if (!cfg.apiKey) {

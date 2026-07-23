@@ -241,7 +241,8 @@ function teacherSaveClass(list) {
  * @returns {Promise<boolean>} 是否刷新成功
  */
 async function teacherRefreshClassFromSupabase() {
-  // 仅登录用户走 Supabase
+  // P0-3: 仅当 Supabase SDK 可用且用户已登录时才走云端，否则回退 localStorage
+  if (typeof window.supabase === 'undefined') return false;
   var loggedIn = false;
   try { loggedIn = (typeof window.isLoggedIn === 'function') && window.isLoggedIn(); } catch (e) {}
   if (!loggedIn) return false;
@@ -307,6 +308,8 @@ async function teacherRefreshClassFromSupabase() {
  * @returns {Promise<boolean>} 是否同步成功
  */
 async function teacherSyncAddToSupabase(student) {
+  // P0-3: 仅当 Supabase SDK 可用且用户已登录时才同步，否则仅保留本地
+  if (typeof window.supabase === 'undefined') return false;
   var loggedIn = false;
   try { loggedIn = (typeof window.isLoggedIn === 'function') && window.isLoggedIn(); } catch (e) {}
   if (!loggedIn) return false;
@@ -345,6 +348,8 @@ async function teacherSyncAddToSupabase(student) {
  * @returns {Promise<boolean>} 是否同步成功
  */
 async function teacherSyncRemoveToSupabase(student) {
+  // P0-3: 仅当 Supabase SDK 可用且用户已登录时才同步，否则仅保留本地
+  if (typeof window.supabase === 'undefined') return false;
   var loggedIn = false;
   try { loggedIn = (typeof window.isLoggedIn === 'function') && window.isLoggedIn(); } catch (e) {}
   if (!loggedIn) return false;

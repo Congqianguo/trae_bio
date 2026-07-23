@@ -194,6 +194,15 @@ function _setupAuthListener() {
       } else if (event === 'SIGNED_OUT') {
         // 登出事件
         _currentUser = null;
+        // 清除管理员认证状态
+        if (typeof window._onAuthUserLoaded === 'function') {
+          window._onAuthUserLoaded(null);
+        }
+        try {
+          sessionStorage.removeItem('bioquest_admin_auth');
+          sessionStorage.removeItem('bioquest_admin_attempts');
+          sessionStorage.removeItem('bioquest_admin_lock');
+        } catch(e) {}
         if (typeof window.updateAuthUI === 'function') window.updateAuthUI();
       }
     });
@@ -383,6 +392,8 @@ async function registerUser(username, password, displayName, email) {
   }
 
   // 预防性检查：username 是否已被占用
+  // clearLock 提前声明（避免 var hoisting 导致 TypeError）
+  var clearLock = function () { try { localStorage.removeItem(lockKey); } catch (e) {} };
   try {
     var dupCheck = await sb.from('profiles')
       .select('id, username')
@@ -414,9 +425,6 @@ async function registerUser(username, password, displayName, email) {
 
   // 上锁：30 秒
   try { localStorage.setItem(lockKey, String(Date.now() + 30000)); } catch (e) {}
-
-  // 注册成功时清除锁
-  var clearLock = function () { try { localStorage.removeItem(lockKey); } catch (e) {} };
 
   try {
     var deviceId = localStorage.getItem('bioquest_device_id');
@@ -889,7 +897,7 @@ async function logoutUser() {
 }
 
 /**
- * 永久退出登录 — 清除所有本地数据
+ * 永久退出登录 — 清除认证态，保留用户数据（API Key / 头像 / 设置）
  */
 function forceLogout() {
   // 先同步本地数据到云端
@@ -902,20 +910,38 @@ function forceLogout() {
   var sb = getSupabase();
   if (sb) { sb.auth.signOut().catch(function() {}); }
   _currentUser = null;
+
+  // 仅清除认证相关 key，保留用户数据（API Key / 头像 / 设置 / 错题 / 记录等）
+  var authKeys = [
+    'sb-',           // Supabase auth tokens（前缀匹配）
+    'bioquest_guest_session',
+    'bioquest_guest_password',
+    'bioquest_guest_pwdhash',
+    'bioquest_admin_auth'
+  ];
   var keysToRemove = [];
   for (var i = 0; i < localStorage.length; i++) {
     var key = localStorage.key(i);
-    if (key && (key.indexOf('bioquest') !== -1 || key.indexOf('sb-') === 0 || key.indexOf('supabase') !== -1)) {
-      keysToRemove.push(key);
+    if (!key) continue;
+    // 仅匹配认证相关 key
+    for (var k = 0; k < authKeys.length; k++) {
+      if (key.indexOf(authKeys[k]) === 0 || key === authKeys[k]) {
+        keysToRemove.push(key);
+        break;
+      }
     }
   }
-  for (var j = 0; j < keysToRemove.length; j++) { localStorage.removeItem(keysToRemove[j]); }
-  if (window.indexedDB) {
-    ['bioquest_store','quiz_cache','module_cache'].forEach(function(db) {
-      try { window.indexedDB.deleteDatabase(db); } catch(e) {}
-    });
+  for (var j = 0; j < keysToRemove.length; j++) {
+    localStorage.removeItem(keysToRemove[j]);
   }
-  if (typeof showToast === 'function') showToast('已永久退出登录');
+  // 清除 sessionStorage 中的管理员认证和频率限制状态
+  try {
+    sessionStorage.removeItem('bioquest_admin_auth');
+    sessionStorage.removeItem('bioquest_admin_attempts');
+    sessionStorage.removeItem('bioquest_admin_lock');
+  } catch(e) {}
+
+  if (typeof showToast === 'function') showToast('已退出登录');
   if (typeof navigateTo === 'function') navigateTo('/');
 }
 
@@ -1065,7 +1091,8 @@ async function _doRestoreSession() {
 
       // 修复：restoreSession 成功后，通知 admin 模块同步认证状态
       if (_currentUser && _currentUser.user_group === 'admin') {
-        sessionStorage.setItem('bioquest_admin_auth', '1');
+        var token = JSON.stringify({ t: Date.now(), exp: 5 * 60 * 1000 });
+        sessionStorage.setItem('bioquest_admin_auth', token);
         if (typeof window._onAuthUserLoaded === 'function') {
           window._onAuthUserLoaded(_currentUser);
         }
@@ -2622,13 +2649,9 @@ async function recordWrongAnswer(question) {
   if (!sb) return { ok: false, error: 'Supabase 未初始化' };
 
   try {
-    // 使用 FSRS-4.5 初始化新卡片状态（已在 index.html 首屏加载）
+    // ts-fsrs 引擎已加载，直接调用 window.FSRS.schedule（P0-1 已修复）
     var fsrsState = { stability: 0, difficulty: 5, lastReview: 0, repetitions: 0, lapses: 0 };
-    if (typeof window.FSRS === 'undefined' || !window.FSRS.schedule) {
-      console.error('[supabase-client] FSRS-4.5 未加载，请检查 index.html');
-    } else {
-      fsrsState = window.FSRS.schedule(fsrsState, window.FSRS.RATING ? window.FSRS.RATING.AGAIN : 1, Date.now());
-    }
+    fsrsState = window.FSRS.schedule(fsrsState, window.FSRS.RATING.AGAIN, Date.now());
 
     var { error } = await sb.from('review_cards')
       .upsert({
@@ -2700,12 +2723,8 @@ async function reviewQuestion(questionId, rating) {
       lapses: card.lapses || 0
     };
 
-    var newState = currentState;
-    if (typeof window.FSRS === 'undefined' || !window.FSRS.schedule) {
-      console.error('[supabase-client] FSRS-4.5 未加载，请检查 index.html');
-    } else {
-      newState = window.FSRS.schedule(currentState, rating, Date.now());
-    }
+    // ts-fsrs 引擎已加载，直接调用 window.FSRS.schedule（P0-1 已修复）
+    var newState = window.FSRS.schedule(currentState, rating, Date.now());
 
     var { error } = await sb.from('review_cards')
       .update({
@@ -2767,11 +2786,7 @@ async function addWrongQuestion(question) {
   if (!sb) return { ok: false, error: 'Supabase 未初始化' };
   try {
     var fsrsState = { stability: 0, difficulty: 5, lastReview: 0, repetitions: 0, lapses: 0 };
-    if (typeof window.FSRS === 'undefined' || !window.FSRS.schedule) {
-      console.error('[supabase-client] FSRS-4.5 未加载，请检查 index.html');
-    } else {
-      fsrsState = window.FSRS.schedule(fsrsState, window.FSRS.RATING ? window.FSRS.RATING.AGAIN : 1, Date.now());
-    }
+    fsrsState = window.FSRS.schedule(fsrsState, window.FSRS.RATING.AGAIN, Date.now());
     var { data, error } = await sb.from('review_cards')
       .insert({
         user_id: _currentUser.id,

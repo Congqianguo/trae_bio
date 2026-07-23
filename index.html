@@ -91,21 +91,21 @@
   </script>
 
   <!-- 首屏关键 CSS：同步加载 -->
-  <link rel="stylesheet" href="css/globals.css?v=20260712c">
-  <link rel="stylesheet" href="css/layout.css?v=20260627a">
-  <link rel="stylesheet" href="css/header.css?v=20260627a">
-  <link rel="stylesheet" href="css/learning-hub.css?v=20260712n">
-  <link rel="stylesheet" href="css/home.css?v=20260627a">
+  <link rel="stylesheet" href="css/globals.css?v=20260723e">
+  <link rel="stylesheet" href="css/layout.css?v=20260723e">
+  <link rel="stylesheet" href="css/header.css?v=20260723e">
+  <link rel="stylesheet" href="css/learning-hub.css?v=20260723e">
+  <link rel="stylesheet" href="css/home.css?v=20260723e">
   <!-- 非首屏关键 CSS：异步加载，不阻塞首次渲染 -->
   <link rel="preload" href="css/countdown.css" as="style" onload="this.rel='stylesheet'">
   <noscript><link rel="stylesheet" href="css/countdown.css"></noscript>
   <!-- debug-fix.css 非首屏关键，异步加载 -->
-  <link rel="preload" href="css/debug-fix.css" as="style" onload="this.rel='stylesheet'">
-  <noscript><link rel="stylesheet" href="css/debug-fix.css"></noscript>
+  <link rel="preload" href="css/debug-fix.css?v=20260723e" as="style" onload="this.rel='stylesheet'">
+  <noscript><link rel="stylesheet" href="css/debug-fix.css?v=20260723e"></noscript>
 
   <!-- 非首屏 CSS：异步加载，不阻塞首次渲染 -->
-  <link rel="preload" href="css/practice.css" as="style" onload="this.rel='stylesheet'">
-  <noscript><link rel="stylesheet" href="css/practice.css"></noscript>
+  <link rel="preload" href="css/practice.css?v=20260723e" as="style" onload="this.rel='stylesheet'">
+  <noscript><link rel="stylesheet" href="css/practice.css?v=20260723e"></noscript>
   <link rel="preload" href="css/footer.css" as="style" onload="this.rel='stylesheet'">
   <noscript><link rel="stylesheet" href="css/footer.css"></noscript>
   <link rel="preload" href="css/analytics.css" as="style" onload="this.rel='stylesheet'">
@@ -116,8 +116,11 @@
   <noscript><link rel="stylesheet" href="css/cards.css"></noscript>
   <link rel="preload" href="css/announcements.css" as="style" onload="this.rel='stylesheet'">
   <noscript><link rel="stylesheet" href="css/announcements.css"></noscript>
-  <link rel="preload" href="css/habits.css" as="style" onload="this.rel='stylesheet'">
-  <noscript><link rel="stylesheet" href="css/habits.css"></noscript>
+  <link rel="preload" href="css/habits.css?v=20260723e" as="style" onload="this.rel='stylesheet'">
+  <noscript><link rel="stylesheet" href="css/habits.css?v=20260723e"></noscript>
+  <!-- PhET 互动模拟实验页样式（异步加载，不阻塞首屏） -->
+  <link rel="preload" href="css/phet-sims.css?v=20260723a" as="style" onload="this.rel='stylesheet'">
+  <noscript><link rel="stylesheet" href="css/phet-sims.css?v=20260723a"></noscript>
 </head>
 <body>
   <a href="#page-content" class="skip-link">跳到主要内容</a>
@@ -138,7 +141,7 @@
       <a href="#/trends" data-route="/trends">趋势</a>
       <a href="#/tutor" data-route="/tutor" style="color:var(--color-amber,#c4956a);font-weight:600;">AI 对话</a>
       <a href="#/classroom" data-route="/classroom" style="color:var(--color-sage,#4a7c59);font-weight:600;">AI 课堂</a>
-      <a href="#/study?tab=hub" data-route="/study" style="color:var(--color-amber,#c4956a);font-weight:600;">🎯 学习管理</a>
+      <a href="#/study?tab=hub" data-route="/study" style="color:var(--color-amber,#c4956a);font-weight:600;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:4px"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>学习管理</a>
       <a href="#/practice" data-route="/practice">练习</a>
       <a href="#/exam" data-route="/exam">模考</a>
       <a href="biology-history.html">生物学史</a>
@@ -146,6 +149,12 @@
       <a href="quiz.html">试题</a>
       <a href="#/knowledge-graph" data-route="/knowledge-graph">图谱</a>
       <a href="#/bio-lab" data-route="/bio-lab">实验室</a>
+      <a href="#/phet-sims" data-route="/phet-sims" style="color:var(--color-sage,#4a7c59);font-weight:600;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:4px"><path d="M6 18h8M8 18v3M12 18v3M5 8h10v6H5z"/><path d="M10 8V5a2 2 0 0 1 4 0v3M18 12h2v6h-2"/></svg>PhET 模拟</a>
+      <a href="#/games" data-route="/games" style="color:var(--color-amber,#c4956a);font-weight:600;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:4px"><rect x="2" y="7" width="20" height="10" rx="2"/><path d="M6 12h4M8 10v4M15 11h.01M18 13h.01"/></svg>互动游戏</a>
+      <a href="#/sketch" data-route="/sketch">画板</a>
+      <a href="#/smiles" data-route="/smiles">SMILES</a>
+      <a href="#/molecules" data-route="/molecules">3D 分子</a>
+      <a href="#/genome" data-route="/genome" style="color:var(--color-sage,#4a7c59);font-weight:600;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:4px"><path d="M4 4c4 4 12 4 16 0M4 20c4-4 12-4 16 0M4 4v16M20 4v16M8 8h8M8 16h8M6 12h12"/></svg>基因组</a>
       <a href="#/study" data-route="/study">学习</a>
       <a href="#/wrongbook" data-route="/wrongbook">错题录题</a>
       <a href="#/community" data-route="/community">社区</a>
@@ -192,6 +201,12 @@
       <a href="quiz.html">试题</a>
       <a href="#/knowledge-graph" data-route="/knowledge-graph">图谱</a>
       <a href="#/bio-lab" data-route="/bio-lab">实验室</a>
+      <a href="#/phet-sims" data-route="/phet-sims">PhET 模拟</a>
+      <a href="#/games" data-route="/games"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:4px"><rect x="2" y="7" width="20" height="10" rx="2"/><path d="M6 12h4M8 10v4M15 11h.01M18 13h.01"/></svg>互动游戏</a>
+      <a href="#/sketch" data-route="/sketch">画板</a>
+      <a href="#/smiles" data-route="/smiles">SMILES</a>
+      <a href="#/molecules" data-route="/molecules">3D 分子</a>
+      <a href="#/genome" data-route="/genome" style="color:var(--color-sage,#4a7c59);font-weight:600;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:4px"><path d="M4 4c4 4 12 4 16 0M4 20c4-4 12-4 16 0M4 4v16M20 4v16M8 8h8M8 16h8M6 12h12"/></svg>基因组</a>
       <a href="#/study" data-route="/study">学习</a>
       <a href="#/wrongbook" data-route="/wrongbook">错题录题</a>
       <a href="#/community" data-route="/community">社区</a>
@@ -408,6 +423,7 @@
         <a href="#/cards">知识卡片</a>
         <a href="#/study">学习</a>
         <a href="#/bio-animation">生物动画</a>
+        <a href="#/phet-sims">PhET 模拟</a>
         <a href="ebook.html">笔记</a>
         <a href="#/knowledge-graph">知识图谱</a>
         <a href="#/diagnosis">学情诊断</a>
@@ -450,8 +466,6 @@
     </a>
   </nav>
 
-  <!-- p5.js 仅用于首页动画，延迟加载；带 fallback 防止 CDN 失败 -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js" defer onerror="window.__p5Failed=true"></script>
   <!-- Supabase JS SDK：首屏不需要，延迟到空闲时加载 -->
   <script>
     // 延迟加载 Supabase SDK，不阻塞 DOMContentLoaded
@@ -473,8 +487,50 @@
   <!-- supabase-client.js / supabase.js / storage.js 已从 HTML 移除，节省 ~140KB 首屏加载 -->
 
   <script src="js/utils.js?v=20260629a" defer></script>
-  <!-- FSRS-4.5 间隔重复算法：首屏同步加载，供 cards/wrongbook 使用（修复 P0-1） -->
-  <script src="js/fsrs-algorithm.js?v=20260629a" defer></script>
+  <!-- ts-fsrs (MIT): 官方 FSRS-5 引擎 UMD 构建，必须在 fsrs-algorithm.js 之前加载 -->
+  <script src="js/vendor/ts-fsrs.umd.min.js?v=20260723d" defer></script>
+  <!-- DOMPurify (MPL-2.0/Apache-2.0): SVG/HTML XSS sanitizer，必须在 discussion.js / tutor.js 之前加载 -->
+  <script src="js/vendor/purify.min.js?v=20260723d" defer></script>
+  <!-- FSRS 间隔重复算法包装层：基于 ts-fsrs，暴露 window.FSRS 兼容 API（修复 P0-1） -->
+  <script src="js/fsrs-algorithm.js?v=20260723d" defer></script>
+  <!-- v5.0 Tier1 vendor 库（懒加载由集成模块内部处理，但首屏预加载关键库） -->
+  <script src="js/vendor/katex.min.js?v=20260723d" defer></script>
+  <script src="js/vendor/mhchem.min.js?v=20260723d" defer></script>
+  <script src="js/vendor/dexie.min.js?v=20260723d" defer></script>
+  <script src="js/vendor/chart.umd.min.js?v=20260723d" defer></script>
+  <script src="js/vendor/cytoscape.min.js?v=20260723d" defer></script>
+  <script src="js/vendor/mermaid.min.js?v=20260723d" defer></script>
+  <script src="js/vendor/gsap.min.js?v=20260723d" defer></script>
+  <script src="js/vendor/three.min.js?v=20260723d" defer></script>
+  <script src="js/vendor/3Dmol-min.js?v=20260723d" defer></script>
+  <script src="js/vendor/jszip.min.js?v=20260723d" defer></script>
+  <script src="js/vendor/mammoth.browser.min.js?v=20260723d" defer></script>
+  <!-- d3 (BSD-3): cal-heatmap 4.x 依赖（d3-selection/d3-color/d3-fetch），
+       必须在 cal-heatmap.min.js 之前加载，否则 cal-heatmap 会报
+       "Cannot read properties of undefined (reading 'timeSecond')" -->
+  <script src="js/vendor/d3.min.js?v=20260723d" defer></script>
+  <script src="js/vendor/cal-heatmap.min.js?v=20260723d" defer></script>
+  <script src="js/vendor/pdf.min.js?v=20260723d" defer></script>
+  <!-- v5.0 Tier1 集成模块 -->
+  <script src="js/integrations/vendor-init.js?v=20260723d" defer></script>
+  <script src="js/integrations/study-heatmap.js?v=20260723d" defer></script>
+  <script src="js/integrations/analytics-charts.js?v=20260723d" defer></script>
+  <script src="js/integrations/diagram-renderer.js?v=20260723d" defer></script>
+  <script src="js/integrations/molecule-viewer.js?v=20260723d" defer></script>
+  <script src="js/integrations/document-tools.js?v=20260723d" defer></script>
+  <script src="js/integrations/data-store.js?v=20260723d" defer></script>
+  <script src="js/fsrs-optimizer.js?v=20260723d" defer></script>
+  <!-- Tier 2 集成模块：IRT增强 + BKT知识追踪 + KAPLAY游戏 + RDKit分子 + Excalidraw白板（vendor 懒加载） -->
+  <script src="js/integrations/irt-enhanced.js?v=20260723d" defer></script>
+  <script src="js/integrations/bkt-engine.js?v=20260723d" defer></script>
+  <script src="js/integrations/kaplay-games.js?v=20260723d" defer></script>
+  <script src="js/integrations/rdkit-viewer.js?v=20260723d" defer></script>
+  <script src="js/integrations/sketch-pad.js?v=20260723d" defer></script>
+  <!-- Tier 2 增强模块：社区(quikchat) + AI对话(marked) -->
+  <script src="js/integrations/community-enhanced.js?v=20260723d" defer></script>
+  <script src="js/integrations/ai-chat-enhanced.js?v=20260723d" defer></script>
+  <!-- Tier 2 增强模块：基因组浏览器（igv.js MIT，访问 #/genome 时懒加载 igv.min.js ~1.5MB） -->
+  <script src="js/integrations/genome-browser.js?v=20260723d" defer></script>
   <!-- question-utils.js / loader.js 已从 HTML 移除，由 practice/exam 模块按需加载 -->
   <!-- 降级导航：仅在 app.js 尚未加载时兜底处理 data-route 点击 -->
   <script>
@@ -548,7 +604,7 @@
   <!-- admin.js 改为 async：管理后台是按需访问的，让它独立加载不阻塞首屏 -->
   <script src="js/admin.js?v=20260713a" async></script>
   <script src="js/learning-hub.js?v=20260712n" defer></script>
-  <script src="js/app.js?v=20260719v5" defer></script>
+  <script src="js/app.js?v=20260723a" defer></script>
   <script src="js/classroom.js?v=20260712k" defer></script>
   <script src="js/classroom-player.js?v=20260712k" defer></script>
   <!-- v3.2 OpenMAIC 范式移植：DSL 类型 + Canvas 渲染器 + Action 执行器（封装在 vendor/ 目录） -->

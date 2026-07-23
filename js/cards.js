@@ -1,7 +1,7 @@
 /**
  * ============================================================
  * BioQuest — Anki 风格间隔重复知识卡片系统
- * 基于 SM-2 算法的 spaced repetition flashcards
+ * 基于 ts-fsrs (FSRS-5) 算法的 spaced repetition flashcards
  * ============================================================
  */
 
@@ -132,25 +132,7 @@
       lapses: cardProgress.lapses || 0
     };
 
-    // FSRS-4.5 已在 index.html 首屏加载（修复 P0-1），不再保留 SM-2 回退
-    if (typeof window.FSRS === 'undefined' || !window.FSRS.schedule) {
-      console.error('[cards] FSRS-4.5 算法未加载，请检查 index.html 是否引入 fsrs-algorithm.js');
-      // 仅作为运行时兜底（理论上不会触发），避免完全崩溃
-      var now = Date.now();
-      return {
-        stability: state.stability + 1,
-        difficulty: state.difficulty,
-        retrievability: 0.9,
-        interval: 1,
-        dueDate: now + 86400000,
-        lastReview: now,
-        repetitions: fsrsRating <= 1 ? 0 : state.repetitions + 1,
-        lapses: fsrsRating <= 1 ? state.lapses + 1 : state.lapses,
-        easeFactor: cardProgress.easeFactor || DEFAULT_EASE_FACTOR,
-        version: 'sm2-fallback'
-      };
-    }
-
+    // ts-fsrs 引擎在 index.html 首屏加载，window.FSRS.schedule 一定可用（P0-1 已修复）
     var newState = window.FSRS.schedule(state, fsrsRating, Date.now());
     return {
       stability: newState.stability,
@@ -162,7 +144,7 @@
       repetitions: newState.repetitions,
       lapses: newState.lapses,
       easeFactor: cardProgress.easeFactor || DEFAULT_EASE_FACTOR,
-      version: 'fsrs45'
+      version: 'ts-fsrs'
     };
   }
 

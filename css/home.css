@@ -76,7 +76,7 @@
   color: var(--marigold);
   background: rgba(196, 149, 106, 0.12);
   padding: 7px 16px;
-  border-radius: 20px;
+  border-radius: var(--radius-pill, 20px);
   border: 1px solid rgba(196, 149, 106, 0.18);
   margin-bottom: 32px;
   animation: heroFadeIn 0.8s ease forwards;
@@ -124,11 +124,11 @@
   font-size: 1rem;
   font-weight: 600;
   padding: 15px 32px;
-  border-radius: 12px;
+  border-radius: var(--radius-lg, 12px);
   border: none;
   cursor: pointer;
-  background: linear-gradient(135deg, #c4956a, #d4a574);
-  color: #1a2f1d;
+  background: linear-gradient(135deg, var(--color-warm, #c4956a), var(--color-warm-light, #d4a574));
+  color: var(--color-primary-900, #1a2f1d);
   position: relative;
   overflow: hidden;
   transition: transform 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
@@ -151,8 +151,8 @@
 
 .btn-primary-hero:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 28px rgba(196, 149, 106, 0.35);
-  background: linear-gradient(135deg, #d4a574, #e0b98a);
+  box-shadow: var(--shadow-button, 0 8px 28px rgba(196, 149, 106, 0.35));
+  background: linear-gradient(135deg, var(--color-warm-light, #d4a574), var(--color-warm-200, #e0b98a));
 }
 
 .btn-primary-hero:active {
@@ -162,7 +162,7 @@
 .btn-primary-hero--lg {
   font-size: 1.1rem;
   padding: 18px 40px;
-  border-radius: 14px;
+  border-radius: var(--radius-xl, 14px);
 }
 
 .btn-outline-hero {
@@ -172,7 +172,7 @@
   font-size: 1rem;
   font-weight: 500;
   padding: 15px 32px;
-  border-radius: 12px;
+  border-radius: var(--radius-lg, 12px);
   border: 1.5px solid rgba(255, 255, 255, 0.3);
   cursor: pointer;
   background: transparent;
@@ -473,7 +473,7 @@
   font-size: 1rem;
   font-weight: 500;
   padding: 15px 32px;
-  border-radius: 12px;
+  border-radius: var(--radius-lg, 12px);
   border: 1.5px solid rgba(255, 255, 255, 0.2);
   cursor: pointer;
   background: transparent;

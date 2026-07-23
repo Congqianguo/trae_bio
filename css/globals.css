@@ -23,6 +23,7 @@
   --color-warm-50: #fdf5ee;
   --color-warm-100: #f5e6d4;
   --color-warm-200: #e8ceb0;
+  --color-clay: #b08d5e;            /* habits.css 陶土色（暖色加深版） */
 
   /* ── Neutral / Cream（中性色：奶油白） ── */
   --color-bg: #faf8f5;
@@ -90,6 +91,8 @@
   --radius-lg: 12px;
   --radius-xl: 16px;
   --radius-full: 9999px;
+  --radius-card: var(--radius-lg);    /* habits.css 卡片圆角别名 */
+  --radius-pill: 20px;                /* 胶囊按钮（.auth-btn 等） */
 
   /* ── Shadows（低饱和度，和风质感） ── */
   --shadow-xs: 0 1px 2px rgba(44, 62, 48, 0.03);
@@ -153,6 +156,8 @@
   --surface-primary: var(--color-surface);
   --surface-secondary: var(--color-bg-warm);
   --surface-tertiary: var(--color-surface-sunken);
+  --surface-base: var(--color-surface);       /* learning-hub.css 别名 */
+  --surface-elevated: var(--color-surface-elevated);
 
   --border-default: var(--color-border);
   --border-light: var(--color-border-light);
@@ -175,6 +180,7 @@
   --color-warm-50: #2a2420;
   --color-warm-100: #3a3430;
   --color-warm-200: #4a403a;
+  --color-clay: #c9a878;             /* dark 模式陶土色（亮化以保持对比度） */
 
   --color-bg: #141a16;
   --color-bg-warm: #1a1f1c;
@@ -233,6 +239,7 @@
     --color-primary-900: #4a9c6a;
 
     --color-warm: #d4a87e;
+    --color-clay: #c9a878;             /* dark 自动模式陶土色 */
     --color-bg: #141a16;
     --color-bg-warm: #1a1f1c;
     --color-surface: #1e2521;
@@ -451,9 +458,9 @@ body {
   justify-content: center;
   gap: 8px;
   font-family: inherit;
-  font-size: 0.938rem;
+  font-size: var(--font-size-sm, 0.938rem);
   font-weight: 600;
-  padding: 13px 26px;
+  padding: var(--spacing-sm, 8px) var(--spacing-md, 16px);
   border-radius: var(--radius-md);
   border: none;
   cursor: pointer;
@@ -529,14 +536,14 @@ body {
 }
 
 .btn-sm {
-  font-size: 0.875rem;
-  padding: 9px 18px;
+  font-size: var(--font-size-xs, 0.875rem);
+  padding: var(--spacing-xs, 8px) var(--spacing-sm, 16px);
   border-radius: var(--radius-sm);
 }
 
 .btn-lg {
-  font-size: 1.1rem;
-  padding: 16px 32px;
+  font-size: var(--font-size-lg, 1.125rem);
+  padding: var(--spacing-md, 16px) var(--spacing-xl, 32px);
   border-radius: var(--radius-lg);
 }
 
@@ -963,20 +970,20 @@ body {
  * Header 登录按钮
  * ============================================================ */
 .auth-btn {
-  background: linear-gradient(135deg, #3a8c5c, #2d6a47);
-  color: #fff;
+  background: linear-gradient(135deg, var(--state-success, #3a8c5c), var(--color-primary-700, #2d6a47));
+  color: var(--color-text-inverse, #fff);
   border: none;
   padding: 8px 16px;
-  border-radius: 20px;
+  border-radius: var(--radius-pill, 20px);
   cursor: pointer;
-  font-size: 0.85rem;
+  font-size: var(--font-size-sm, 0.85rem);
   font-weight: 500;
   transition: all 0.2s;
   white-space: nowrap;
 }
 .auth-btn:hover {
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(45, 106, 71, 0.3);
+  box-shadow: var(--shadow-button, 0 4px 12px rgba(45, 106, 71, 0.3));
 }
 
 /* ============================================================
@@ -1526,7 +1533,7 @@ body {
   color: #ccc;
   background: #1e1e1e;
   border: 1px solid #444;
-  border-radius: 4px;
+  border-radius: var(--radius-sm, 4px);
   cursor: pointer;
   user-select: none;
   -webkit-user-select: none;
@@ -1796,8 +1803,8 @@ body {
 .pwd-setup-cancel,
 .pwd-setup-confirm {
   padding: 8px 18px;
-  border-radius: 20px;
-  font-size: 0.85rem;
+  border-radius: var(--radius-pill, 20px);
+  font-size: var(--font-size-sm, 0.85rem);
   font-weight: 600;
   cursor: pointer;
   border: none;
@@ -2018,7 +2025,7 @@ body {
   color: #fff;
   border: none;
   padding: 12px 28px;
-  border-radius: 24px;
+  border-radius: var(--radius-pill, 24px);
   font-size: 0.95rem;
   font-weight: 600;
   cursor: pointer;
@@ -2387,7 +2394,7 @@ body {
 /* 浅色模式 - 排行榜页面 */
 [data-theme="light"] .lb-page-container {
   background: linear-gradient(180deg, #f8fbf9 0%, #ffffff 100%);
-  border-radius: var(--radius-lg, 20px);
+  border-radius: var(--radius-lg, 12px);
 }
 [data-theme="light"] .lb-page-title { color: #2d6a47; }
 
@@ -2405,7 +2412,7 @@ body {
   margin: 0 auto;
   padding: 24px 20px 60px;
   background: linear-gradient(180deg, #f8fbf9 0%, #ffffff 100%);
-  border-radius: var(--radius-lg, 20px);
+  border-radius: var(--radius-lg, 12px);
 }
 
 .search-hero {
@@ -3084,7 +3091,7 @@ mark.search-highlight {
   flex: 1;
   padding: 14px 18px;
   border: 1.5px solid var(--border-default, #e0dcd5);
-  border-radius: var(--radius-md, 12px);
+  border-radius: var(--radius-md, 8px);
   background: var(--surface-primary, #fff);
   color: var(--text-primary, #1a1a1a);
   font-size: 0.95rem;
@@ -3099,7 +3106,7 @@ mark.search-highlight {
 .cls-input-row button {
   padding: 0 28px;
   border: none;
-  border-radius: var(--radius-md, 12px);
+  border-radius: var(--radius-md, 8px);
   background: linear-gradient(135deg, var(--color-primary, #4a7c59), var(--color-primary-light, #5d9a72));
   color: #fff;
   font-size: 0.95rem;
@@ -3130,7 +3137,7 @@ mark.search-highlight {
   gap: 12px;
   padding: 16px 18px;
   border: 1.5px solid var(--border-light, #ece8e1);
-  border-radius: var(--radius-md, 12px);
+  border-radius: var(--radius-md, 8px);
   background: var(--surface-primary, #fff);
   cursor: pointer;
   font-family: inherit;
@@ -3231,7 +3238,7 @@ mark.search-highlight {
 .cls-btn {
   padding: 6px 12px;
   border: 1px solid var(--border-default, #e0dcd5);
-  border-radius: var(--radius-sm, 6px);
+  border-radius: var(--radius-sm, 4px);
   background: var(--surface-primary, #fff);
   color: var(--text-primary, #1a1a1a);
   font-size: 0.85rem;
@@ -3276,7 +3283,7 @@ mark.search-highlight {
   align-items: center;
   padding: 6px 10px;
   border: 1px solid var(--border-default, #e0dcd5);
-  border-radius: var(--radius-sm, 6px);
+  border-radius: var(--radius-sm, 4px);
   background: var(--surface-primary, #fff);
   cursor: pointer;
   font-family: inherit;
@@ -3337,7 +3344,7 @@ mark.search-highlight {
   flex: 1;
   padding: 8px 12px;
   border: 1px solid var(--border-default, #e0dcd5);
-  border-radius: var(--radius-sm, 6px);
+  border-radius: var(--radius-sm, 4px);
   background: var(--surface-primary, #fff);
   color: var(--text-primary, #1a1a1a);
   font-size: 0.88rem;
@@ -3350,7 +3357,7 @@ mark.search-highlight {
 .cls-input-row button {
   padding: 8px 16px;
   border: none;
-  border-radius: var(--radius-sm, 6px);
+  border-radius: var(--radius-sm, 4px);
   background: var(--color-primary, #4a7c59);
   color: #fff;
   font-size: 0.85rem;
@@ -3370,7 +3377,7 @@ mark.search-highlight {
 .cls-nav-btn {
   padding: 8px 16px;
   border: 1px solid var(--border-default, #e0dcd5);
-  border-radius: var(--radius-sm, 6px);
+  border-radius: var(--radius-sm, 4px);
   background: var(--surface-primary, #fff);
   color: var(--text-primary, #1a1a1a);
   font-size: 0.85rem;
@@ -3435,7 +3442,7 @@ mark.search-highlight {
 .cls-stat-card {
   background: var(--surface-primary, #fff);
   border: 1px solid var(--border-light, #ece8e1);
-  border-radius: var(--radius-md, 12px);
+  border-radius: var(--radius-md, 8px);
   padding: 16px;
   text-align: center;
 }

@@ -84,77 +84,63 @@
     版权：Copyright (c) 2015-2024 David Koes and contributors
 
 ------------------------------------------------------------
-12. canvas-confetti (ISC License)
-    文件：canvas-confetti.js
-    来源：https://github.com/catdad/canvas-confetti
-    用途：测验完成庆祝动画
-    版权：Copyright (c) 2024 Mathias Byriel Mathisen
-
-------------------------------------------------------------
-13. JSZip (MIT License)
+12. JSZip (MIT License)
     文件：jszip.min.js
     来源：https://github.com/Stuk/jszip
     用途：ZIP 文件压缩/解压（学习数据导出）
     版权：Copyright (c) 2009-2016 Stuart Knightley
 
 ------------------------------------------------------------
-14. mammoth.js (BSD 2-Clause License)
+13. mammoth.js (BSD 2-Clause License)
     文件：mammoth.browser.min.js
     来源：https://github.com/mwilliamson/mammoth.js
     用途：Word .docx 转 HTML
     版权：Copyright (c) 2014 Michael Williamson
 
 ------------------------------------------------------------
-15. Popper.js (MIT License)
-    文件：popper.min.js
-    来源：https://github.com/floating-ui/floating-ui (legacy v1)
-    用途：tooltip 定位工具
-    版权：Copyright (c) 2016 Federico Zivolo
-
-------------------------------------------------------------
-16. cal-heatmap (MIT License)
+14. cal-heatmap (MIT License)
     文件：cal-heatmap.min.js, cal-heatmap.css
     来源：https://github.com/wa0x6e/cal-heatmap
     用途：GitHub 风格学习记录热力图
     版权：Copyright (c) 2013-2024 Wan
 
 ------------------------------------------------------------
-17. PDF.js (Apache License 2.0)
+15. PDF.js (Apache License 2.0)
     文件：pdf.min.js, pdf.worker.min.js
     来源：https://github.com/mozilla/pdf.js
     用途：PDF 文档解析与渲染
     版权：Copyright (c) Mozilla Foundation
 
 ------------------------------------------------------------
-18. KAPLAY (MIT License)
+16. KAPLAY (MIT License)
     文件：kaplay.js
     来源：https://github.com/kaplayjs/kaplay
     用途：2D 教育游戏引擎（细胞/器官拼装游戏）
     版权：Copyright (c) 2024 KAPLAY Team
 
 ------------------------------------------------------------
-19. @geekie/irt (MIT License)
+17. @geekie/irt (MIT License)
     文件：irt.umd.js
     来源：https://github.com/geekie/irt
     用途：3PL 项目反应理论（能力估计）
     版权：Copyright (c) 2024 Geekie
 
 ------------------------------------------------------------
-20. @rdkit/rdkit (BSD 3-Clause License)
+18. @rdkit/rdkit (BSD 3-Clause License)
     文件：RDKit_minimal.js, RDKit_minimal.wasm
     来源：https://github.com/rdkit/rdkit-js
     用途：SMILES → 2D 分子结构绘制
     版权：Copyright (c) 2001-2024 Greg Landrum and RDKit contributors
 
 ------------------------------------------------------------
-21. React (MIT License)
+19. React (MIT License)
     文件：react.production.min.js, react-dom.production.min.js
     来源：https://github.com/facebook/react
     用途：UI 框架（Excalidraw 依赖）
     版权：Copyright (c) Meta Platforms, Inc. and its affiliates
 
 ------------------------------------------------------------
-22. react-jsx-runtime polyfill (自实现, MIT)
+20. react-jsx-runtime polyfill (自实现, MIT)
     文件：react-jsx-runtime-polyfill.js
     来源：本仓库自行实现
     用途：为 Excalidraw UMD 提供 React 18 jsx-runtime 兼容层
@@ -163,32 +149,46 @@
        无外部代码，无许可证冲突。
 
 ------------------------------------------------------------
-23. Excalidraw (MIT License)
+21. Excalidraw (MIT License)
     文件：excalidraw.production.min.js
     来源：https://github.com/excalidraw/excalidraw
     用途：手绘风格白板（生物结构草图）
     版权：Copyright (c) 2020 Excalidraw
 
 ------------------------------------------------------------
-24. quikchat (BSD 2-Clause License)
+22. quikchat (BSD 2-Clause License)
     文件：quikchat.umd.min.js
     来源：https://github.com/oviava/quikchat
     用途：实时聊天 UI（社区模块）
     版权：Copyright (c) 2024 quikchat contributors
 
 ------------------------------------------------------------
-25. marked (MIT License)
-    文件：marked.umd.js
-    来源：https://github.com/markedjs/marked
-    用途：Markdown 解析（AI 对话流式渲染）
-    版权：Copyright (c) 2011-2024 Christopher Jeffrey
+23. marked (MIT License)
+   文件：marked.umd.js
+   来源：https://github.com/markedjs/marked
+   用途：Markdown 解析（AI 对话流式渲染）
+   版权：Copyright (c) 2011-2024 Christopher Jeffrey
 
 ------------------------------------------------------------
-26. highlight.js (BSD 3-Clause License)
-    文件：highlight.min.js
-    来源：https://github.com/highlightjs/highlight.js
-    用途：代码块语法高亮（AI 对话代码渲染）
-    版权：Copyright (c) 2006-2024 Ivan Sagalaev and contributors
+24. igv.js (MIT License)
+   文件：igv.min.js
+   来源：https://github.com/igvteam/igv.js
+   用途：交互式基因组浏览器（染色体/基因/变异可视化）
+   版权：Copyright (c) 2014-2025 Broad Institute of MIT and Harvard,
+          Regents of the University of California
+   集成方式：路由级懒加载，访问 #/genome 时动态注入，
+             不阻塞首屏；js/integrations/genome-browser.js 为本仓库自实现封装层
+
+
+============================================================
+ 已移除的库（精简优化）
+============================================================
+以下库已从项目中移除（详见 2026-07-23 依赖精简）：
+- canvas-confetti (ISC) — 测验庆祝动画，纯装饰，已删除
+- Popper.js (MIT) — tooltip 定位工具，已用原生 CSS 替代
+- highlight.js (BSD-3) — 代码语法高亮，生物竞赛场景不需要
+- giscus (MIT) — GitHub Discussions 评论区，与 quikchat 重复
+- p5.js (LGPL-2.1) — 首页 hero 动画，已用纯 CSS 替代
 
 
 ============================================================
@@ -204,4 +204,5 @@
 - MPL-2.0:    https://opensource.org/license/MPL-2.0
 - ISC:        https://opensource.org/license/ISC
 
-BioQuest 项目本身采用 MIT 许可证开源。
+BioQuest 项目本身采用 CC-BY-NC-SA-4.0（知识共享 署名-非商业性使用-相同方式共享 4.0 国际）许可证。
+详见：https://creativecommons.org/licenses/by-nc-sa/4.0/

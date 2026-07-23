@@ -249,6 +249,11 @@ const Routes = {
     render: 'renderMoleculesPage',
     module: 'molecule-viewer'
   },
+  '/genome': {
+    title: '基因组浏览器',
+    render: 'renderGenomeBrowserPage',
+    module: 'genome-browser'
+  },
   '/community-enhanced': {
     title: '社区（增强版）',
     render: 'renderCommunityEnhancedPage',
@@ -1839,6 +1844,19 @@ function doRouteRender(route, target) {
           window.renderMoleculesPage(target);
         } else {
           _renderModuleError(target, route, new Error('molecule-viewer 模块未加载'));
+        }
+        break;
+      case '/genome':
+        // genome-browser.js -> window.renderGenomeBrowserPage
+        // igv.js (MIT) 懒加载：访问路由时才动态注入 igv.min.js（~1.5MB）
+        if (typeof window.renderGenomeBrowserPage === 'function') {
+          window.renderGenomeBrowserPage(target);
+        } else if (window.GenomeBrowser && typeof window.GenomeBrowser.renderGenomeBrowserPage === 'function') {
+          window.GenomeBrowser.renderGenomeBrowserPage(target);
+        } else if (typeof window.initGenomeBrowser === 'function') {
+          window.initGenomeBrowser(route, target);
+        } else {
+          _renderModuleError(target, route, new Error('genome-browser 模块未加载'));
         }
         break;
       case '/community-enhanced':

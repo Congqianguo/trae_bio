@@ -1,48 +1,41 @@
 /**
  * ============================================================
- * BioQuest — AI 对话增强集成（marked + highlight.js）
+ * BioQuest — AI 对话增强集成（marked）
  *
  * marked (MIT)：UMD markdown 解析器，用于流式渲染 LLM 响应
- * highlight.js (BSD-3)：代码语法高亮，自动检测语言
  *
  * 与现有 tutor.js 协同：
  *   - tutor.js 负责对话管理、API 调用、历史存储
- *   - 本模块提供更高质量的 markdown 渲染 + 代码高亮
+ *   - 本模块提供更高质量的 markdown 渲染
  *   - 流式渲染：增量解析，避免全量重渲染闪烁
  *
  * 设计要点：
  *   - 懒加载：首次 renderMarkdown() 才注入 vendor 脚本
  *   - 增量渲染：累积 buffer，防抖解析（100ms），避免高频重绘
- *   - 安全：marked 默认禁用 HTML，highlight.js 输出转义后的 HTML
+ *   - 安全：marked 默认禁用 HTML，输出经 DOMPurify 消毒
  *   - 兼容：tutor.js 可选择性调用 window.AIChatEnhanced API
+ *
+ * 注：highlight.js 已移除（生物竞赛场景代码块极少，
+ *     marked 的 fenced code 渲染足够，不需要语法高亮）
  * ============================================================
  */
 (function () {
   'use strict';
 
   var _markedLoaded = false;
-  var _hljsLoaded = false;
   var _loadingPromise = null;
 
   /**
-   * 懒加载 marked + highlight.js
+   * 懒加载 marked
    */
   function ensureLoaded() {
-    if (_markedLoaded && _hljsLoaded) return Promise.resolve();
+    if (_markedLoaded) return Promise.resolve();
     if (_loadingPromise) return _loadingPromise;
-    _loadingPromise = Promise.all([
-      _loadScript('js/vendor/marked.umd.js?v=20260723d', function () {
-        return typeof window.marked === 'object' && typeof window.marked.parse === 'function';
-      }),
-      _loadScript('js/vendor/highlight.min.js?v=20260723d', function () {
-        return typeof window.hljs === 'object' && typeof window.hljs.highlightElement === 'function';
-      })
-    ]).then(function () {
+    _loadingPromise = _loadScript('js/vendor/marked.umd.js?v=20260723d', function () {
+      return typeof window.marked === 'object' && typeof window.marked.parse === 'function';
+    }).then(function () {
       _markedLoaded = true;
-      _hljsLoaded = true;
       // 配置 marked：开启 gfm（支持任务列表）、breaks
-      // 注意：marked v18 已移除 headerIds/mangle/highlight 选项（设置不报错但不生效），
-      // 代码高亮改由渲染后用 hljs.highlightElement 对 <pre><code> 做后处理（见 doRender/renderMarkdown）
       if (window.marked && typeof window.marked.setOptions === 'function') {
         window.marked.setOptions({
           breaks: true,
@@ -110,12 +103,6 @@
           // 判断是否跟随滚动（用户上滚阅读时暂停，滚回底部后自动恢复）
           var shouldAutoScroll = _isNearBottom(el);
           el.innerHTML = html;
-          // 高亮所有 code 块
-          if (window.hljs) {
-            el.querySelectorAll('pre code').forEach(function (block) {
-              try { window.hljs.highlightElement(block); } catch (e) {}
-            });
-          }
           // 自动滚动到底部
           if (shouldAutoScroll) {
             el.scrollTop = el.scrollHeight;
@@ -214,11 +201,6 @@
           }
         }
         el.innerHTML = html;
-        if (window.hljs) {
-          el.querySelectorAll('pre code').forEach(function (block) {
-            try { window.hljs.highlightElement(block); } catch (e) {}
-          });
-        }
         return true;
       } catch (e) {
         console.error('[AIChatEnhanced] 渲染失败:', e);
@@ -229,17 +211,6 @@
       console.error('[AIChatEnhanced] 引擎加载失败:', err);
       el.textContent = markdown;
       return false;
-    });
-  }
-
-  /**
-   * 高亮指定容器内的所有 code 块
-   */
-  function highlightAll(container) {
-    var el = typeof container === 'string' ? document.getElementById(container) : container;
-    if (!el || !window.hljs) return;
-    el.querySelectorAll('pre code').forEach(function (block) {
-      try { window.hljs.highlightElement(block); } catch (e) {}
     });
   }
 
@@ -263,9 +234,8 @@
   // 暴露到全局
   window.AIChatEnhanced = {
     ensureLoaded: ensureLoaded,
-    isLoaded: function () { return _markedLoaded && _hljsLoaded; },
+    isLoaded: function () { return _markedLoaded; },
     createStreamRenderer: createStreamRenderer,
-    renderMarkdown: renderMarkdown,
-    highlightAll: highlightAll
+    renderMarkdown: renderMarkdown
   };
 })();

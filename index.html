@@ -154,6 +154,7 @@
       <a href="#/sketch" data-route="/sketch">画板</a>
       <a href="#/smiles" data-route="/smiles">SMILES</a>
       <a href="#/molecules" data-route="/molecules">3D 分子</a>
+      <a href="#/genome" data-route="/genome" style="color:var(--color-sage,#4a7c59);font-weight:600;">🧬 基因组</a>
       <a href="#/study" data-route="/study">学习</a>
       <a href="#/wrongbook" data-route="/wrongbook">错题录题</a>
       <a href="#/community" data-route="/community">社区</a>
@@ -205,6 +206,7 @@
       <a href="#/sketch" data-route="/sketch">画板</a>
       <a href="#/smiles" data-route="/smiles">SMILES</a>
       <a href="#/molecules" data-route="/molecules">3D 分子</a>
+      <a href="#/genome" data-route="/genome" style="color:var(--color-sage,#4a7c59);font-weight:600;">🧬 基因组</a>
       <a href="#/study" data-route="/study">学习</a>
       <a href="#/wrongbook" data-route="/wrongbook">错题录题</a>
       <a href="#/community" data-route="/community">社区</a>
@@ -464,8 +466,6 @@
     </a>
   </nav>
 
-  <!-- p5.js 仅用于首页动画，延迟加载；带 fallback 防止 CDN 失败 -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js" defer onerror="window.__p5Failed=true"></script>
   <!-- Supabase JS SDK：首屏不需要，延迟到空闲时加载 -->
   <script>
     // 延迟加载 Supabase SDK，不阻塞 DOMContentLoaded
@@ -503,10 +503,8 @@
   <script src="js/vendor/gsap.min.js?v=20260723d" defer></script>
   <script src="js/vendor/three.min.js?v=20260723d" defer></script>
   <script src="js/vendor/3Dmol-min.js?v=20260723d" defer></script>
-  <script src="js/vendor/canvas-confetti.js?v=20260723d" defer></script>
   <script src="js/vendor/jszip.min.js?v=20260723d" defer></script>
   <script src="js/vendor/mammoth.browser.min.js?v=20260723d" defer></script>
-  <script src="js/vendor/popper.min.js?v=20260723d" defer></script>
   <!-- d3 (BSD-3): cal-heatmap 4.x 依赖（d3-selection/d3-color/d3-fetch），
        必须在 cal-heatmap.min.js 之前加载，否则 cal-heatmap 会报
        "Cannot read properties of undefined (reading 'timeSecond')" -->
@@ -516,7 +514,6 @@
   <!-- v5.0 Tier1 集成模块 -->
   <script src="js/integrations/vendor-init.js?v=20260723d" defer></script>
   <script src="js/integrations/study-heatmap.js?v=20260723d" defer></script>
-  <script src="js/integrations/quiz-celebration.js?v=20260723d" defer></script>
   <script src="js/integrations/analytics-charts.js?v=20260723d" defer></script>
   <script src="js/integrations/diagram-renderer.js?v=20260723d" defer></script>
   <script src="js/integrations/molecule-viewer.js?v=20260723d" defer></script>
@@ -529,9 +526,11 @@
   <script src="js/integrations/kaplay-games.js?v=20260723d" defer></script>
   <script src="js/integrations/rdkit-viewer.js?v=20260723d" defer></script>
   <script src="js/integrations/sketch-pad.js?v=20260723d" defer></script>
-  <!-- Tier 2 增强模块：社区(giscus+quikchat) + AI对话(marked+highlight.js) -->
+  <!-- Tier 2 增强模块：社区(quikchat) + AI对话(marked) -->
   <script src="js/integrations/community-enhanced.js?v=20260723d" defer></script>
   <script src="js/integrations/ai-chat-enhanced.js?v=20260723d" defer></script>
+  <!-- Tier 2 增强模块：基因组浏览器（igv.js MIT，访问 #/genome 时懒加载 igv.min.js ~1.5MB） -->
+  <script src="js/integrations/genome-browser.js?v=20260723d" defer></script>
   <!-- question-utils.js / loader.js 已从 HTML 移除，由 practice/exam 模块按需加载 -->
   <!-- 降级导航：仅在 app.js 尚未加载时兜底处理 data-route 点击 -->
   <script>

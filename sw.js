@@ -7,7 +7,7 @@
 
 // 版本号策略：与 index.html 中入口文件 app.js 的 ?v= 参数保持一致，
 // 确保每次发布时 Service Worker 缓存与页面加载版本同步刷新。
-var CACHE_VERSION = 'bioquest-20260723e';
+var CACHE_VERSION = 'bioquest-20260723g';
 var CACHE_NAME = 'bioquest-cache-' + CACHE_VERSION;
 
 // 预缓存核心资源（骨架页面）
@@ -51,10 +51,8 @@ var CORE_ASSETS = [
   './js/vendor/gsap.min.js',         // GSAP (MIT): 动画引擎
   './js/vendor/three.min.js',        // Three.js (MIT): 3D WebGL
   './js/vendor/3Dmol-min.js',        // 3Dmol.js (BSD-3): 分子查看器
-  './js/vendor/canvas-confetti.js',  // canvas-confetti (ISC): 庆祝动画
   './js/vendor/jszip.min.js',        // JSZip (MIT): ZIP 压缩
   './js/vendor/mammoth.browser.min.js', // mammoth.js (BSD-2): Word→HTML
-  './js/vendor/popper.min.js',       // Popper.js (MIT): tooltip 定位
   './js/vendor/d3.min.js',           // d3 (BSD-3): cal-heatmap 4.x 依赖
   './js/vendor/cal-heatmap.min.js',  // cal-heatmap (MIT): 学习热力图
   './js/vendor/cal-heatmap.css',     // cal-heatmap 样式
@@ -71,11 +69,10 @@ var CORE_ASSETS = [
   './js/vendor/excalidraw.production.min.js',// Excalidraw (MIT): 手绘白板
   './js/vendor/quikchat.umd.min.js',  // quikchat (BSD-2): 实时聊天 UI
   './js/vendor/marked.umd.js',        // marked (MIT): markdown 解析
-  './js/vendor/highlight.min.js',     // highlight.js (BSD-3): 代码高亮
+  './js/vendor/igv.min.js',           // igv.js (MIT): 基因组浏览器（路由懒加载，预缓存以便离线）
   // v5.0 Tier1 集成模块
   './js/integrations/vendor-init.js',
   './js/integrations/study-heatmap.js',
-  './js/integrations/quiz-celebration.js',
   './js/integrations/analytics-charts.js',
   './js/integrations/diagram-renderer.js',
   './js/integrations/molecule-viewer.js',
@@ -90,6 +87,7 @@ var CORE_ASSETS = [
   './js/integrations/sketch-pad.js',
   './js/integrations/community-enhanced.js',
   './js/integrations/ai-chat-enhanced.js',
+  './js/integrations/genome-browser.js',
   './js/fsrs-algorithm.js',     // P0-1：FSRS 兼容包装层
   './js/ai-client.js',          // AI 客户端（多 LLM 路由）
   './js/event-bus.js',          // v4.0：事件总线 + ACTION 标签解析

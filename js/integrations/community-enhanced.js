@@ -1,10 +1,6 @@
 /**
  * ============================================================
- * BioQuest — 社区模块增强集成（giscus + quikchat）
- *
- * giscus (MIT)：基于 GitHub Discussions 的评论/问答系统，零后端
- *   - 通过 script-in-container 模式嵌入，自动创建 iframe
- *   - 支持评论、点赞、回复、Markdown、代码高亮
+ * BioQuest — 社区模块增强集成（quikchat）
  *
  * quikchat (BSD-2)：轻量实时聊天 UI（5KB gzip）
  *   - 纯 vanilla JS，UMD 加载，全局变量 window.quikchat（构造函数）
@@ -23,107 +19,20 @@
  *       注：无 destroy() 方法，销毁需手动清 DOM
  *
  * 设计：
- *   - giscus 用于异步问答区（题库页/资源页底部）
  *   - quikchat 用于实时讨论区（社区页）
- *   - 两者懒加载，不阻塞首屏
+ *   - 懒加载，不阻塞首屏
  *   - 与现有 community.js 协同（不覆盖其功能，提供增强 API）
+ *
+ * 注：giscus 已移除（与 quikchat 功能重复，且依赖 GitHub 账号）
  * ============================================================
  */
 (function () {
   'use strict';
 
   var V = '20260723d';
-  var _giscusLoaded = false;
-  var _giscusScript = null;     // 已注入的 giscus <script> 节点引用，便于销毁重建
   var _quikchatLoaded = false;
   var _quikchatInstance = null;
   var _quikchatContainer = null; // 记录挂载容器，便于销毁时清空
-
-  // ===== giscus 集成（script-in-container 模式） =====
-
-  /**
-   * 在指定容器渲染 giscus 评论区
-   * giscus 官方推荐用法：把 <script src="https://giscus.app/client.js" data-...>
-   * 直接注入容器，脚本会自动在其位置创建 iframe（NOT <giscus-widget> web component）。
-   *
-   * 注：硬编码的假 repo ID（R_kgDOPxxxx 等）已改为可配置，未配置时显示友好提示，
-   *     不再静默注入坏配置导致 iframe 永远 404。
-   *
-   * @param {string} containerId - 容器 ID
-   * @param {Object} config - {
-   *     repo: 'owner/repo',          // 必填，需开启 Discussions
-   *     repoId: 'R_kg...',           // 必填，giscus 后台拿到的 repo ID
-   *     category: 'Q&A',
-   *     categoryId: 'DIC_kw...',     // 必填，giscus 后台拿到的 category ID
-   *     mapping: 'pathname'|'url'|'title'|'og:title',
-   *     theme: 'light'|'dark'|'preferred_color_scheme',
-   *   }
-   * @returns {Promise<boolean>} true=挂载成功
-   */
-  function renderComments(containerId, config) {
-    var container = document.getElementById(containerId);
-    if (!container) return Promise.reject(new Error('容器不存在: ' + containerId));
-
-    // 配置完整性检查：repo/repoId/categoryId 必须同时存在，否则不注入坏配置
-    if (!config || !config.repo || !config.repoId || !config.categoryId) {
-      container.innerHTML = '<p style="color:var(--text-muted,#8a8a8a);text-align:center;padding:40px;">' +
-        '💬 问答区需配置 GitHub Discussions（repo / repoId / categoryId）后启用<br>' +
-        '<small>请前往 <a href="https://giscus.app" target="_blank" rel="noopener">giscus.app</a> 获取配置</small></p>';
-      return Promise.resolve(false);
-    }
-
-    // 销毁旧的 giscus script（重复挂载时）
-    if (_giscusScript && _giscusScript.parentNode) {
-      _giscusScript.parentNode.removeChild(_giscusScript);
-      _giscusScript = null;
-    }
-    _giscusLoaded = false;
-
-    container.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-muted,#8a8a8a);">' +
-      '<div>💬 正在加载评论区...</div></div>';
-
-    return new Promise(function (resolve) {
-      // 占位先替换为空，等待 script 注入并自动创建 iframe
-      var script = document.createElement('script');
-      script.src = 'https://giscus.app/client.js';
-      script.setAttribute('data-repo', config.repo);
-      script.setAttribute('data-repo-id', config.repoId);
-      script.setAttribute('data-category', config.category || 'Q&A');
-      script.setAttribute('data-category-id', config.categoryId);
-      script.setAttribute('data-mapping', config.mapping || 'pathname');
-      script.setAttribute('data-strict', '0');
-      script.setAttribute('data-reactions-enabled', '1');
-      script.setAttribute('data-emit-metadata', '0');
-      script.setAttribute('data-input-position', 'bottom');
-      script.setAttribute('data-theme', config.theme || 'light');
-      script.setAttribute('data-lang', 'zh-CN');
-      script.setAttribute('data-loading', 'lazy');
-      script.crossOrigin = 'anonymous';
-      script.async = true;
-
-      script.onload = function () {
-        _giscusLoaded = true;
-        // 清掉占位（iframe 已由 client.js 自动注入到 script 之前）
-        var placeholder = container.querySelector('div[style*="text-align:center"]');
-        if (placeholder && placeholder.parentNode) {
-          placeholder.parentNode.removeChild(placeholder);
-        }
-        resolve(true);
-      };
-      script.onerror = function () {
-        console.error('[CommunityEnhanced] giscus 加载失败');
-        container.innerHTML = '<p style="color:var(--color-error,#e53935);text-align:center;padding:40px;">' +
-          '评论区加载失败<br><small style="color:var(--text-muted,#8a8a8a);">可能需要 GitHub 登录或网络问题</small></p>';
-        resolve(false);
-      };
-
-      // 注意：必须先把容器清空，再把 script append 到容器里
-      // client.js 会在 script 标签位置创建 iframe
-      container.innerHTML = '';
-      container.appendChild(script);
-      _giscusScript = script;
-    });
-  }
 
   // ===== quikchat 集成 =====
 
@@ -351,20 +260,15 @@
   // ===== 页面渲染 =====
 
   /**
-   * 渲染增强版社区页（quikchat 聊天 + giscus 问答）
+   * 渲染增强版社区页（quikchat 聊天）
    * 现有 community.js 的 renderCommunityPage 仍可用，本方法提供增强版
-   *
-   * giscus 配置：默认未配置真实 repo，会在问答区显示友好提示而非静默失败。
-   * 用户可在 window.CommunityEnhanced.configureGiscus(config) 后再调用本方法。
    */
-  var _giscusConfig = null;
-
   function renderCommunityEnhancedPage(target) {
     if (!target) return;
     target.innerHTML =
       '<div style="max-width:1000px;margin:0 auto;padding:24px 20px 80px;">' +
       '<h1 style="font-family:var(--font-serif,serif);font-size:1.8rem;color:var(--color-deep,#1a3a2a);margin-bottom:8px;">💬 学习社区</h1>' +
-      '<p style="color:var(--text-muted,#8a8a8a);font-size:0.9rem;margin-bottom:24px;">基于 quikchat（BSD-2）+ giscus（MIT）的实时讨论与异步问答</p>' +
+      '<p style="color:var(--text-muted,#8a8a8a);font-size:0.9rem;margin-bottom:24px;">基于 quikchat（BSD-2）的实时讨论</p>' +
 
       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:24px;">' +
         // 左侧：实时聊天
@@ -377,17 +281,11 @@
           '<h3 style="font-family:var(--font-serif,serif);font-size:1.1rem;color:var(--color-deep,#1a3a2a);margin-bottom:12px;">ℹ️ 使用说明</h3>' +
           '<ul style="margin:0;padding-left:20px;color:var(--text-secondary,#4a4a4a);font-size:0.85rem;line-height:1.8;">' +
             '<li>左侧实时讨论室基于 quikchat，消息保存在本地浏览器</li>' +
-            '<li>下方评论区基于 giscus，需 GitHub 登录，支持 Markdown</li>' +
-            '<li>评论区支持点赞、回复、嵌套讨论</li>' +
-            '<li>讨论内容自动与当前页面路径关联</li>' +
+            '<li>支持 Markdown 格式（粗体、斜体、行内代码、链接）</li>' +
+            '<li>历史记录自动持久化，下次访问可恢复</li>' +
+            '<li>清空历史可在聊天室内操作</li>' +
           '</ul>' +
         '</div>' +
-      '</div>' +
-
-      // 下方：giscus 异步问答
-      '<div style="background:var(--surface-primary,#fff);border:1px solid var(--border-light,#ece8e1);border-radius:var(--radius-lg,20px);padding:20px;">' +
-        '<h3 style="font-family:var(--font-serif,serif);font-size:1.1rem;color:var(--color-deep,#1a3a2a);margin-bottom:12px;">❓ 问答区（GitHub Discussions）</h3>' +
-        '<div id="community-comments" style="min-height:200px;"></div>' +
       '</div>' +
       '</div>';
 
@@ -397,26 +295,12 @@
       userName: '学习者',
       storageKey: 'bioquest_community_chat'
     }).catch(function () {});
-
-    // 挂载 giscus（仅当已通过 configureGiscus 配置时才注入脚本）
-    renderComments('community-comments', _giscusConfig || {}).catch(function (err) {
-      console.info('[CommunityEnhanced] giscus 未配置，仅显示聊天室');
-    });
   }
 
   // 暴露到全局
   window.CommunityEnhanced = {
-    renderComments: renderComments,
     mountChat: mountChat,
     unmountChat: unmountChat,
-    /**
-     * 配置 giscus 仓库（部署时调用一次）
-     * @param {Object} config { repo, repoId, category, categoryId, mapping, theme }
-     */
-    configureGiscus: function (config) {
-      _giscusConfig = config || null;
-    },
-    isGiscusLoaded: function () { return _giscusLoaded; },
     isQuikchatLoaded: function () { return _quikchatLoaded; },
     renderCommunityEnhancedPage: renderCommunityEnhancedPage
   };

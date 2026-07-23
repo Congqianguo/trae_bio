@@ -209,7 +209,8 @@ html[data-theme="dark"] .theme-toggle .icon-sun { display: block; }
   top: var(--header-height);
   left: 0;
   right: 0;
-  background: var(--color-surface, #ffffff);
+  background-color: var(--color-surface);
+  background-image: none;
   z-index: 99;
   padding: 16px 20px 24px;
   flex-direction: column;
@@ -252,7 +253,7 @@ html[data-theme="dark"] .theme-toggle .icon-sun { display: block; }
 
 .mobile-nav a:hover,
 .mobile-nav a.active {
-  color: #3a6b4a;
+  color: var(--color-primary, #3a6b4a);
   background: rgba(90, 125, 92, 0.12);
 }
 
@@ -262,9 +263,9 @@ html[data-theme="dark"] .theme-toggle .icon-sun { display: block; }
   display: flex;
   align-items: center;
   justify-content: space-between;
-  color: #2d2d2d;
+  color: var(--color-text, #2d2d2d);
   font-size: 0.875rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-top: 1px solid var(--color-border-light, rgba(255, 255, 255, 0.1));
 }
 
 /* ----- 页面内容区域 ----- */

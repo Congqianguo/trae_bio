@@ -7,7 +7,7 @@
 
 // 版本号策略：与 index.html 中入口文件 app.js 的 ?v= 参数保持一致，
 // 确保每次发布时 Service Worker 缓存与页面加载版本同步刷新。
-var CACHE_VERSION = 'bioquest-20260723d';
+var CACHE_VERSION = 'bioquest-20260723e';
 var CACHE_NAME = 'bioquest-cache-' + CACHE_VERSION;
 
 // 预缓存核心资源（骨架页面）

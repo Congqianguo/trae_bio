@@ -30,6 +30,9 @@ const PAGES = [
       deviceScaleFactor: 1,
       colorScheme: theme === 'dark' ? 'dark' : 'light'
     });
+    // 禁用 Service Worker 避免旧缓存干扰 UI 修复验证
+    if (ctx.serviceWorkers) await ctx.serviceWorkers();
+    await ctx.route('**sw.js', route => route.abort());
     // 预设主题，避免依赖系统偏好
     await ctx.addInitScript((t) => {
       try { localStorage.setItem('bioquest_settings', JSON.stringify({ theme: t })); } catch (e) {}

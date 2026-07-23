@@ -174,7 +174,7 @@ bioquest/
 | PhET 互动模拟 | `/phet-sims` | 8 个 PhET 互动模拟 iframe 嵌入（CC BY 4.0） |
 | 生物动画 | `/bio-animation` | 生物过程动画演示 |
 | 知识图谱 | `/knowledge-graph` | 概念网络可视化（Cytoscape.js） |
-| 🧬 基因组浏览器 | `/genome` | igv.js 交互式基因组浏览，含 8 个竞赛常考基因预设 |
+| 基因组浏览器 | `/genome` | igv.js 交互式基因组浏览，含 8 个竞赛常考基因预设 |
 | 分子结构 (SMILES) | `/smiles` | SMILES → 2D 分子结构绘制（RDKit） |
 | 3D 分子查看 | `/molecules` | 3D 分子查看器，PDB 格式（3Dmol.js） |
 | 手绘画板 | `/sketch` | 手绘风格白板，生物结构草图（Excalidraw） |

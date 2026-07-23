@@ -130,7 +130,7 @@
 
     target.innerHTML =
       '<div style="max-width:1200px;margin:0 auto;padding:24px 20px 80px;">' +
-      '<h1 style="font-family:var(--font-serif,serif);font-size:1.8rem;color:var(--color-deep,#1a3a2a);margin-bottom:8px;">🧬 基因组浏览器</h1>' +
+      '<h1 style="font-family:var(--font-serif,serif);font-size:1.8rem;color:var(--color-deep,#1a3a2a);margin-bottom:8px;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-6px;margin-right:8px"><path d="M4 4c4 4 12 4 16 0M4 20c4-4 12-4 16 0M4 4v16M20 4v16M8 8h8M8 16h8M6 12h12"/></svg>基因组浏览器</h1>' +
       '<p style="color:var(--text-muted,#8a8a8a);font-size:0.9rem;margin-bottom:24px;">' +
         '基于 <a href="https://github.com/igvteam/igv.js" target="_blank" rel="noopener">igv.js</a>（MIT）的交互式基因组可视化，' +
         '支持缩放染色体、查看基因位置、探索遗传变异</p>' +
@@ -165,7 +165,7 @@
 
         // 预设基因快捷入口
         '<div style="border-top:1px solid var(--color-border-light,#ece8e1);padding-top:16px;">' +
-          '<div style="font-size:0.8rem;color:var(--text-muted,#8a8a8a);margin-bottom:10px;">📚 生物竞赛常考基因</div>' +
+          '<div style="font-size:0.8rem;color:var(--text-muted,#8a8a8a);margin-bottom:10px;">生物竞赛常考基因</div>' +
           '<div id="igv-presets" style="display:flex;flex-wrap:wrap;gap:8px;">' +
             PRESET_LOCI.map(function (p) {
               return '<button class="igv-preset-btn" data-locus="' + p.locus + '" data-name="' + p.name + '" ' +
@@ -183,7 +183,7 @@
       '<div id="igv-gene-info" style="background:var(--color-surface-elevated,#f8f5f0);border-left:3px solid var(--color-sage,#5a7d5c);' +
         'padding:12px 16px;margin-bottom:16px;border-radius:0 var(--radius-sm,6px) var(--radius-sm,6px) 0;' +
         'font-size:0.85rem;color:var(--color-text,#2d2d2d);min-height:20px;">' +
-        '💡 点击上方预设基因快速定位，或输入基因座手动跳转。' +
+        '点击上方预设基因快速定位，或输入基因座手动跳转。' +
       '</div>' +
 
       // igv 浏览器容器
@@ -191,7 +191,7 @@
         'border-radius:var(--radius-lg,12px);padding:8px;overflow:hidden;">' +
         '<div id="' + igvContainerId + '" style="width:100%;"></div>' +
         '<div id="igv-loading" style="text-align:center;padding:60px 20px;color:var(--text-muted,#8a8a8a);">' +
-          '<div style="font-size:1.5rem;margin-bottom:8px;">⏳</div>' +
+          '<div style="margin-bottom:8px;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg></div>' +
           '<div>正在加载基因组浏览器（igv.js ~1.5MB）...</div>' +
         '</div>' +
       '</div>' +
@@ -199,7 +199,7 @@
       // 教学说明
       '<div style="margin-top:24px;background:var(--color-surface,#fff);border:1px solid var(--color-border-light,#ece8e1);' +
         'border-radius:var(--radius-lg,12px);padding:20px;">' +
-        '<h3 style="font-family:var(--font-serif,serif);font-size:1.1rem;color:var(--color-deep,#1a3a2a);margin-bottom:12px;">📖 使用指南</h3>' +
+        '<h3 style="font-family:var(--font-serif,serif);font-size:1.1rem;color:var(--color-deep,#1a3a2a);margin-bottom:12px;">使用指南</h3>' +
         '<ul style="margin:0;padding-left:20px;color:var(--text-secondary,#4a4a4a);font-size:0.85rem;line-height:1.8;">' +
           '<li><strong>缩放</strong>：鼠标滚轮或拖选区域放大</li>' +
           '<li><strong>平移</strong>：拖动轨道左右移动</li>' +
@@ -302,7 +302,7 @@
       console.error('[GenomeBrowser] 初始化失败:', err);
       container.innerHTML =
         '<div style="text-align:center;padding:40px;color:var(--color-error,#e53935);">' +
-          '<div style="font-size:2rem;margin-bottom:8px;">⚠️</div>' +
+        '<div style="margin-bottom:8px;"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>' +
           '<div>基因组浏览器加载失败</div>' +
           '<small style="color:var(--text-muted,#8a8a8a);">' + (err.message || err) + '</small>' +
         '</div>';

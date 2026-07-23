@@ -39,10 +39,12 @@
           _loaded = true;
           resolve();
         } else {
+          _loadingPromise = null; // 重置，允许下次重试
           reject(new Error('kaplay.js 加载完成但未暴露 window.kaplay'));
         }
       };
       s.onerror = function () {
+        _loadingPromise = null; // 重置，允许下次重试
         reject(new Error('kaplay.js 加载失败'));
       };
       document.head.appendChild(s);
@@ -108,6 +110,37 @@
   // ============================================================
 
   /**
+   * 在容器内创建/复用一个 <canvas> 元素供 KAPLAY 使用
+   * （KAPLAY 的 `canvas` 选项必须是 HTMLCanvasElement；若直接传 <div> 会报
+   *   `c.canvas.getContext is not a function`）
+   * @param {string} containerId 容器元素 id（通常是 <div>）
+   * @param {number} width 画布逻辑宽度
+   * @param {number} height 画布逻辑高度
+   * @returns {HTMLCanvasElement}
+   */
+  function ensureCanvas(containerId, width, height) {
+    var container = document.getElementById(containerId);
+    if (!container) throw new Error('容器不存在: ' + containerId);
+    width = width || 800;
+    height = height || 600;
+    // 复用已有 canvas（若已是 canvas）
+    var canvas = container.querySelector('canvas');
+    if (!canvas) {
+      canvas = document.createElement('canvas');
+      container.innerHTML = '';
+      container.appendChild(canvas);
+    }
+    canvas.width = width;
+    canvas.height = height;
+    canvas.style.width = '100%';
+    canvas.style.height = 'auto';
+    canvas.style.maxWidth = width + 'px';
+    canvas.style.display = 'block';
+    canvas.style.margin = '0 auto';
+    return canvas;
+  }
+
+  /**
    * 创建带拖拽功能的组件
    * @param {Object} k - kaplay 实例
    * @param {string} label - 显示文字
@@ -153,7 +186,7 @@
     k.add([
       k.text(label, { size: 11 }),
       k.pos(x + 60, y + 22),
-      k.origin('center'),
+      k.anchor('center'),
       k.color(150, 150, 150)
     ]);
     return target;
@@ -174,7 +207,7 @@
       dragOffset.y = mp.y - obj.pos.y;
     });
 
-    k.onMouseUpdate(function () {
+    k.onMouseMove(function () {
       if (!dragging) return;
       var mp = k.mousePos();
       dragging.pos.x = mp.x - dragOffset.x;
@@ -211,12 +244,35 @@
     });
   }
 
+  /**
+   * 创建统一的销毁函数（销毁顺序：定时器 → RAF/事件 → canvas DOM）
+   * @param {Object} k - kaplay 实例
+   * @param {HTMLElement} canvas - canvas 容器元素
+   * @param {Array} timers - 待清理的 setTimeout ID 列表
+   * @returns {Function} destroy 函数
+   */
+  function makeDestroy(k, canvas, timers) {
+    return function () {
+      // 1. 先清除待执行的定时器，避免在销毁后操作已销毁的对象
+      if (timers && timers.length) {
+        for (var i = 0; i < timers.length; i++) {
+          clearTimeout(timers[i]);
+        }
+        timers.length = 0;
+      }
+      // 2. 停止 RAF 循环并移除事件监听（quit 在 frameEnd 时执行清理）
+      //    注意：k.destroy() 是销毁单个游戏对象，k.quit() 才是停止引擎
+      try { k.quit(); } catch (e) {}
+      // 3. 最后移除挂载的 canvas DOM，避免残留
+      try { canvas.innerHTML = ''; } catch (e) {}
+    };
+  }
+
   // ============================================================
   // 游戏 1：细胞结构拼装
   // ============================================================
   function startCellBuilder(containerId, options) {
-    var canvas = document.getElementById(containerId);
-    if (!canvas) throw new Error('容器不存在: ' + containerId);
+    var canvas = ensureCanvas(containerId, 800, 600);
 
     var cellType = options['cell-type'] || 'animal'; // 'plant' | 'animal'
     var isPlant = cellType === 'plant';
@@ -255,13 +311,13 @@
     k.add([
       k.text((isPlant ? '植物' : '动物') + '细胞结构拼装', { size: 22 }),
       k.pos(400, 30),
-      k.origin('center'),
+      k.anchor('center'),
       k.color(26, 58, 42)
     ]);
     k.add([
       k.text('拖拽左侧细胞器到细胞内正确位置', { size: 13 }),
       k.pos(400, 58),
-      k.origin('center'),
+      k.anchor('center'),
       k.color(138, 138, 138)
     ]);
 
@@ -307,7 +363,7 @@
       k.add([
         k.text(o.name, { size: 12 }),
         k.pos(dx + 60, dy + 22),
-        k.origin('center'),
+        k.anchor('center'),
         k.color(26, 58, 42)
       ]);
       draggables.push(d);
@@ -327,16 +383,17 @@
     var scoreLabel = k.add([
       k.text('已放置: 0 / ' + organelles.length, { size: 14 }),
       k.pos(400, 570),
-      k.origin('center'),
+      k.anchor('center'),
       k.color(90, 125, 92)
     ]);
     var hintLabel = k.add([
       k.text('', { size: 12 }),
       k.pos(400, 80),
-      k.origin('center'),
+      k.anchor('center'),
       k.color(232, 168, 48)
     ]);
 
+    var _timers = [];
     enableDrag(k, function (dragged, target) {
       placedCount++;
       scoreLabel.text = '已放置: ' + placedCount + ' / ' + organelles.length;
@@ -352,12 +409,12 @@
         hintLabel.color = k.rgb(232, 168, 48);
       }
       // 3 秒后清除提示
-      setTimeout(function () { hintLabel.text = ''; }, 3000);
+      _timers.push(setTimeout(function () { hintLabel.text = ''; }, 3000));
     });
 
     return {
       kaplay: k,
-      destroy: function () { try { k.destroy(); } catch (e) {} }
+      destroy: makeDestroy(k, canvas, _timers)
     };
   }
 
@@ -365,8 +422,7 @@
   // 游戏 2：人体器官系统拼装
   // ============================================================
   function startOrganSystem(containerId, options) {
-    var canvas = document.getElementById(containerId);
-    if (!canvas) throw new Error('容器不存在: ' + containerId);
+    var canvas = ensureCanvas(containerId, 800, 600);
 
     var system = options['system'] || 'digestive'; // digestive|respiratory|circulatory|nervous
     var systems = {
@@ -431,13 +487,13 @@
     k.add([
       k.text(sysData.title + ' 器官拼装', { size: 22 }),
       k.pos(400, 30),
-      k.origin('center'),
+      k.anchor('center'),
       k.color(26, 58, 42)
     ]);
     k.add([
       k.text('拖拽器官到人体正确解剖位置', { size: 13 }),
       k.pos(400, 58),
-      k.origin('center'),
+      k.anchor('center'),
       k.color(138, 138, 138)
     ]);
 
@@ -474,7 +530,7 @@
       k.add([
         k.text(o.name, { size: 12 }),
         k.pos(dx + 60, dy + 22),
-        k.origin('center'),
+        k.anchor('center'),
         k.color(26, 58, 42)
       ]);
       col++;
@@ -491,16 +547,17 @@
     var scoreLabel = k.add([
       k.text('已放置: 0 / ' + sysData.organs.length, { size: 14 }),
       k.pos(400, 570),
-      k.origin('center'),
+      k.anchor('center'),
       k.color(90, 125, 92)
     ]);
     var hintLabel = k.add([
       k.text('', { size: 12 }),
       k.pos(400, 80),
-      k.origin('center'),
+      k.anchor('center'),
       k.color(232, 168, 48)
     ]);
 
+    var _timers = [];
     enableDrag(k, function (dragged, target) {
       placedCount++;
       scoreLabel.text = '已放置: ' + placedCount + ' / ' + sysData.organs.length;
@@ -515,12 +572,12 @@
         hintLabel.text = '🎉 ' + sysData.title + '拼装完成！';
         hintLabel.color = k.rgb(232, 168, 48);
       }
-      setTimeout(function () { hintLabel.text = ''; }, 3000);
+      _timers.push(setTimeout(function () { hintLabel.text = ''; }, 3000));
     });
 
     return {
       kaplay: k,
-      destroy: function () { try { k.destroy(); } catch (e) {} }
+      destroy: makeDestroy(k, canvas, _timers)
     };
   }
 
@@ -528,8 +585,7 @@
   // 游戏 3：DNA 双螺旋搭建
   // ============================================================
   function startDnaHelix(containerId, options) {
-    var canvas = document.getElementById(containerId);
-    if (!canvas) throw new Error('容器不存在: ' + containerId);
+    var canvas = ensureCanvas(containerId, 800, 600);
 
     // DNA 碱基配对规则：A-T, T-A, G-C, C-G
     var basePairs = [
@@ -563,13 +619,13 @@
     k.add([
       k.text('DNA 双螺旋搭建', { size: 22 }),
       k.pos(400, 30),
-      k.origin('center'),
+      k.anchor('center'),
       k.color(26, 58, 42)
     ]);
     k.add([
       k.text('配对规则：A-T（2氢键）、G-C（3氢键）。拖拽碱基到模板链对应位置', { size: 12 }),
       k.pos(400, 58),
-      k.origin('center'),
+      k.anchor('center'),
       k.color(138, 138, 138)
     ]);
 
@@ -584,29 +640,29 @@
       k.pos(516, 90),
       k.color(196, 149, 106)
     ]);
-    // 标注 5' 和 3' 端
+    // 标注 5' 和 3' 端（双链反向平行：左链 5'→3' 向下，右链 3'→5' 向下）
     k.add([
       k.text("5'", { size: 14 }),
       k.pos(282, 80),
-      k.origin('center'),
+      k.anchor('center'),
       k.color(138, 138, 138)
     ]);
     k.add([
-      k.text("3'", { size: 14 }),
+      k.text("5'", { size: 14 }),
       k.pos(518, 555),
-      k.origin('center'),
+      k.anchor('center'),
       k.color(138, 138, 138)
     ]);
     k.add([
       k.text("3'", { size: 14 }),
       k.pos(282, 555),
-      k.origin('center'),
+      k.anchor('center'),
       k.color(138, 138, 138)
     ]);
     k.add([
-      k.text("5'", { size: 14 }),
+      k.text("3'", { size: 14 }),
       k.pos(518, 80),
-      k.origin('center'),
+      k.anchor('center'),
       k.color(138, 138, 138)
     ]);
 
@@ -628,14 +684,14 @@
       k.add([
         k.text(pair.top, { size: 16 }),
         k.pos(265, y + 15),
-        k.origin('center'),
+        k.anchor('center'),
         k.color(255, 255, 255)
       ]);
       // 氢键虚线
       k.add([
         k.text(pair.top === 'G' || pair.top === 'C' ? '===' : '==', { size: 12 }),
         k.pos(350, y + 15),
-        k.origin('center'),
+        k.anchor('center'),
         k.color(180, 180, 180)
       ]);
       // 右侧目标槽位
@@ -670,7 +726,7 @@
       k.add([
         k.text(baseChar, { size: 16 }),
         k.pos(dx + 15, poolY + 15),
-        k.origin('center'),
+        k.anchor('center'),
         k.color(255, 255, 255)
       ]);
       draggables.push(d);
@@ -680,16 +736,17 @@
     var scoreLabel = k.add([
       k.text('已配对: 0 / ' + basePairs.length, { size: 14 }),
       k.pos(400, 575),
-      k.origin('center'),
+      k.anchor('center'),
       k.color(90, 125, 92)
     ]);
     var hintLabel = k.add([
       k.text('', { size: 12 }),
       k.pos(400, 80),
-      k.origin('center'),
+      k.anchor('center'),
       k.color(232, 168, 48)
     ]);
 
+    var _timers = [];
     enableDrag(k, function (dragged, target) {
       placedCount++;
       scoreLabel.text = '已配对: ' + placedCount + ' / ' + basePairs.length;
@@ -706,12 +763,12 @@
         hintLabel.text = '🎉 DNA 双螺旋搭建完成！';
         hintLabel.color = k.rgb(232, 168, 48);
       }
-      setTimeout(function () { hintLabel.text = ''; }, 3000);
+      _timers.push(setTimeout(function () { hintLabel.text = ''; }, 3000));
     });
 
     return {
       kaplay: k,
-      destroy: function () { try { k.destroy(); } catch (e) {} }
+      destroy: makeDestroy(k, canvas, _timers)
     };
   }
 
@@ -719,8 +776,7 @@
   // 游戏 4：蛋白质合成流程
   // ============================================================
   function startProteinSynth(containerId, options) {
-    var canvas = document.getElementById(containerId);
-    if (!canvas) throw new Error('容器不存在: ' + containerId);
+    var canvas = ensureCanvas(containerId, 800, 600);
 
     // 密码子表（简化版，展示翻译过程）
     // 每个 mRNA 密码子对应一个氨基酸
@@ -746,13 +802,13 @@
     k.add([
       k.text('蛋白质合成流程', { size: 22 }),
       k.pos(400, 30),
-      k.origin('center'),
+      k.anchor('center'),
       k.color(26, 58, 42)
     ]);
     k.add([
       k.text('按正确顺序拖拽步骤卡片到流程线上（从转录到翻译）', { size: 12 }),
       k.pos(400, 58),
-      k.origin('center'),
+      k.anchor('center'),
       k.color(138, 138, 138)
     ]);
 
@@ -766,25 +822,25 @@
     k.add([
       k.text('转录', { size: 14 }),
       k.pos(175, 340),
-      k.origin('center'),
+      k.anchor('center'),
       k.color(70, 130, 180)
     ]);
     k.add([
       k.text('翻译', { size: 14 }),
       k.pos(400, 340),
-      k.origin('center'),
+      k.anchor('center'),
       k.color(255, 140, 0)
     ]);
     k.add([
       k.text('延伸', { size: 14 }),
       k.pos(550, 340),
-      k.origin('center'),
+      k.anchor('center'),
       k.color(138, 43, 226)
     ]);
     k.add([
       k.text('终止', { size: 14 }),
       k.pos(680, 340),
-      k.origin('center'),
+      k.anchor('center'),
       k.color(220, 20, 60)
     ]);
 
@@ -838,13 +894,13 @@
       k.add([
         k.text(step.label, { size: 11 }),
         k.pos(dx + 85, dy + 18),
-        k.origin('center'),
+        k.anchor('center'),
         k.color(255, 255, 255)
       ]);
       k.add([
         k.text(step.desc, { size: 8 }),
         k.pos(dx + 85, dy + 40),
-        k.origin('center'),
+        k.anchor('center'),
         k.color(255, 255, 255)
       ]);
     });
@@ -853,16 +909,17 @@
     var scoreLabel = k.add([
       k.text('已放置: 0 / ' + steps.length, { size: 14 }),
       k.pos(400, 570),
-      k.origin('center'),
+      k.anchor('center'),
       k.color(90, 125, 92)
     ]);
     var hintLabel = k.add([
       k.text('', { size: 12 }),
       k.pos(400, 80),
-      k.origin('center'),
+      k.anchor('center'),
       k.color(232, 168, 48)
     ]);
 
+    var _timers = [];
     enableDrag(k, function (dragged, target) {
       placedCount++;
       scoreLabel.text = '已放置: ' + placedCount + ' / ' + steps.length;
@@ -877,12 +934,12 @@
         hintLabel.text = '🎉 蛋白质合成流程完成！';
         hintLabel.color = k.rgb(232, 168, 48);
       }
-      setTimeout(function () { hintLabel.text = ''; }, 3000);
+      _timers.push(setTimeout(function () { hintLabel.text = ''; }, 3000));
     });
 
     return {
       kaplay: k,
-      destroy: function () { try { k.destroy(); } catch (e) {} }
+      destroy: makeDestroy(k, canvas, _timers)
     };
   }
 

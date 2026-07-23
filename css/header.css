@@ -41,22 +41,8 @@
   flex-shrink: 0;
 }
 
-.auth-btn {
-  padding: 8px 20px;
-  border-radius: 20px;
-  border: none;
-  font-size: 0.85rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  background: linear-gradient(135deg, #3a8c5c, #2d6a47);
-  color: #fff;
-}
-
-.auth-btn:hover {
-  background: linear-gradient(135deg, #2d6a47, #1a3a2a);
-  transform: translateY(-1px);
-}
+/* 注：.auth-btn 样式由 globals.css 统一定义（避免与 globals.css 重复定义导致
+   padding/font-weight 冲突），此处不再覆盖。 */
 
 .hamburger {
   display: flex;

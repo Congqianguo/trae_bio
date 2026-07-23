@@ -8,7 +8,7 @@
   max-width: 1200px;
   margin: 0 auto;
   color: var(--text-primary, #1a2f1d);
-  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif;
+  /* 字体继承 body 的 var(--font-sans)（LXGW WenKai），不再硬编码 -apple-system 栈 */
 }
 
 .lmc-header {

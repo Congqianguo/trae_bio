@@ -228,6 +228,32 @@ const Routes = {
     redirect: '/study',
     redirectFlag: 'lmc'
   },
+  // —— 集成模块路由（对应 js/integrations/*.js，已在 index.html 中通过 defer 预加载） ——
+  '/games': {
+    title: 'kaplay 小游戏',
+    render: 'renderGamesPage',
+    module: 'kaplay-games'
+  },
+  '/sketch': {
+    title: '画板',
+    render: 'renderSketchPadPage',
+    module: 'sketch-pad'
+  },
+  '/smiles': {
+    title: '分子结构 (SMILES)',
+    render: 'renderSmilesPage',
+    module: 'rdkit-viewer'
+  },
+  '/molecules': {
+    title: '3D 分子查看',
+    render: 'renderMoleculesPage',
+    module: 'molecule-viewer'
+  },
+  '/community-enhanced': {
+    title: '社区（增强版）',
+    render: 'renderCommunityEnhancedPage',
+    module: 'community-enhanced'
+  },
 };
 
 /**
@@ -1781,6 +1807,49 @@ function doRouteRender(route, target) {
         break;
       case '/reset-password':
         renderResetPasswordPage(target);
+        break;
+      // —— 集成模块路由（脚本在 index.html 中 defer 预加载，直接调用 window 上暴露的渲染函数） ——
+      case '/games':
+        // kaplay-games.js -> window.renderGamesPage / window.initKaplayGames
+        if (typeof window.renderGamesPage === 'function') {
+          window.renderGamesPage(target);
+        } else {
+          _renderModuleError(target, route, new Error('kaplay-games 模块未加载'));
+        }
+        break;
+      case '/sketch':
+        // sketch-pad.js -> window.renderSketchPadPage
+        if (typeof window.renderSketchPadPage === 'function') {
+          window.renderSketchPadPage(target);
+        } else {
+          _renderModuleError(target, route, new Error('sketch-pad 模块未加载'));
+        }
+        break;
+      case '/smiles':
+        // rdkit-viewer.js -> window.renderSmilesPage
+        if (typeof window.renderSmilesPage === 'function') {
+          window.renderSmilesPage(target);
+        } else {
+          _renderModuleError(target, route, new Error('rdkit-viewer 模块未加载'));
+        }
+        break;
+      case '/molecules':
+        // molecule-viewer.js -> window.renderMoleculesPage
+        if (typeof window.renderMoleculesPage === 'function') {
+          window.renderMoleculesPage(target);
+        } else {
+          _renderModuleError(target, route, new Error('molecule-viewer 模块未加载'));
+        }
+        break;
+      case '/community-enhanced':
+        // community-enhanced.js -> window.initCommunityEnhanced / window.CommunityEnhanced.renderCommunityEnhancedPage
+        if (typeof window.initCommunityEnhanced === 'function') {
+          window.initCommunityEnhanced(route, target);
+        } else if (window.CommunityEnhanced && typeof window.CommunityEnhanced.renderCommunityEnhancedPage === 'function') {
+          window.CommunityEnhanced.renderCommunityEnhancedPage(target);
+        } else {
+          _renderModuleError(target, route, new Error('community-enhanced 模块未加载'));
+        }
         break;
       default:
         target.classList.add('page-content--home');

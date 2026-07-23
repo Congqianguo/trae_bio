@@ -64,42 +64,60 @@
     container.removeAttribute('data-processed');
 
     return new Promise(function (resolve) {
+      // mermaid.parse 检查语法
+      // 10.x：parse(code) 返回 Promise（成功 resolve / 失败 reject，不再同步抛错）
+      // 9.x ：parse(code) 同步抛错，或返回 false 表示语法错误
+      var parseResult;
       try {
-        // mermaid.parse 检查语法
-        var validCode = window.mermaid.parse(code, { suppressErrors: false });
-        if (validCode === false) {
-          container.innerHTML = '<p style="color:var(--color-error);padding:12px;">Mermaid 语法错误</p>';
-          resolve(null);
-          return;
-        }
+        parseResult = window.mermaid.parse(code);
       } catch (parseErr) {
         // 兼容旧版 API：parse 抛错
-        container.innerHTML = '<p style="color:var(--color-error);padding:12px;">Mermaid 语法错误：' + escapeHtml(parseErr.message || '') + '</p>';
+        container.innerHTML = '<p style="color:var(--color-error);padding:12px;">Mermaid 语法错误：' + escapeHtml((parseErr && parseErr.message) || '') + '</p>';
         resolve(null);
         return;
       }
 
-      // 4.x: mermaid.render(id, code) 返回 Promise<{svg}>
-      try {
-        var renderFn = window.mermaid.render;
-        var result = renderFn.call(window.mermaid, diagramId, code);
-        if (result && typeof result.then === 'function') {
-          result.then(function (out) {
-            var svg = out && (out.svg || out);
-            container.innerHTML = svg || '';
-            resolve(svg || null);
-          }).catch(function (err) {
-            container.innerHTML = '<p style="color:var(--color-error);padding:12px;">渲染失败：' + escapeHtml(err.message || '') + '</p>';
-            resolve(null);
-          });
-        } else {
-          // 9.x 同步返回
-          container.innerHTML = result || '';
-          resolve(result || null);
+      // 真正执行渲染的逻辑（语法校验通过后调用）
+      var doRender = function () {
+        try {
+          // mermaid.render(id, code)：10.x 返回 Promise<{svg, bindFunctions}>，9.x 同步返回 SVG 字符串
+          var result = window.mermaid.render.call(window.mermaid, diagramId, code);
+          if (result && typeof result.then === 'function') {
+            result.then(function (out) {
+              var svg = (out && (out.svg || out)) || '';
+              // 插入 DOM 前必须经过 DOMPurify 消毒（mermaid 支持 foreignObject HTML 注入）
+              var safe = sanitizeSvg(svg);
+              container.innerHTML = safe;
+              resolve(safe || null);
+            }).catch(function (err) {
+              container.innerHTML = '<p style="color:var(--color-error);padding:12px;">渲染失败：' + escapeHtml((err && err.message) || '') + '</p>';
+              resolve(null);
+            });
+          } else {
+            // 9.x 同步返回 SVG 字符串
+            var safeSync = sanitizeSvg(result);
+            container.innerHTML = safeSync;
+            resolve(safeSync || null);
+          }
+        } catch (e) {
+          container.innerHTML = '<p style="color:var(--color-error);padding:12px;">渲染异常：' + escapeHtml((e && e.message) || '') + '</p>';
+          resolve(null);
         }
-      } catch (e) {
-        container.innerHTML = '<p style="color:var(--color-error);padding:12px;">渲染异常：' + escapeHtml(e.message || '') + '</p>';
+      };
+
+      if (parseResult && typeof parseResult.then === 'function') {
+        // 10.x：parse 返回 Promise，按 resolve / reject 处理
+        parseResult.then(doRender).catch(function (parseErr) {
+          container.innerHTML = '<p style="color:var(--color-error);padding:12px;">Mermaid 语法错误：' + escapeHtml((parseErr && parseErr.message) || '') + '</p>';
+          resolve(null);
+        });
+      } else if (parseResult === false) {
+        // 9.x：parse 返回 false 表示语法错误
+        container.innerHTML = '<p style="color:var(--color-error);padding:12px;">Mermaid 语法错误</p>';
         resolve(null);
+      } else {
+        // 9.x：parse 成功（返回 undefined / true）
+        doRender();
       }
     });
   }
@@ -164,6 +182,23 @@
     return String(s).replace(/[&<>"]/g, function (c) {
       return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c];
     });
+  }
+
+  /**
+   * 用 DOMPurify 消毒 mermaid 输出的 SVG 字符串
+   * mermaid 支持 <foreignObject> 内嵌 HTML，直接 innerHTML 会有 XSS 风险，
+   * 插入 DOM 前必须经过消毒。依赖：js/vendor/purify.min.js -> window.DOMPurify
+   */
+  function sanitizeSvg(svg) {
+    if (!svg || typeof svg !== 'string') return '';
+    if (typeof window.DOMPurify !== 'undefined' && typeof window.DOMPurify.sanitize === 'function') {
+      return window.DOMPurify.sanitize(svg, {
+        USE_PROFILES: { svg: true, svgFilters: true }
+      });
+    }
+    // 兜底：DOMPurify 未加载时仅剥离 <script>（仍不安全，应确保 DOMPurify 已引入）
+    console.warn('[DiagramRenderer] DOMPurify 未加载，SVG 未经消毒');
+    return svg.replace(/<script[\s\S]*?<\/script>/gi, '');
   }
 
   window.DiagramRenderer = {

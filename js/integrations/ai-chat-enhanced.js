@@ -40,26 +40,13 @@
     ]).then(function () {
       _markedLoaded = true;
       _hljsLoaded = true;
-      // 配置 marked：禁用 HTML 注入，使用 highlight.js 高亮代码
+      // 配置 marked：开启 gfm（支持任务列表）、breaks
+      // 注意：marked v18 已移除 headerIds/mangle/highlight 选项（设置不报错但不生效），
+      // 代码高亮改由渲染后用 hljs.highlightElement 对 <pre><code> 做后处理（见 doRender/renderMarkdown）
       if (window.marked && typeof window.marked.setOptions === 'function') {
         window.marked.setOptions({
           breaks: true,
-          gfm: true,
-          headerIds: false,
-          mangle: false,
-          highlight: function (code, lang) {
-            if (window.hljs && lang && window.hljs.getLanguage(lang)) {
-              try {
-                return window.hljs.highlight(code, { language: lang }).value;
-              } catch (e) {}
-            }
-            if (window.hljs) {
-              try {
-                return window.hljs.highlightAuto(code).value;
-              } catch (e) {}
-            }
-            return code;
-          }
+          gfm: true
         });
       }
     }).catch(function (err) {
@@ -112,12 +99,16 @@
           // 可选：用 DOMPurify 消毒（如果已加载）
           if (opts.sanitize !== false && typeof window.DOMPurify !== 'undefined') {
             html = window.DOMPurify.sanitize(html, {
+              // input 标签用于 GFM 任务列表（- [ ] xxx），必须允许 type/disabled/checked
               ALLOWED_TAGS: ['p','br','strong','em','u','s','sup','sub','ul','ol','li',
                 'table','thead','tbody','tr','td','th','img','a','h1','h2','h3','h4','h5','h6',
-                'blockquote','pre','code','span','div','hr','del','ins','mark'],
-              ALLOWED_ATTR: ['href','src','alt','title','class','target','rel']
+                'blockquote','pre','code','span','div','hr','del','ins','mark','input'],
+              ALLOWED_ATTR: ['href','src','alt','title','class','target','rel',
+                'type','disabled','checked']
             });
           }
+          // 判断是否跟随滚动（用户上滚阅读时暂停，滚回底部后自动恢复）
+          var shouldAutoScroll = _isNearBottom(el);
           el.innerHTML = html;
           // 高亮所有 code 块
           if (window.hljs) {
@@ -126,7 +117,9 @@
             });
           }
           // 自动滚动到底部
-          el.scrollTop = el.scrollHeight;
+          if (shouldAutoScroll) {
+            el.scrollTop = el.scrollHeight;
+          }
         } catch (e) {
           console.warn('[AIChatEnhanced] markdown 渲染失败:', e);
           // 失败时直接显示纯文本
@@ -211,10 +204,12 @@
         if (!opts || opts.sanitize !== false) {
           if (typeof window.DOMPurify !== 'undefined') {
             html = window.DOMPurify.sanitize(html, {
+              // input 标签用于 GFM 任务列表（- [ ] xxx），必须允许 type/disabled/checked
               ALLOWED_TAGS: ['p','br','strong','em','u','s','sup','sub','ul','ol','li',
                 'table','thead','tbody','tr','td','th','img','a','h1','h2','h3','h4','h5','h6',
-                'blockquote','pre','code','span','div','hr','del','ins','mark'],
-              ALLOWED_ATTR: ['href','src','alt','title','class','target','rel']
+                'blockquote','pre','code','span','div','hr','del','ins','mark','input'],
+              ALLOWED_ATTR: ['href','src','alt','title','class','target','rel',
+                'type','disabled','checked']
             });
           }
         }
@@ -246,6 +241,15 @@
     el.querySelectorAll('pre code').forEach(function (block) {
       try { window.hljs.highlightElement(block); } catch (e) {}
     });
+  }
+
+  /**
+   * 判断容器是否贴近底部（用于决定是否自动跟随滚动）
+   * 阈值 150px：用户上滚阅读时停止自动滚动，滚回底部后自动恢复跟随
+   */
+  function _isNearBottom(el) {
+    var distance = el.scrollHeight - el.scrollTop - el.clientHeight;
+    return distance < 150;
   }
 
   function _escapeHtml(str) {

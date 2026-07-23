@@ -23,6 +23,17 @@
     var v = container._bioquestViewer;
     if (v) {
       try { if (typeof v.clear === 'function') v.clear(); } catch (e) {}
+      // 主动释放 WebGL context，防止多次进出页面耗尽 GPU 资源
+      try {
+        var canvas = container.querySelector('canvas');
+        if (canvas) {
+          var gl = canvas.getContext('webgl2') || canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+          if (gl) {
+            var loseExt = gl.getExtension('WEBGL_lose_context');
+            if (loseExt && typeof loseExt.loseContext === 'function') loseExt.loseContext();
+          }
+        }
+      } catch (e) {}
       container._bioquestViewer = null;
     }
     container.innerHTML = '';
@@ -42,7 +53,7 @@
     var style = opts.style || 'cartoon';
     var bgColor = opts.bgColor || '#faf7f2';
 
-    destroyViewer(container);
+    destroyViewer(container); // 防止重复挂载到同一容器：先清理旧 viewer 及 WebGL context
     container.style.position = 'relative';
 
     try {
@@ -70,7 +81,13 @@
           var hasAtoms = false;
           try {
             var m = viewer.getModel();
-            hasAtoms = !!(m && m.numAtoms && m.numAtoms() > 0);
+            // 3Dmol API：模型数据存在 m.atoms 数组（无 numAtoms() 方法）
+            if (m) {
+              if (Array.isArray(m.atoms)) hasAtoms = m.atoms.length > 0;
+              else if (typeof m.selectedAtoms === 'function') {
+                hasAtoms = m.selectedAtoms({}).length > 0;
+              }
+            }
           } catch (e) {}
 
           if (!hasAtoms) {
@@ -150,6 +167,12 @@
           '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">' +
             '<h3 id="molecule-modal-title" style="font-family:var(--font-serif,serif);font-size:1.2rem;color:var(--color-deep,#1a3a2a);"></h3>' +
             '<button id="molecule-close-btn" style="background:none;border:none;font-size:1.5rem;cursor:pointer;">×</button>' +
+          '</div>' +
+          '<div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap;">' +
+            '<button class="mol-style-btn" data-style="cartoon" style="padding:6px 12px;border:1px solid var(--border-light,#ece8e1);background:var(--surface-primary,#fff);border-radius:6px;cursor:pointer;font-size:0.85rem;">卡通</button>' +
+            '<button class="mol-style-btn" data-style="stick" style="padding:6px 12px;border:1px solid var(--border-light,#ece8e1);background:var(--surface-primary,#fff);border-radius:6px;cursor:pointer;font-size:0.85rem;">球棍</button>' +
+            '<button class="mol-style-btn" data-style="line" style="padding:6px 12px;border:1px solid var(--border-light,#ece8e1);background:var(--surface-primary,#fff);border-radius:6px;cursor:pointer;font-size:0.85rem;">线框</button>' +
+            '<button class="mol-style-btn" data-style="sphere" style="padding:6px 12px;border:1px solid var(--border-light,#ece8e1);background:var(--surface-primary,#fff);border-radius:6px;cursor:pointer;font-size:0.85rem;">空间填充</button>' +
           '</div>' +
           '<div id="molecule-3d-container" style="width:100%;height:500px;background:#faf7f2;border-radius:8px;"></div>' +
         '</div>' +

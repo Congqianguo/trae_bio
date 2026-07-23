@@ -1,6 +1,6 @@
 /**
  * BioQuest — Excalidraw 手绘白板集成模块
- * 依赖顺序：React → jsx-runtime polyfill → ReactDOM → Excalidraw
+ * 依赖顺序：React → ReactDOM → jsx-runtime polyfill → Excalidraw
  * 全部懒加载，仅在用户首次访问手绘页时按顺序注入
  */
 (function () {
@@ -31,6 +31,7 @@
 
     LOADING_PROMISE = (function () {
       // 顺序加载，避免 React 未就绪时 Excalidraw 注册失败
+      // polyfill 必须在 react 与 react-dom 之后加载
       var chain = Promise.resolve();
       if (!LOADED.react) {
         chain = chain.then(function () {
@@ -40,20 +41,20 @@
           LOADED.react = true;
         });
       }
-      if (!LOADED.jsx) {
-        chain = chain.then(function () {
-          return loadScript(VENDOR_BASE + 'react-jsx-runtime-polyfill.js?v=' + V);
-        }).then(function () {
-          if (typeof window.ReactJSXRuntime === 'undefined') throw new Error('jsx-runtime polyfill 未挂载');
-          LOADED.jsx = true;
-        });
-      }
       if (!LOADED.reactDom) {
         chain = chain.then(function () {
           return loadScript(VENDOR_BASE + 'react-dom.production.min.js?v=' + V);
         }).then(function () {
           if (typeof window.ReactDOM === 'undefined') throw new Error('ReactDOM 未挂载');
           LOADED.reactDom = true;
+        });
+      }
+      if (!LOADED.jsx) {
+        chain = chain.then(function () {
+          return loadScript(VENDOR_BASE + 'react-jsx-runtime-polyfill.js?v=' + V);
+        }).then(function () {
+          if (typeof window.ReactJSXRuntime === 'undefined') throw new Error('jsx-runtime polyfill 未挂载');
+          LOADED.jsx = true;
         });
       }
       if (!LOADED.excalidraw) {
@@ -107,7 +108,8 @@
       var currentData = opts.initialData || null;
       var currentTheme = 'light';
 
-      var ref = React.createRef();
+      // Excalidraw 不接收 ref，需通过 excalidrawAPI 回调拿到命令式 API
+      var excalidrawApi = null;
       var handleChange = function (elements, appState, files) {
         currentData = { elements: elements, appState: appState, files: files };
         if (typeof opts.onChange === 'function') {
@@ -118,7 +120,12 @@
       var initialProps = {
         initialData: opts.initialData || undefined,
         onChange: handleChange,
-        UIOptions: opts.UIOptions || { canvasActions: { export: true, saveToActiveFile: false } }
+        excalidrawAPI: function (api) { excalidrawApi = api; },
+        // UIOptions.canvasActions.* 在 Excalidraw 中需要对象形式：
+        //   { saveFileToDisk: boolean } 或 { saveToActiveFile: boolean }
+        // 不能直接传 boolean（旧版本接受 boolean，新版会报
+        //   "Cannot create property 'saveFileToDisk' on boolean 'true'"）
+        // 这里直接省略 UIOptions，使用 Excalidraw 默认配置（导出/保存均启用）
       };
 
       var element = React.createElement(Excalidraw, initialProps, null);
@@ -137,10 +144,18 @@
       return {
         setTheme: function (theme) {
           currentTheme = theme === 'dark' ? 'dark' : 'light';
-          // Excalidraw 通过 appState 切换主题，需重新渲染
+          // Excalidraw 通过 updateScene 切换 appState 主题
           try {
-            if (ref.current && typeof ref.current.updateScene === 'function') {
-              ref.current.updateScene({ appState: { theme: currentTheme } });
+            if (excalidrawApi && typeof excalidrawApi.updateScene === 'function') {
+              excalidrawApi.updateScene({ appState: { theme: currentTheme } });
+            }
+          } catch (e) {}
+        },
+        clear: function () {
+          // 通过 Excalidraw API 清空画布元素，无需重新挂载
+          try {
+            if (excalidrawApi && typeof excalidrawApi.updateScene === 'function') {
+              excalidrawApi.updateScene({ elements: [] });
             }
           } catch (e) {}
         },
@@ -169,7 +184,8 @@
 
   function unmount(container) {
     if (!container) return;
-    if (_mountedRoot && _mountedRoot.parent === container) {
+    // _mountedRoot 为模块级单例：无论目标容器是否一致，都先释放旧 root，避免多次挂载泄漏
+    if (_mountedRoot) {
       try {
         if (_mountedRoot.root && typeof _mountedRoot.root.unmount === 'function') {
           _mountedRoot.root.unmount();
@@ -178,6 +194,10 @@
           try { window.ReactDOM && window.ReactDOM.unmountComponentAtNode(_mountedRoot.container); } catch (e) {}
         }
       } catch (e) {}
+      // 若旧 root 挂在别的容器上，一并清空其 DOM
+      if (_mountedRoot.parent && _mountedRoot.parent !== container) {
+        try { _mountedRoot.parent.innerHTML = ''; } catch (e) {}
+      }
       _mountedRoot = null;
     }
     container.innerHTML = '';
@@ -221,9 +241,9 @@
     var clearBtn = pageEl.querySelector('#sketch-clear-btn');
     if (clearBtn) {
       clearBtn.addEventListener('click', function () {
-        if (instance) {
-          // 重新挂载即可清空
-          mount('sketch-pad-container', {});
+        if (instance && typeof instance.clear === 'function') {
+          // 通过 Excalidraw API 清空画布，避免重新挂载
+          instance.clear();
         }
       });
     }

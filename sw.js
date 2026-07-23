@@ -55,6 +55,7 @@ var CORE_ASSETS = [
   './js/vendor/jszip.min.js',        // JSZip (MIT): ZIP 压缩
   './js/vendor/mammoth.browser.min.js', // mammoth.js (BSD-2): Word→HTML
   './js/vendor/popper.min.js',       // Popper.js (MIT): tooltip 定位
+  './js/vendor/d3.min.js',           // d3 (BSD-3): cal-heatmap 4.x 依赖
   './js/vendor/cal-heatmap.min.js',  // cal-heatmap (MIT): 学习热力图
   './js/vendor/cal-heatmap.css',     // cal-heatmap 样式
   './js/vendor/pdf.min.js',          // PDF.js (Apache-2.0): PDF 渲染

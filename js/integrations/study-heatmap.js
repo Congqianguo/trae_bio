@@ -40,14 +40,16 @@
     var theme = opts.theme || 'light';
     var baseColor = opts.color || '#4a7c59';
 
-    // 转换为 cal-heatmap 数据格式
-    var dataSource = {};
+    // 转换为 cal-heatmap 4.x 数据格式：[{date: <ms 时间戳>, value: <数值>}, ...]
+    // 注意：4.x 的 getDatas 仅接受 URL 字符串或数组，普通对象会被静默丢弃；
+    //       数组元素中 date 字段需为毫秒时间戳（内部经 dayjs(ms) 解析）
+    var dataSource = [];
     if (data && typeof data === 'object') {
       Object.keys(data).forEach(function (date) {
-        // 转为时间戳（秒）
+        // Date.parse 返回毫秒时间戳
         var ts = Date.parse(date);
         if (!isNaN(ts)) {
-          dataSource[Math.floor(ts / 1000)] = data[date];
+          dataSource.push({ date: ts, value: data[date] });
         }
       });
     }
@@ -64,23 +66,14 @@
         darkenColor(baseColor, 20)
       ];
 
-      var painter;
-      // cal-heatmap 4.x API
-      if (typeof window.CalendarLabel !== 'undefined') {
-        painter = {
-          cal: cal,
-          destroy: function () {
-            try { cal.destroy(); } catch (e) {}
-          }
-        };
-      } else {
-        painter = {
-          cal: cal,
-          destroy: function () {
-            try { cal.destroy(); } catch (e) {}
-          }
-        };
-      }
+      // cal-heatmap 4.x：CalendarLabel 已移除（3.x API），如需日历标签需单独引入
+      // cal-heatmap-plugin-calendar-label 插件，此处不再引用。
+      var painter = {
+        cal: cal,
+        destroy: function () {
+          try { cal.destroy(); } catch (e) {}
+        }
+      };
 
       // 4.x: cal.paint({ range, domain, subDomain, data, ... })
       cal.paint({

@@ -6,6 +6,27 @@
 (function () {
   'use strict';
 
+  // 跟踪进行中的 RAF / setTimeout，便于 destroy 时统一清理
+  // （多次触发动画时取消上一轮旧 RAF，避免循环泄漏）
+  var _rafIds = [];
+  var _timeoutIds = [];
+
+  function trackRaf(id) { _rafIds.push(id); return id; }
+  function trackTimeout(id) { _timeoutIds.push(id); return id; }
+
+  // 取消所有进行中的 RAF 并清除未触发的 setTimeout
+  function clearAll() {
+    var i;
+    for (i = 0; i < _rafIds.length; i++) {
+      try { cancelAnimationFrame(_rafIds[i]); } catch (e) {}
+    }
+    _rafIds = [];
+    for (i = 0; i < _timeoutIds.length; i++) {
+      try { clearTimeout(_timeoutIds[i]); } catch (e) {}
+    }
+    _timeoutIds = [];
+  }
+
   function ensureConfetti() {
     if (typeof window.confetti !== 'function') {
       console.warn('[QuizCelebration] canvas-confetti 未加载');
@@ -76,9 +97,13 @@
   function perfectScore(opts) {
     if (!ensureConfetti()) return;
     opts = opts || {};
+
+    // 重新触发时先取消上一轮的 RAF / setTimeout，避免循环泄漏
+    clearAll();
+
     var end = Date.now() + 1500;  // 持续 1.5 秒
 
-    // 中央上升粒子
+    // 中央上升粒子（保存 RAF id 以便销毁时取消）
     (function frame() {
       burst({
         particleCount: 5,
@@ -89,18 +114,18 @@
         colors: PALETTE_PERFECT
       });
       if (Date.now() < end) {
-        requestAnimationFrame(frame);
+        trackRaf(requestAnimationFrame(frame));
       }
     })();
 
     // 左右两侧礼花
-    setTimeout(function () {
+    trackTimeout(setTimeout(function () {
       burst({ particleCount: 60, spread: 80, origin: { x: 0, y: 0.6 }, colors: PALETTE_GOLD });
       burst({ particleCount: 60, spread: 80, origin: { x: 1, y: 0.6 }, colors: PALETTE_GOLD });
-    }, 300);
+    }, 300));
 
     // 顶部下落（彩纸）
-    setTimeout(function () {
+    trackTimeout(setTimeout(function () {
       try {
         var end2 = Date.now() + 800;
         (function frame2() {
@@ -117,10 +142,10 @@
             shapes: ['circle', 'square'],
             zIndex: 9999
           });
-          if (Date.now() < end2) requestAnimationFrame(frame2);
+          if (Date.now() < end2) trackRaf(requestAnimationFrame(frame2));
         })();
       } catch (e) {}
-    }, 600);
+    }, 600));
   }
 
   /**
@@ -139,12 +164,20 @@
     setTimeout(function () { burst({ particleCount: 50, angle: 120, spread: 70, origin: { x: 1, y: 0.7 } }); }, 400);
   }
 
+  // 销毁：取消所有进行中的 RAF / setTimeout（供切页 / 卸载时调用）
+  function destroy() {
+    clearAll();
+  }
+
+  // 注：canvas-confetti 复用 window.confetti 全局单例，未每次 new；
+  // 本模块未使用 GSAP，无 timeline 需 kill。
   window.QuizCelebration = {
     celebrate: celebrate,
     perfectScore: perfectScore,
     streak: streak,
     goalAchieved: goalAchieved,
     burst: burst,
-    isAvailable: ensureConfetti
+    isAvailable: ensureConfetti,
+    destroy: destroy
   };
 })();

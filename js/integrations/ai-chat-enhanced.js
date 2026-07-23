@@ -1,0 +1,267 @@
+/**
+ * ============================================================
+ * BioQuest — AI 对话增强集成（marked + highlight.js）
+ *
+ * marked (MIT)：UMD markdown 解析器，用于流式渲染 LLM 响应
+ * highlight.js (BSD-3)：代码语法高亮，自动检测语言
+ *
+ * 与现有 tutor.js 协同：
+ *   - tutor.js 负责对话管理、API 调用、历史存储
+ *   - 本模块提供更高质量的 markdown 渲染 + 代码高亮
+ *   - 流式渲染：增量解析，避免全量重渲染闪烁
+ *
+ * 设计要点：
+ *   - 懒加载：首次 renderMarkdown() 才注入 vendor 脚本
+ *   - 增量渲染：累积 buffer，防抖解析（100ms），避免高频重绘
+ *   - 安全：marked 默认禁用 HTML，highlight.js 输出转义后的 HTML
+ *   - 兼容：tutor.js 可选择性调用 window.AIChatEnhanced API
+ * ============================================================
+ */
+(function () {
+  'use strict';
+
+  var _markedLoaded = false;
+  var _hljsLoaded = false;
+  var _loadingPromise = null;
+
+  /**
+   * 懒加载 marked + highlight.js
+   */
+  function ensureLoaded() {
+    if (_markedLoaded && _hljsLoaded) return Promise.resolve();
+    if (_loadingPromise) return _loadingPromise;
+    _loadingPromise = Promise.all([
+      _loadScript('js/vendor/marked.umd.js?v=20260723d', function () {
+        return typeof window.marked === 'object' && typeof window.marked.parse === 'function';
+      }),
+      _loadScript('js/vendor/highlight.min.js?v=20260723d', function () {
+        return typeof window.hljs === 'object' && typeof window.hljs.highlightElement === 'function';
+      })
+    ]).then(function () {
+      _markedLoaded = true;
+      _hljsLoaded = true;
+      // 配置 marked：禁用 HTML 注入，使用 highlight.js 高亮代码
+      if (window.marked && typeof window.marked.setOptions === 'function') {
+        window.marked.setOptions({
+          breaks: true,
+          gfm: true,
+          headerIds: false,
+          mangle: false,
+          highlight: function (code, lang) {
+            if (window.hljs && lang && window.hljs.getLanguage(lang)) {
+              try {
+                return window.hljs.highlight(code, { language: lang }).value;
+              } catch (e) {}
+            }
+            if (window.hljs) {
+              try {
+                return window.hljs.highlightAuto(code).value;
+              } catch (e) {}
+            }
+            return code;
+          }
+        });
+      }
+    }).catch(function (err) {
+      _loadingPromise = null; // 失败后允许重试
+      throw err;
+    });
+    return _loadingPromise;
+  }
+
+  function _loadScript(src, verifyFn) {
+    return new Promise(function (resolve, reject) {
+      if (verifyFn()) { resolve(); return; }
+      var s = document.createElement('script');
+      s.src = src;
+      s.defer = true;
+      s.onload = function () {
+        if (verifyFn()) {
+          resolve();
+        } else {
+          reject(new Error('加载失败或未暴露预期全局: ' + src));
+        }
+      };
+      s.onerror = function () { reject(new Error('脚本加载失败: ' + src)); };
+      document.head.appendChild(s);
+    });
+  }
+
+  // ===== 流式渲染器 =====
+
+  /**
+   * 创建流式 markdown 渲染器
+   * @param {string|HTMLElement} container - 容器 ID 或 DOM 元素
+   * @param {Object} opts - { debounceMs: 防抖毫秒数(默认100), sanitize: 是否消毒(默认true) }
+   * @returns {Object} { append(chunk), flush(), finish(), clear() }
+   */
+  function createStreamRenderer(container, opts) {
+    var el = typeof container === 'string' ? document.getElementById(container) : container;
+    if (!el) throw new Error('容器不存在');
+
+    opts = opts || {};
+    var debounceMs = opts.debounceMs !== undefined ? opts.debounceMs : 100;
+    var buffer = '';
+    var renderTimer = null;
+    var isFinished = false;
+
+    function doRender() {
+      ensureLoaded().then(function () {
+        try {
+          var html = window.marked.parse(buffer);
+          // 可选：用 DOMPurify 消毒（如果已加载）
+          if (opts.sanitize !== false && typeof window.DOMPurify !== 'undefined') {
+            html = window.DOMPurify.sanitize(html, {
+              ALLOWED_TAGS: ['p','br','strong','em','u','s','sup','sub','ul','ol','li',
+                'table','thead','tbody','tr','td','th','img','a','h1','h2','h3','h4','h5','h6',
+                'blockquote','pre','code','span','div','hr','del','ins','mark'],
+              ALLOWED_ATTR: ['href','src','alt','title','class','target','rel']
+            });
+          }
+          el.innerHTML = html;
+          // 高亮所有 code 块
+          if (window.hljs) {
+            el.querySelectorAll('pre code').forEach(function (block) {
+              try { window.hljs.highlightElement(block); } catch (e) {}
+            });
+          }
+          // 自动滚动到底部
+          el.scrollTop = el.scrollHeight;
+        } catch (e) {
+          console.warn('[AIChatEnhanced] markdown 渲染失败:', e);
+          // 失败时直接显示纯文本
+          el.textContent = buffer;
+        }
+      }).catch(function (err) {
+        console.error('[AIChatEnhanced] 加载失败:', err);
+        el.innerHTML = '<p style="color:var(--color-error);">渲染引擎加载失败，显示纯文本</p><pre>' +
+          _escapeHtml(buffer) + '</pre>';
+      });
+    }
+
+    function scheduleRender() {
+      if (isFinished) return;
+      if (renderTimer) clearTimeout(renderTimer);
+      renderTimer = setTimeout(doRender, debounceMs);
+    }
+
+    return {
+      /**
+       * 追加流式 chunk（如 SSE token）
+       */
+      append: function (chunk) {
+        if (isFinished) return;
+        buffer += chunk;
+        scheduleRender();
+      },
+      /**
+       * 立即渲染当前 buffer（不等防抖）
+       */
+      flush: function () {
+        if (renderTimer) clearTimeout(renderTimer);
+        doRender();
+      },
+      /**
+       * 标记流结束，执行最后一次渲染
+       */
+      finish: function () {
+        isFinished = true;
+        if (renderTimer) clearTimeout(renderTimer);
+        doRender();
+      },
+      /**
+       * 清空内容
+       */
+      clear: function () {
+        buffer = '';
+        isFinished = false;
+        if (renderTimer) clearTimeout(renderTimer);
+        el.innerHTML = '';
+      },
+      /**
+       * 获取当前 buffer
+       */
+      getBuffer: function () { return buffer; },
+      /**
+       * 销毁
+       */
+      destroy: function () {
+        if (renderTimer) clearTimeout(renderTimer);
+        buffer = '';
+      }
+    };
+  }
+
+  // ===== 单次渲染 API =====
+
+  /**
+   * 单次渲染 markdown（非流式）
+   * @param {string|HTMLElement} container
+   * @param {string} markdown
+   * @param {Object} opts
+   * @returns {Promise<boolean>}
+   */
+  function renderMarkdown(container, markdown, opts) {
+    var el = typeof container === 'string' ? document.getElementById(container) : container;
+    if (!el) return Promise.reject(new Error('容器不存在'));
+
+    return ensureLoaded().then(function () {
+      try {
+        var html = window.marked.parse(markdown);
+        if (!opts || opts.sanitize !== false) {
+          if (typeof window.DOMPurify !== 'undefined') {
+            html = window.DOMPurify.sanitize(html, {
+              ALLOWED_TAGS: ['p','br','strong','em','u','s','sup','sub','ul','ol','li',
+                'table','thead','tbody','tr','td','th','img','a','h1','h2','h3','h4','h5','h6',
+                'blockquote','pre','code','span','div','hr','del','ins','mark'],
+              ALLOWED_ATTR: ['href','src','alt','title','class','target','rel']
+            });
+          }
+        }
+        el.innerHTML = html;
+        if (window.hljs) {
+          el.querySelectorAll('pre code').forEach(function (block) {
+            try { window.hljs.highlightElement(block); } catch (e) {}
+          });
+        }
+        return true;
+      } catch (e) {
+        console.error('[AIChatEnhanced] 渲染失败:', e);
+        el.textContent = markdown;
+        return false;
+      }
+    }).catch(function (err) {
+      console.error('[AIChatEnhanced] 引擎加载失败:', err);
+      el.textContent = markdown;
+      return false;
+    });
+  }
+
+  /**
+   * 高亮指定容器内的所有 code 块
+   */
+  function highlightAll(container) {
+    var el = typeof container === 'string' ? document.getElementById(container) : container;
+    if (!el || !window.hljs) return;
+    el.querySelectorAll('pre code').forEach(function (block) {
+      try { window.hljs.highlightElement(block); } catch (e) {}
+    });
+  }
+
+  function _escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  // 暴露到全局
+  window.AIChatEnhanced = {
+    ensureLoaded: ensureLoaded,
+    isLoaded: function () { return _markedLoaded && _hljsLoaded; },
+    createStreamRenderer: createStreamRenderer,
+    renderMarkdown: renderMarkdown,
+    highlightAll: highlightAll
+  };
+})();

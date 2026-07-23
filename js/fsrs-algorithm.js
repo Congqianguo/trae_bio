@@ -110,7 +110,7 @@
 
     return {
       stability: tsCard.stability || 0,
-      difficulty: tsCard.difficulty || 5,
+      difficulty: tsCard.difficulty != null ? tsCard.difficulty : 5,
       retrievability: retrievability,
       interval: tsCard.scheduled_days || 0,
       dueDate: tsCard.due ? tsCard.due.getTime() : now.getTime(),
@@ -193,7 +193,8 @@
       difficulty: 5,
       lastReview: 0,
       repetitions: 0,
-      lapses: 0
+      lapses: 0,
+      dueDate: Date.now()
     };
 
     var newState = fsrsSchedule(current, rating, Date.now());

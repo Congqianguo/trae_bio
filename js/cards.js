@@ -144,7 +144,7 @@
       repetitions: newState.repetitions,
       lapses: newState.lapses,
       easeFactor: cardProgress.easeFactor || DEFAULT_EASE_FACTOR,
-      version: 'fsrs45'
+      version: 'ts-fsrs'
     };
   }
 

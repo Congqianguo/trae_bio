@@ -75,12 +75,13 @@
 
   function canUse() {
     var cfg = loadConfig();
+    var data = getUsage();
+    // 即使无自定义 Key（使用后端），也检查每日上限
+    if (data.count >= 100) return { ok: false, reason: '今日 AI 调用已达上限（100 次），明日 0:00 重置' };
     if (!cfg.apiKey) {
       // 无自定义 Key 时，若后端 server.py 在运行则用之，否则提示配置
       return { ok: true, useBackend: true };
     }
-    var data = getUsage();
-    if (data.count >= 100) return { ok: false, reason: '今日 AI 调用已达上限（100 次），明日 0:00 重置' };
     return { ok: true, useBackend: false, config: cfg };
   }
 

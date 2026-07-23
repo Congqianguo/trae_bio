@@ -1492,6 +1492,11 @@ const ALL_BOOKS = [
   }
 ];
 
+// 暴露到全局，供 admin.js 安全读取（替代 eval/fetch+正则解析）
+if (typeof window !== 'undefined') {
+  window.ALL_BOOKS = ALL_BOOKS;
+}
+
 // 当前选择的书
 let currentBookIndex = 0;
 

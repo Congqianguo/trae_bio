@@ -243,7 +243,28 @@ function _discMarkdown(text) {
   // 先提取 SVG 代码块和行内 SVG，避免被转义
   var svgBlocks = [];
   function stashSvg(svg) {
+    // 安全处理：移除所有事件处理器属性（onload, onclick, onbegin 等）和 script 标签
     svg = svg.replace(/<script[\s\S]*?<\/script>/gi, '');
+    svg = svg.replace(/<script[^>]*>/gi, ''); // 移除未闭合的 <script>
+    // 移除事件处理器：兼容 on 前面是空格、斜杠、换行等情况
+    svg = svg.replace(/[\s\/"']on\w+\s*=\s*"[^"]*"/gi, ''); // 双引号事件
+    svg = svg.replace(/[\s\/"']on\w+\s*=\s*'[^']*'/gi, '');  // 单引号事件
+    svg = svg.replace(/[\s\/"']on\w+\s*=\s*[^\s>]+/gi, '');    // 无引号事件
+    // 移除 SMIL 动画中可能注入 javascript: 的属性
+    svg = svg.replace(/<set\s[^>]*attributeName\s*=\s*["']?(?:href|xlink:href)["']?[^>]*>/gi, '');
+    svg = svg.replace(/<animate\s[^>]*attributeName\s*=\s*["']?(?:href|xlink:href)["']?[^>]*>/gi, '');
+    svg = svg.replace(/<(?:set|animate)\s[^>]*to\s*=\s*["']?\s*javascript:[^"']*["']?[^>]*>/gi, '');
+    svg = svg.replace(/<(?:set|animate)\s[^>]*to\s*=\s*["']?\s*data:(?!image\/)[^"']*["']?[^>]*>/gi, '');
+    // 移除 javascript: URI（href 和 xlink:href）— 先解码 HTML 实体再匹配
+    // 攻击者可用 &#106;avascript: 绕过字面匹配，因此先解码
+    svg = svg.replace(/&#(\d+);/g, function(m, n) { return String.fromCharCode(parseInt(n, 10)); })
+            .replace(/&#x([0-9a-f]+);/gi, function(m, n) { return String.fromCharCode(parseInt(n, 16)); })
+            .replace(/&colon;/gi, ':');
+    // 解码后再过滤 javascript: 和 data:
+    svg = svg.replace(/(href|xlink:href)\s*=\s*["']?\s*javascript:/gi, '$1="');
+    svg = svg.replace(/(href|xlink:href)\s*=\s*["']?\s*data:(?!image\/)/gi, '$1="');
+    // 移除 foreignObject（可嵌入任意 HTML/script）
+    svg = svg.replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi, '');
     var idx = svgBlocks.length;
     svgBlocks.push(svg);
     return '\u0000SVG' + idx + '\u0000';

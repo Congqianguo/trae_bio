@@ -1552,7 +1552,7 @@ def retag_all_questions():
 
 # ========== 管理员授权 & Vision 模型选择 ==========
 
-# Admin 密钥哈希：与 js/admin.js 的 ADMIN_KEY_HASH (默认密钥 huanxiang_2026) 保持一致
+# Admin 密钥哈希：与 js/admin.js 的 ADMIN_KEY_HASH 保持一致（请通过 adminLogin 修改密钥）
 ADMIN_KEY_HASH_HEX = "d090ea0a3c226b0afb5fa7d86dce875dd63434b1e9bd6dc804ea9bf55a38f57b"
 
 

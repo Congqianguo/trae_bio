@@ -8,7 +8,7 @@
       },
       "/dashboard": {
         "pe": 0,
-        "ce": 1
+        "ce": 0
       },
       "/practice": {
         "pe": 0,
@@ -223,7 +223,7 @@
     "fonts": [
       "\"LXGW WenKai\", -apple-system, "
     ],
-    "consoleErrors": 2,
+    "consoleErrors": 0,
     "pageErrors": 0,
     "totalIssues": 0,
     "byLevel": {}

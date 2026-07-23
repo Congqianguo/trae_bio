@@ -156,6 +156,8 @@
   --surface-primary: var(--color-surface);
   --surface-secondary: var(--color-bg-warm);
   --surface-tertiary: var(--color-surface-sunken);
+  --surface-base: var(--color-surface);       /* learning-hub.css 别名 */
+  --surface-elevated: var(--color-surface-elevated);
 
   --border-default: var(--color-border);
   --border-light: var(--color-border-light);
@@ -456,9 +458,9 @@ body {
   justify-content: center;
   gap: 8px;
   font-family: inherit;
-  font-size: 0.938rem;
+  font-size: var(--font-size-sm, 0.938rem);
   font-weight: 600;
-  padding: 13px 26px;
+  padding: var(--spacing-sm, 8px) var(--spacing-md, 16px);
   border-radius: var(--radius-md);
   border: none;
   cursor: pointer;
@@ -534,14 +536,14 @@ body {
 }
 
 .btn-sm {
-  font-size: 0.875rem;
-  padding: 9px 18px;
+  font-size: var(--font-size-xs, 0.875rem);
+  padding: var(--spacing-xs, 8px) var(--spacing-sm, 16px);
   border-radius: var(--radius-sm);
 }
 
 .btn-lg {
-  font-size: 1.1rem;
-  padding: 16px 32px;
+  font-size: var(--font-size-lg, 1.125rem);
+  padding: var(--spacing-md, 16px) var(--spacing-xl, 32px);
   border-radius: var(--radius-lg);
 }
 
@@ -968,20 +970,20 @@ body {
  * Header 登录按钮
  * ============================================================ */
 .auth-btn {
-  background: linear-gradient(135deg, #3a8c5c, #2d6a47);
-  color: #fff;
+  background: linear-gradient(135deg, var(--state-success, #3a8c5c), var(--color-primary-700, #2d6a47));
+  color: var(--color-text-inverse, #fff);
   border: none;
   padding: 8px 16px;
-  border-radius: 20px;
+  border-radius: var(--radius-pill, 20px);
   cursor: pointer;
-  font-size: 0.85rem;
+  font-size: var(--font-size-sm, 0.85rem);
   font-weight: 500;
   transition: all 0.2s;
   white-space: nowrap;
 }
 .auth-btn:hover {
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(45, 106, 71, 0.3);
+  box-shadow: var(--shadow-button, 0 4px 12px rgba(45, 106, 71, 0.3));
 }
 
 /* ============================================================
@@ -1531,7 +1533,7 @@ body {
   color: #ccc;
   background: #1e1e1e;
   border: 1px solid #444;
-  border-radius: 4px;
+  border-radius: var(--radius-sm, 4px);
   cursor: pointer;
   user-select: none;
   -webkit-user-select: none;
@@ -1801,8 +1803,8 @@ body {
 .pwd-setup-cancel,
 .pwd-setup-confirm {
   padding: 8px 18px;
-  border-radius: 20px;
-  font-size: 0.85rem;
+  border-radius: var(--radius-pill, 20px);
+  font-size: var(--font-size-sm, 0.85rem);
   font-weight: 600;
   cursor: pointer;
   border: none;
@@ -2023,7 +2025,7 @@ body {
   color: #fff;
   border: none;
   padding: 12px 28px;
-  border-radius: 24px;
+  border-radius: var(--radius-pill, 24px);
   font-size: 0.95rem;
   font-weight: 600;
   cursor: pointer;

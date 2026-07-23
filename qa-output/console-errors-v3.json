@@ -1,12 +1,1 @@
-[
-  {
-    "text": "Failed to load resource: the server responded with a status of 501 (Unsupported method ('POST'))",
-    "url": "http://localhost:8765/#/dashboard",
-    "t": 1784804486283
-  },
-  {
-    "text": "Failed to load resource: the server responded with a status of 501 (Unsupported method ('POST'))",
-    "url": "http://localhost:8765/#/dashboard",
-    "t": 1784804575808
-  }
-]
+[]

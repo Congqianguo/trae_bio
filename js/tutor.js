@@ -300,11 +300,51 @@ var TUTOR_QUICK_QUESTIONS = [
   'DNA半保留复制是怎么回事？'
 ];
 
+/* SVG 降级正则过滤（DOMPurify 未加载或异常时使用）
+ * 与 discussion.js 保持一致：包括 HTML 实体解码，防止 &#106;avascript: 绕过
+ */
+function _fallbackSanitize(svg) {
+  svg = svg.replace(/<script[\s\S]*?<\/script>/gi, '');
+  svg = svg.replace(/<script[^>]*>/gi, '');
+  svg = svg.replace(/[\s\/"']on\w+\s*=\s*"[^"]*"/gi, '');
+  svg = svg.replace(/[\s\/"']on\w+\s*=\s*'[^']*'/gi, '');
+  svg = svg.replace(/[\s\/"']on\w+\s*=\s*[^\s>]+/gi, '');
+  svg = svg.replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi, '');
+  svg = svg.replace(/\sstyle\s*=\s*"[^"]*"/gi, '')
+           .replace(/\sstyle\s*=\s*'[^']*'/gi, '')
+           .replace(/\sstyle\s*=\s*[^\s>]+/gi, '');
+  // HTML 实体解码（防止 &#106;avascript: 等编码绕过）
+  svg = svg.replace(/&#(\d+);/g, function(m, n) { return String.fromCharCode(parseInt(n, 10)); })
+          .replace(/&#x([0-9a-f]+);/gi, function(m, n) { return String.fromCharCode(parseInt(n, 16)); })
+          .replace(/&colon;/gi, ':');
+  // 解码后过滤 javascript: / data: URI
+  svg = svg.replace(/(href|xlink:href)\s*=\s*["']?\s*javascript:/gi, '$1="');
+  svg = svg.replace(/(href|xlink:href)\s*=\s*["']?\s*data:/gi, '$1="');
+  return svg;
+}
+
 /* 简易 Markdown 渲染（安全） */
 function _tutorMarkdown(text) {
   var svgBlocks = [];
   function stashSvg(svg) {
-    svg = svg.replace(/<script[\s\S]*?<\/script>/gi, '');
+    // 安全处理：优先使用 DOMPurify (MPL-2.0/Apache-2.0) 权威过滤
+    // 修复 L1-L3：data:image/svg+xml URI、未闭合 script、style 属性 CSS 注入
+    if (typeof window !== 'undefined' && window.DOMPurify && typeof window.DOMPurify.sanitize === 'function') {
+      try {
+        svg = window.DOMPurify.sanitize(svg, {
+          USE_PROFILES: { svg: true, svgFilters: true },
+          FORBID_TAGS: ['foreignObject', 'script'],
+          FORBID_ATTR: ['style', 'onload', 'onclick', 'onbegin', 'onend', 'onrepeat']
+        });
+      } catch (e) {
+        // DOMPurify 异常时降级到正则过滤，绝不放行未处理 SVG
+        console.warn('[tutor] DOMPurify sanitize failed, fallback to regex:', e);
+        svg = _fallbackSanitize(svg);
+      }
+    } else {
+      // DOMPurify 未加载时的降级过滤
+      svg = _fallbackSanitize(svg);
+    }
     var idx = svgBlocks.length;
     svgBlocks.push(svg);
     return '\u0000SVG' + idx + '\u0000';

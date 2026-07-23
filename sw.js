@@ -7,7 +7,7 @@
 
 // 版本号策略：与 index.html 中入口文件 app.js 的 ?v= 参数保持一致，
 // 确保每次发布时 Service Worker 缓存与页面加载版本同步刷新。
-var CACHE_VERSION = 'bioquest-20260719v5';
+var CACHE_VERSION = 'bioquest-20260723a';
 var CACHE_NAME = 'bioquest-cache-' + CACHE_VERSION;
 
 // 预缓存核心资源（骨架页面）
@@ -34,10 +34,12 @@ var CORE_ASSETS = [
   './css/ebook.css',
   './css/footer.css',
   './css/announcements.css',
+  './css/phet-sims.css',         // v4.1: PhET 模拟实验页样式
   // JS（index.html 首屏同步加载）
   './js/app.js',
   './js/utils.js',
   './js/vendor/ts-fsrs.umd.min.js', // ts-fsrs (MIT): 官方 FSRS-5 引擎
+  './js/vendor/purify.min.js',      // DOMPurify (MPL-2.0/Apache-2.0): SVG/HTML XSS sanitizer
   './js/fsrs-algorithm.js',     // P0-1：FSRS 兼容包装层
   './js/ai-client.js',          // AI 客户端（多 LLM 路由）
   './js/event-bus.js',          // v4.0：事件总线 + ACTION 标签解析
@@ -79,6 +81,7 @@ var CORE_ASSETS = [
   './js/bounty.js',
   './js/bio-lab.js',
   './js/bio-animation.js',     // v4.0：生物过程动画
+  './js/phet-sims.js',         // v4.1：PhET 互动模拟实验
   './js/photo-quiz.js',
   './js/biology-history.js',
   './js/ebook.js',

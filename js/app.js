@@ -203,6 +203,11 @@ const Routes = {
     render: 'renderBioLabPage',
     module: 'bio-lab'
   },
+  '/phet-sims': {
+    title: 'PhET 互动模拟实验',
+    render: 'renderPhetSimsPage',
+    module: 'phet-sims'
+  },
   '/trends': {
     title: '学情趋势',
     render: 'renderTrendsPage',
@@ -1334,6 +1339,7 @@ function handleRoute(route) {
     '/tutor': 'tutor',
     '/discussion': 'discussion',
     '/bio-lab': 'bio-lab',
+    '/phet-sims': 'phet-sims',
     '/trends': 'trends',
     '/teacher': 'teacher'
   };
@@ -1471,6 +1477,7 @@ function modNameToInitFn(modName) {
     'tutor': 'initTutor',
     'discussion': 'initDiscussion',
     'bio-lab': 'initBioLab',
+    'phet-sims': 'initPhetSims',
     'trends': 'initTrends',
     'teacher': 'initTeacher',
     'photo-quiz': 'initPhotoQuiz',
@@ -1756,6 +1763,9 @@ function doRouteRender(route, target) {
         break;
       case '/bio-lab':
         _safeInit('initBioLab', route, target);
+        break;
+      case '/phet-sims':
+        _safeInit('initPhetSims', route, target);
         break;
       case '/trends':
         _safeInit('initTrends', route, target);

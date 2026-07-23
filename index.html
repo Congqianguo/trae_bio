@@ -118,6 +118,9 @@
   <noscript><link rel="stylesheet" href="css/announcements.css"></noscript>
   <link rel="preload" href="css/habits.css" as="style" onload="this.rel='stylesheet'">
   <noscript><link rel="stylesheet" href="css/habits.css"></noscript>
+  <!-- PhET 互动模拟实验页样式（异步加载，不阻塞首屏） -->
+  <link rel="preload" href="css/phet-sims.css?v=20260723a" as="style" onload="this.rel='stylesheet'">
+  <noscript><link rel="stylesheet" href="css/phet-sims.css?v=20260723a"></noscript>
 </head>
 <body>
   <a href="#page-content" class="skip-link">跳到主要内容</a>
@@ -146,6 +149,7 @@
       <a href="quiz.html">试题</a>
       <a href="#/knowledge-graph" data-route="/knowledge-graph">图谱</a>
       <a href="#/bio-lab" data-route="/bio-lab">实验室</a>
+      <a href="#/phet-sims" data-route="/phet-sims" style="color:var(--color-sage,#4a7c59);font-weight:600;">🔬 PhET 模拟</a>
       <a href="#/study" data-route="/study">学习</a>
       <a href="#/wrongbook" data-route="/wrongbook">错题录题</a>
       <a href="#/community" data-route="/community">社区</a>
@@ -192,6 +196,7 @@
       <a href="quiz.html">试题</a>
       <a href="#/knowledge-graph" data-route="/knowledge-graph">图谱</a>
       <a href="#/bio-lab" data-route="/bio-lab">实验室</a>
+      <a href="#/phet-sims" data-route="/phet-sims">PhET 模拟</a>
       <a href="#/study" data-route="/study">学习</a>
       <a href="#/wrongbook" data-route="/wrongbook">错题录题</a>
       <a href="#/community" data-route="/community">社区</a>
@@ -408,6 +413,7 @@
         <a href="#/cards">知识卡片</a>
         <a href="#/study">学习</a>
         <a href="#/bio-animation">生物动画</a>
+        <a href="#/phet-sims">PhET 模拟</a>
         <a href="ebook.html">笔记</a>
         <a href="#/knowledge-graph">知识图谱</a>
         <a href="#/diagnosis">学情诊断</a>
@@ -475,6 +481,8 @@
   <script src="js/utils.js?v=20260629a" defer></script>
   <!-- ts-fsrs (MIT): 官方 FSRS-5 引擎 UMD 构建，必须在 fsrs-algorithm.js 之前加载 -->
   <script src="js/vendor/ts-fsrs.umd.min.js?v=20260722a" defer></script>
+  <!-- DOMPurify (MPL-2.0/Apache-2.0): SVG/HTML XSS sanitizer，必须在 discussion.js / tutor.js 之前加载 -->
+  <script src="js/vendor/purify.min.js?v=20260723a" defer></script>
   <!-- FSRS 间隔重复算法包装层：基于 ts-fsrs，暴露 window.FSRS 兼容 API（修复 P0-1） -->
   <script src="js/fsrs-algorithm.js?v=20260722a" defer></script>
   <!-- question-utils.js / loader.js 已从 HTML 移除，由 practice/exam 模块按需加载 -->
@@ -550,7 +558,7 @@
   <!-- admin.js 改为 async：管理后台是按需访问的，让它独立加载不阻塞首屏 -->
   <script src="js/admin.js?v=20260713a" async></script>
   <script src="js/learning-hub.js?v=20260712n" defer></script>
-  <script src="js/app.js?v=20260719v5" defer></script>
+  <script src="js/app.js?v=20260723a" defer></script>
   <script src="js/classroom.js?v=20260712k" defer></script>
   <script src="js/classroom-player.js?v=20260712k" defer></script>
   <!-- v3.2 OpenMAIC 范式移植：DSL 类型 + Canvas 渲染器 + Action 执行器（封装在 vendor/ 目录） -->

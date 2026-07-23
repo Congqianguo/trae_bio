@@ -119,7 +119,10 @@ bioquest/
 │   ├── ai-client.js        # 6 家 LLM 统一封装 + 视觉 OCR
 │   ├── fsrs-algorithm.js   # FSRS 间隔重复算法（基于 ts-fsrs 包装层）
 │   ├── vendor/             # 第三方库本地副本
-│   │   └── ts-fsrs.umd.min.js  # ts-fsrs (MIT) — 官方 FSRS-5 引擎
+│   │   ├── ts-fsrs.umd.min.js   # ts-fsrs (MIT) — 官方 FSRS-5 引擎
+│   │   ├── purify.min.js        # DOMPurify (MPL-2.0/Apache-2.0) — XSS sanitizer
+│   │   ├── LICENSE-ts-fsrs.txt  # ts-fsrs MIT 许可证副本
+│   │   └── LICENSE-DOMPurify.txt # DOMPurify (MPL-2.0/Apache-2.0) 许可证副本
 │   ├── cards.js            # 知识卡片（Anki 风格）
 │   ├── quiz.js / exam.js   # 模拟试题 / 联考
 │   ├── wrongbook.js        # 错题本 + OCR
@@ -128,6 +131,7 @@ bioquest/
 │   ├── discussion.js       # 学科智能体讨论
 │   ├── study.js            # 学习管理中心
 │   ├── bio-lab.js          # 虚拟实验室
+│   ├── phet-sims.js        # PhET 互动模拟实验（CC BY 4.0 iframe 嵌入）
 │   ├── knowledge-graph.js  # 知识图谱
 │   ├── hero-sketch.js      # 主页粒子动画（p5.js）
 │   └── ...
@@ -151,6 +155,7 @@ bioquest/
 | 学科讨论 | `/discussion` | 遗传学/生态学等学科智能体多轮讨论 |
 | 学习管理 | `/study` | 课程表/待办/番茄钟/笔记/倒计时/工具 |
 | 虚拟实验室 | `/bio-lab` | 步骤引导 + AI 实时引导 |
+| PhET 互动模拟 | `/phet-sims` | 8 个 PhET 互动模拟实验 iframe 嵌入（基因表达/自然选择/膜运输/神经/DNA 力学等） |
 | 知识图谱 | `/map` | 概念网络可视化 |
 | 学习分析 | `/dashboard` | 热力图、雷达图、趋势图 |
 | 社区 | `/community` | 发帖/评论/点赞/Markdown |
@@ -207,8 +212,9 @@ const bin = stretched.map(v => v > 140 ? 255 : 0);
 ```js
 // 流式阶段：纯文本追加，O(1) 每帧
 chunkEl.textContent += delta;
-// 完成后：一次性渲染 Markdown + SVG 代码块实时渲染
-finalEl.innerHTML = marked(text);
+// 完成后：调用自定义 Markdown 渲染器（_discMarkdown / _tutorMarkdown）
+//   内置 SVG 代码块提取 + DOMPurify 权威 XSS 过滤
+finalEl.innerHTML = _discMarkdown(text);
 renderSvgCodeBlocks(finalEl);  // 提取 ```svg 块并渲染为内联 SVG
 ```
 
@@ -268,14 +274,6 @@ await updateStudyTask(linkedTaskId, { pomodoro_count: newCount });
 | 字体 | LXGW WenKai（本地加载） |
 | 设计 | Trae 设计系统（Modern Botanical Laboratory） |
 
-## 安全说明
-
-- `.env` 被 `.gitignore` 忽略，密钥不进入仓库
-- Supabase anon key 公开但受 RLS 策略保护，service_role key 绝不前端使用
-- 用户 API Key 仅存 localStorage，每用户每日 100 次限额
-- 社区内容移除 HTML 标签防 XSS
-- 教师模式增删学生需 8 位 user_key 验证
-
 ## 开源依赖与许可声明
 
 本项目使用以下开源项目，在此表示感谢：
@@ -283,14 +281,40 @@ await updateStudyTask(linkedTaskId, { pomodoro_count: newCount });
 | 依赖 | 版本 | 许可证 | 用途 | 来源 |
 |------|------|--------|------|------|
 | [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs) | latest | [MIT](https://opensource.org/licenses/MIT) | FSRS-5 间隔重复算法引擎 | [open-spaced-repetition/ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs) |
+| [DOMPurify](https://github.com/cure53/DOMPurify) | 3.4.12 | [MPL-2.0 OR Apache-2.0](https://github.com/cure53/DOMPurify/blob/main/LICENSE) | SVG/HTML XSS 权威过滤器（用于讨论/导师 SVG 渲染） | [cure53/DOMPurify](https://github.com/cure53/DOMPurify) |
+| [PhET Interactive Simulations](https://phet.colorado.edu) | latest | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 8 个生物互动模拟（基因表达、自然选择、膜运输、神经、DNA 力学等） | iframe 嵌入官方 HTML5 文件 |
 | [Supabase JS](https://github.com/supabase/supabase-js) | v2 | [MIT](https://opensource.org/licenses/MIT) | 数据库/认证/存储客户端 | CDN 加载 |
 | [p5.js](https://github.com/processing/p5.js) | v1.x | [LGPL-2.1](https://opensource.org/licenses/LGPL-2.1) | 主页粒子动画 | CDN 加载 |
 | [KaTeX](https://github.com/KaTeX/KaTeX) | v0.16.9 | [MIT](https://opensource.org/licenses/MIT) | 数学公式渲染 | CDN 加载 |
 | [Tesseract.js](https://github.com/naptha/tesseract.js) | v5 | [Apache-2.0](https://opensource.org/licenses/Apache-2.0) | OCR 文字识别（WASM） | CDN 加载 |
-| [marked](https://github.com/markedjs/marked) | v12 | [MIT](https://opensource.org/licenses/MIT) | Markdown 渲染 | CDN 加载 |
 | [LXGW WenKai](https://github.com/lxgw/LxgwWenKai) | v1.522 | [OFL-1.1](https://opensource.org/licenses/OFL-1.1) | 中文字体（本地加载） | 本地文件 |
 
 > **ts-fsrs 特别说明**：`js/vendor/ts-fsrs.umd.min.js` 是 [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs) 的 UMD 构建本地副本，版权归 Open Spaced Repetition 所有，遵循 MIT 许可证。`js/fsrs-algorithm.js` 是基于 ts-fsrs 的兼容包装层，提供 BioQuest 原有的 `window.FSRS` API。
+
+> **DOMPurify 特别说明**：`js/vendor/purify.min.js` 是 [DOMPurify](https://github.com/cure53/DOMPurify) v3.4.12 的官方 UMD 构建本地副本，版权归 Cure53 所有，遵循 MPL-2.0 / Apache-2.0 双许可证。BioQuest 未对 DOMPurify 源码做任何修改，仅在 `js/discussion.js` 和 `js/tutor.js` 中通过 `window.DOMPurify.sanitize()` 调用其 API。`js/vendor/LICENSE-DOMPurify.txt` 为许可证副本。
+
+> **PhET 特别说明**：本项目的「PhET 互动模拟」页面通过 iframe 嵌入 [PhET Interactive Simulations](https://phet.colorado.edu) 官方 HTML5 模拟文件（`https://phet.colorado.edu/sims/html/<sim>/latest/<sim>_en.html`）。这些模拟文件的版权归 University of Colorado Boulder 所有，遵循 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 许可证。BioQuest **未修改 PhET 任何源代码**，仅通过 iframe 引用并展示署名。如需大规模商业使用，请联系 `phet-partnerships@colorado.edu` 获取商业授权。PhET 源代码（GitHub `phetsims/*` 仓库）遵循 GPL-3.0，BioQuest 未使用其源代码。
+
+## 安全说明
+
+### 已实施的安全措施
+
+- `.env` 被 `.gitignore` 忽略，密钥不进入仓库
+- Supabase anon key 公开但受 RLS 策略保护，service_role key 绝不前端使用
+- 用户 API Key 仅存 localStorage，UI 显示掩码（`****last4`），每用户每日 100 次限额
+- 教师模式使用 SHA-256 哈希校验管理密钥，明文不入源码；登录速率限制（5 次失败锁定 60 秒，渐进式延迟）
+- 管理员会话 token 使用 JSON 时间戳格式（5 分钟过期），存储于 sessionStorage
+- **SVG XSS 防护**：用户/AI 生成的 SVG 内容使用 [DOMPurify](https://github.com/cure53/DOMPurify)（cure53 维护的工业级 sanitizer）过滤，禁用 `foreignObject`、`script`、`style` 属性及所有 `on*` 事件处理器。DOMPurify 未加载时降级为多层正则过滤。
+- **CSP 防御**：`.htaccess` 配置 Content-Security-Policy，限制 script-src 至 CDN 白名单，frame-src 至 PhET/diagrams.net，connect-src 至具体 AI 服务商域名
+- **退出登录保护用户数据**：forceLogout 仅清理认证相关 localStorage 键，保留学习记录、错题本等用户数据
+
+### 已知架构限制（纯前端固有的安全边界）
+
+| 限制 | 说明 | 缓解措施 |
+|------|------|---------|
+| 客户端速率限制可绕过 | 攻击者可清空 sessionStorage 重置尝试次数 | 服务器端最终防线（Supabase RLS + AI 服务商配额）兜底 |
+| CSP 仍保留 `'unsafe-inline'` | 现有内联代码（`<script>` 块、`onclick` 等）需要此权限 | DOMPurify 提供 SVG 输入的纵深防御；长期计划移除内联脚本 |
+| 管理员密钥哈希可暴力破解 | 攻击者可下载前端代码离线爆破 | 哈希使用 SHA-256 + 渐进式延迟 + 锁定机制；密钥建议 16+ 字符高熵 |
 
 ## License
 

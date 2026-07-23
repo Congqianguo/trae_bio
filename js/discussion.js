@@ -243,31 +243,60 @@ function _discMarkdown(text) {
   // 先提取 SVG 代码块和行内 SVG，避免被转义
   var svgBlocks = [];
   function stashSvg(svg) {
-    // 安全处理：移除所有事件处理器属性（onload, onclick, onbegin 等）和 script 标签
+    // 安全处理：优先使用 DOMPurify (MPL-2.0/Apache-2.0) 进行权威过滤，
+    // 这是 cure53 安全团队维护的工业级 XSS sanitizer，可彻底解决：
+    // - L1: data:image/svg+xml URI 注入
+    // - L2: 未闭合 <script> 残留
+    // - L3: style 属性 CSS 注入
+    // - H1: HTML 实体编码绕过（&#106;avascript:）
+    // - SMIL 动画 javascript: 注入
+    // - foreignObject 嵌套任意 HTML
+    if (typeof window !== 'undefined' && window.DOMPurify && typeof window.DOMPurify.sanitize === 'function') {
+      try {
+        // 仅放行 SVG + SVG 滤镜白名单，禁用 style 属性（防 CSS 注入），
+        // 禁用 foreignObject（可嵌入任意 HTML/script）
+        svg = window.DOMPurify.sanitize(svg, {
+          USE_PROFILES: { svg: true, svgFilters: true },
+          FORBID_TAGS: ['foreignObject', 'script'],
+          FORBID_ATTR: ['style', 'onload', 'onclick', 'onbegin', 'onend', 'onrepeat']
+        });
+        var idx = svgBlocks.length;
+        svgBlocks.push(svg);
+        return '\u0000SVG' + idx + '\u0000';
+      } catch (e) {
+        // DOMPurify 异常时降级到正则过滤，绝不放行未处理 SVG
+        console.warn('[discussion] DOMPurify sanitize failed, fallback to regex:', e);
+      }
+    }
+    // 降级正则过滤（DOMPurify 未加载或异常时使用）
     svg = svg.replace(/<script[\s\S]*?<\/script>/gi, '');
     svg = svg.replace(/<script[^>]*>/gi, ''); // 移除未闭合的 <script>
-    // 移除事件处理器：兼容 on 前面是空格、斜杠、换行等情况
-    svg = svg.replace(/[\s\/"']on\w+\s*=\s*"[^"]*"/gi, ''); // 双引号事件
-    svg = svg.replace(/[\s\/"']on\w+\s*=\s*'[^']*'/gi, '');  // 单引号事件
-    svg = svg.replace(/[\s\/"']on\w+\s*=\s*[^\s>]+/gi, '');    // 无引号事件
-    // 移除 SMIL 动画中可能注入 javascript: 的属性
+    svg = svg.replace(/[\s\/"']on\w+\s*=\s*"[^"]*"/gi, '');
+    svg = svg.replace(/[\s\/"']on\w+\s*=\s*'[^']*'/gi, '');
+    svg = svg.replace(/[\s\/"']on\w+\s*=\s*[^\s>]+/gi, '');
     svg = svg.replace(/<set\s[^>]*attributeName\s*=\s*["']?(?:href|xlink:href)["']?[^>]*>/gi, '');
     svg = svg.replace(/<animate\s[^>]*attributeName\s*=\s*["']?(?:href|xlink:href)["']?[^>]*>/gi, '');
     svg = svg.replace(/<(?:set|animate)\s[^>]*to\s*=\s*["']?\s*javascript:[^"']*["']?[^>]*>/gi, '');
     svg = svg.replace(/<(?:set|animate)\s[^>]*to\s*=\s*["']?\s*data:(?!image\/)[^"']*["']?[^>]*>/gi, '');
-    // 移除 javascript: URI（href 和 xlink:href）— 先解码 HTML 实体再匹配
-    // 攻击者可用 &#106;avascript: 绕过字面匹配，因此先解码
+    // L1 修复：data:image/svg+xml URI 可执行脚本，必须过滤
+    svg = svg.replace(/<(?:set|animate)\s[^>]*to\s*=\s*["']?\s*data:image\/svg\+xml[^"']*["']?[^>]*>/gi, '');
+    // L3 修复：移除 style 属性（CSS 注入风险）
+    svg = svg.replace(/\sstyle\s*=\s*"[^"]*"/gi, '');
+    svg = svg.replace(/\sstyle\s*=\s*'[^']*'/gi, '');
+    svg = svg.replace(/\sstyle\s*=\s*[^\s>]+/gi, '');
+    // 解码 HTML 实体后再过滤 javascript: 和 data:
     svg = svg.replace(/&#(\d+);/g, function(m, n) { return String.fromCharCode(parseInt(n, 10)); })
             .replace(/&#x([0-9a-f]+);/gi, function(m, n) { return String.fromCharCode(parseInt(n, 16)); })
             .replace(/&colon;/gi, ':');
-    // 解码后再过滤 javascript: 和 data:
     svg = svg.replace(/(href|xlink:href)\s*=\s*["']?\s*javascript:/gi, '$1="');
-    svg = svg.replace(/(href|xlink:href)\s*=\s*["']?\s*data:(?!image\/)/gi, '$1="');
+    // L1 修复：data:image/svg+xml 也必须过滤（可携带脚本）
+    svg = svg.replace(/(href|xlink:href)\s*=\s*["']?\s*data:(?!image\/(?!svg\+xml))/gi, '$1="');
+    svg = svg.replace(/(href|xlink:href)\s*=\s*["']?\s*data:image\/svg\+xml/gi, '$1="');
     // 移除 foreignObject（可嵌入任意 HTML/script）
     svg = svg.replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi, '');
-    var idx = svgBlocks.length;
+    var idx2 = svgBlocks.length;
     svgBlocks.push(svg);
-    return '\u0000SVG' + idx + '\u0000';
+    return '\u0000SVG' + idx2 + '\u0000';
   }
   // ```svg ... ``` 或 ```xml ... ``` 代码块
   text = text.replace(/```(?:svg|xml)\s+([\s\S]*?)```/gi, function (m, code) {

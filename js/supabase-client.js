@@ -1003,6 +1003,77 @@ async function uploadAvatar(file) {
 window.uploadAvatar = uploadAvatar;
 
 /**
+ * 上传题目图片到 Supabase Storage 的 question-images bucket
+ * 支持 File 对象、Blob、data URL、或远程 URL（自动下载）
+ * @param {File|Blob|string} imageInput - 图片源：File/Blob/data URL/http URL
+ * @param {string} [questionId] - 题目ID，用于生成文件名（可选）
+ * @returns {Promise<{url: string|null, error: string|null, path: string|null}>}
+ */
+async function uploadQuestionImage(imageInput, questionId) {
+  var sb = getSupabase();
+  if (!sb) return { url: null, path: null, error: 'Supabase 未初始化' };
+
+  try {
+    var blob, fileExt = 'png', contentType = 'image/png';
+
+    if (imageInput instanceof File) {
+      blob = imageInput;
+      if (imageInput.type === 'image/jpeg' || imageInput.type === 'image/jpg') { fileExt = 'jpg'; contentType = 'image/jpeg'; }
+      else if (imageInput.type === 'image/webp') { fileExt = 'webp'; contentType = 'image/webp'; }
+      else if (imageInput.type === 'image/gif') { fileExt = 'gif'; contentType = 'image/gif'; }
+    } else if (imageInput instanceof Blob) {
+      blob = imageInput;
+      contentType = blob.type || 'image/png';
+      if (contentType === 'image/jpeg') fileExt = 'jpg';
+      else if (contentType === 'image/webp') fileExt = 'webp';
+    } else if (typeof imageInput === 'string') {
+      if (imageInput.startsWith('data:')) {
+        var dataUrlMatch = imageInput.match(/^data:([^;]+);base64,(.+)$/);
+        if (!dataUrlMatch) return { url: null, path: null, error: '无效的 data URL' };
+        contentType = dataUrlMatch[1] || 'image/png';
+        var b64Data = dataUrlMatch[2];
+        var byteChars = atob(b64Data);
+        var byteNums = new Array(byteChars.length);
+        for (var i = 0; i < byteChars.length; i++) byteNums[i] = byteChars.charCodeAt(i);
+        var byteArr = new Uint8Array(byteNums);
+        blob = new Blob([byteArr], { type: contentType });
+        if (contentType === 'image/jpeg') fileExt = 'jpg';
+        else if (contentType === 'image/webp') fileExt = 'webp';
+        else if (contentType === 'image/gif') fileExt = 'gif';
+      } else if (/^https?:\/\//.test(imageInput)) {
+        var resp = await fetch(imageInput);
+        if (!resp.ok) return { url: null, path: null, error: '下载远程图片失败: HTTP ' + resp.status };
+        blob = await resp.blob();
+        contentType = blob.type || 'image/png';
+        if (contentType === 'image/jpeg') fileExt = 'jpg';
+        else if (contentType === 'image/webp') fileExt = 'webp';
+        else if (contentType === 'image/gif') fileExt = 'gif';
+      } else {
+        return { url: null, path: null, error: '不支持的图片输入格式' };
+      }
+    } else {
+      return { url: null, path: null, error: '无效的图片输入' };
+    }
+
+    var qid = questionId || ('q_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8));
+    var path = qid + '_' + Date.now().toString(36) + '.' + fileExt;
+
+    var { error: upErr } = await sb.storage
+      .from('question-images')
+      .upload(path, blob, { upsert: true, contentType: contentType });
+    if (upErr) return { url: null, path: null, error: upErr.message };
+
+    var pub = sb.storage.from('question-images').getPublicUrl(path);
+    var url = (pub && pub.data && pub.data.publicUrl) ? pub.data.publicUrl : null;
+
+    return { url: url, path: path, error: null };
+  } catch (e) {
+    return { url: null, path: null, error: e.message };
+  }
+}
+window.uploadQuestionImage = uploadQuestionImage;
+
+/**
  * 恢复会话（页面刷新时）
  * 添加超时保护，防止网络慢时阻塞页面
  */

@@ -22,6 +22,12 @@
     siliconflow: { base: 'https://api.siliconflow.cn/v1', defaultModel: 'Qwen/Qwen2.5-7B-Instruct', name: '硅基流动' }
   };
 
+  // 服务商 → 文生图模型（用于生成题目配图）
+  var IMAGE_MODELS = {
+    zhipu:       { base: 'https://open.bigmodel.cn/api/paas/v4', model: 'cogview-3-flash', name: '智谱 CogView-3-Flash（免费）' },
+    siliconflow: { base: 'https://api.siliconflow.cn/v1', model: 'stabilityai/stable-diffusion-3-medium', name: '硅基流动 SD3' }
+  };
+
   // 服务商 → 视觉多模态模型（用于图片 OCR、识图等）
   // 按优先级排序：1. 智谱 GLM-4V（中文 OCR 最强）2. 通义 Qwen-VL 3. SiliconFlow Qwen2-VL 4. NVIDIA Llama-Vision
   var VISION_MODELS = {
@@ -529,6 +535,88 @@
     return !!cfg.apiKey && !!VISION_MODELS[cfg.provider];
   }
 
+  // 检查当前配置是否支持文生图
+  function hasImageGenSupport() {
+    var cfg = loadConfig();
+    return !!cfg.apiKey && !!IMAGE_MODELS[cfg.provider];
+  }
+
+  /**
+   * 文生图：根据提示词生成图片
+   * @param {Object} opts - { prompt, size, onDone, onError, signal }
+   *   prompt: 图片描述提示词
+   *   size: 图片尺寸，默认 '1024x1024'
+   * @returns {Promise<{url: string}>} 返回图片URL（智谱直接返回URL）
+   */
+  function generateImage(opts) {
+    opts = opts || {};
+    var cfg = loadConfig();
+    if (!cfg.apiKey) {
+      var err = new Error('未配置 AI API Key，无法使用文生图功能');
+      if (opts.onError) opts.onError(err);
+      return Promise.reject(err);
+    }
+
+    // 选择文生图模型：优先用户当前服务商，否则回退智谱（免费）
+    var imgProvider = null;
+    if (IMAGE_MODELS[cfg.provider]) {
+      imgProvider = IMAGE_MODELS[cfg.provider];
+      imgProvider.key = cfg.provider;
+    } else {
+      imgProvider = IMAGE_MODELS.zhipu;
+      imgProvider.key = 'zhipu';
+    }
+
+    var url = imgProvider.base + '/images/generations';
+    var body = {
+      model: imgProvider.model,
+      prompt: opts.prompt || '生物学科教学插图',
+      size: opts.size || '1024x1024',
+      n: 1
+    };
+
+    return fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + cfg.apiKey
+      },
+      body: JSON.stringify(body),
+      signal: opts.signal
+    }).then(function (resp) {
+      if (!resp.ok) {
+        return resp.text().then(function (txt) {
+          var msg = 'HTTP ' + resp.status;
+          try { var j = JSON.parse(txt); if (j.error && j.error.message) msg += '：' + j.error.message; } catch (e) {}
+          throw new Error(msg);
+        });
+      }
+      incrementUsage();
+      return resp.json();
+    }).then(function (data) {
+      var imgUrl = '';
+      try {
+        // 智谱/OpenAI 格式：data.data[0].url
+        if (data.data && data.data[0] && data.data[0].url) {
+          imgUrl = data.data[0].url;
+        }
+        // SiliconFlow 可能返回 b64_json
+        else if (data.data && data.data[0] && data.data[0].b64_json) {
+          imgUrl = 'data:image/png;base64,' + data.data[0].b64_json;
+        }
+      } catch (e) {}
+      if (!imgUrl) {
+        throw new Error('文生图返回数据格式异常');
+      }
+      if (opts.onDone) opts.onDone(imgUrl);
+      return { url: imgUrl };
+    }).catch(function (err) {
+      if (err.name === 'AbortError') return;
+      if (opts.onError) opts.onError(err);
+      throw err;
+    });
+  }
+
   // ====== v3.1 新增：自动重试 + Per-stage routing（T0-3/T0-4） ======
   // 借鉴 OpenMAIC PR #788：瞬时错误（429/5xx/网络）指数退避重试
 
@@ -639,12 +727,15 @@
     loadConfig: loadConfig,
     visionRecognize: visionRecognize,
     hasVisionSupport: hasVisionSupport,
+    generateImage: generateImage,
+    hasImageGenSupport: hasImageGenSupport,
     // v3.1 新增
     withRetry: withRetry,
     callByStage: callByStage,
     STAGE_MODEL_MAP: STAGE_MODEL_MAP,
     PROVIDER_MAP: PROVIDER_MAP,
     VISION_MODELS: VISION_MODELS,
+    IMAGE_MODELS: IMAGE_MODELS,
     METASO_SUBJECT_ID: METASO_SUBJECT_ID
   };
 })();

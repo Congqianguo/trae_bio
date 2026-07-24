@@ -420,13 +420,43 @@ async function loadPracticeQuestions() {
       try {
         var sb = typeof window.getSupabase === 'function' ? window.getSupabase() : null;
         if (sb) {
-          var { data: sbData, error: sbError } = await sb.from('questions').select('*').eq('type', 'mtf');
+          var query = sb.from('questions').select('*').eq('type', 'mtf');
+          // 模块过滤：module字段值为 module_1/module_2/module_3/module_4 格式
+          if (modNums && modNums.length > 0 && modNums.length < 4) {
+            var moduleFilters = [];
+            for (var mi = 0; mi < modNums.length; mi++) {
+              var mn = modNums[mi];
+              moduleFilters.push('module_' + mn);
+            }
+            query = query.in('module', moduleFilters);
+          }
+          var { data: sbData, error: sbError } = await query;
           if (!sbError && sbData && sbData.length > 0) {
             PracticeState.allQuestions = sbData.map(function(q) {
+              // 容错：sub_questions 可能是 JSON 字符串或数组
+              var subQ = q.sub_questions || q.subQuestions || [];
+              if (typeof subQ === 'string') {
+                try { subQ = JSON.parse(subQ); } catch(e) { subQ = []; }
+              }
+              if (!Array.isArray(subQ)) subQ = [];
+              // 标准化subQuestions格式：确保有label字段，兼容answer/is_true
+              var labels = ['A', 'B', 'C', 'D', 'E', 'F'];
+              var normSubQ = [];
+              for (var si = 0; si < subQ.length; si++) {
+                var sq = subQ[si] || {};
+                var ans = false;
+                if (sq.answer !== undefined) ans = !!sq.answer;
+                else if (sq.is_true !== undefined) ans = !!sq.is_true;
+                normSubQ.push({
+                  label: sq.label || labels[si],
+                  text: sq.text || '',
+                  answer: ans
+                });
+              }
               return {
                 id: q.id || null,
                 type: q.type, question: q.question,
-                subQuestions: q.sub_questions || q.subQuestions || [],
+                subQuestions: normSubQ,
                 explanation: q.explanation || '', subject: q.subject || '',
                 concept: q.concept || '', difficulty: q.difficulty || 'medium',
                 chart: q.chart || null, year: q.year || null
@@ -435,7 +465,9 @@ async function loadPracticeQuestions() {
             return;
           }
         }
-      } catch (e) {}
+      } catch (e) {
+        console.warn('[Practice] 从 Supabase 加载失败，回退本地 JSON:', e.message);
+      }
       var res = await fetch('data/quiz.json');
       var data = await res.json();
       // P0-4: 应用隔离过滤，再筛选符合练习格式的题目

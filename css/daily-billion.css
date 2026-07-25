@@ -14,7 +14,6 @@
   overflow-y: scroll;
   overflow-x: hidden;
   scroll-snap-type: y mandatory;
-  scroll-behavior: smooth;
   -webkit-overflow-scrolling: touch;
   background: #f2f2f6;
   font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);
@@ -41,10 +40,12 @@
   justify-content: space-between;
   padding: 0 16px;
   padding-top: env(safe-area-inset-top, 0px);
-  background: rgba(255,255,255,0.82);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border-bottom: 0.5px solid rgba(0,0,0,0.08);
+  background: rgba(255,255,255,0.88);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-bottom: 0.5px solid rgba(0,0,0,0.06);
+  will-change: transform;
+  transform: translateZ(0);
 }
 
 .db-top-bar-left {
@@ -123,6 +124,9 @@
   align-items: center;
   justify-content: center;
   position: relative;
+  contain: layout style paint;
+  will-change: transform;
+  transform: translateZ(0);
 }
 
 .db-card-inner {
@@ -463,6 +467,7 @@ html.dark .db-error-retry-btn:focus-visible {
   font-size: 0.8rem;
   animation: hintFloat 2s ease-in-out infinite;
   flex-shrink: 0;
+  will-change: transform;
 }
 
 @keyframes hintFloat {
@@ -822,6 +827,15 @@ html.dark .db-error-retry-btn:focus-visible {
   .db-submit-btn:not(:disabled) {
     animation: none;
   }
+  .db-action-btn {
+    transition: none;
+  }
+  .db-toast {
+    transition: none;
+  }
+  .db-progress-bar {
+    transition: none;
+  }
 }
 
 /* ----- 暗色模式 ----- */
@@ -832,8 +846,12 @@ html.dark .db-page {
 
 [data-theme="dark"] .db-top-bar,
 html.dark .db-top-bar {
-  background: rgba(15,15,15,0.85);
+  background: rgba(15,15,15,0.88);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   border-bottom-color: rgba(255,255,255,0.06);
+  will-change: transform;
+  transform: translateZ(0);
 }
 
 [data-theme="dark"] .db-back-btn,
@@ -1026,4 +1044,198 @@ html.dark .db-error-retry-btn:hover {
 html.dark .db-spinner {
   border-color: rgba(255,255,255,0.1);
   border-top-color: #eee;
+}
+
+/* ============================================================
+ * 右侧操作栏 — 收藏/赞/踩/分享/题目ID
+ * ============================================================ */
+.db-action-bar {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  z-index: 10;
+}
+
+.db-action-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255,255,255,0.85);
+  color: #555;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.15s ease, color 0.15s ease;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  will-change: transform;
+}
+.db-action-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+.db-action-btn:active {
+  transform: scale(0.9);
+  transition: transform 0.08s ease;
+}
+
+/* 收藏激活态 */
+.db-action-btn.db-fav-btn.active {
+  color: #e74c3c;
+  background: rgba(231,76,60,0.08);
+}
+
+/* 赞激活态 */
+.db-action-btn.db-like-btn.active {
+  color: #2e7d32;
+  background: rgba(46,125,50,0.08);
+}
+
+/* 踩激活态 */
+.db-action-btn.db-dislike-btn.active {
+  color: #777;
+  background: rgba(0,0,0,0.06);
+}
+
+/* 题目ID */
+.db-qid {
+  font-size: 0.68rem;
+  color: #aaa;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  font-variant-numeric: tabular-nums;
+  pointer-events: auto;
+  user-select: all;
+  -webkit-user-select: all;
+}
+
+/* ============================================================
+ * 顶部进度条
+ * ============================================================ */
+.db-progress-wrap {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2.5px;
+  background: transparent;
+  z-index: 102;
+  pointer-events: none;
+}
+
+.db-progress-bar {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #e8a830, #c4956a);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  will-change: width;
+}
+
+/* ============================================================
+ * Toast 提示
+ * ============================================================ */
+.db-toast {
+  position: fixed;
+  bottom: 28px;
+  left: 50%;
+  transform: translateX(-50%) translateY(16px);
+  background: rgba(0,0,0,0.78);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #fff;
+  padding: 9px 18px;
+  border-radius: 10px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  z-index: 1000;
+  opacity: 0;
+  transition: all 0.25s cubic-bezier(0.22, 0.61, 0.36, 1);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.db-toast.show {
+  transform: translateX(-50%) translateY(0);
+  opacity: 1;
+}
+
+/* ============================================================
+ * 暗色模式 — 操作栏 / 进度条 / Toast
+ * ============================================================ */
+[data-theme="dark"] .db-action-btn,
+html.dark .db-action-btn {
+  background: rgba(30,30,30,0.85);
+  color: #bbb;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.25);
+}
+
+[data-theme="dark"] .db-action-btn.db-fav-btn.active,
+html.dark .db-action-btn.db-fav-btn.active {
+  color: #e74c3c;
+  background: rgba(231,76,60,0.15);
+}
+
+[data-theme="dark"] .db-action-btn.db-like-btn.active,
+html.dark .db-action-btn.db-like-btn.active {
+  color: #66bb6a;
+  background: rgba(102,187,106,0.15);
+}
+
+[data-theme="dark"] .db-action-btn.db-dislike-btn.active,
+html.dark .db-action-btn.db-dislike-btn.active {
+  color: #999;
+  background: rgba(255,255,255,0.06);
+}
+
+[data-theme="dark"] .db-qid,
+html.dark .db-qid {
+  color: #666;
+}
+
+[data-theme="dark"] .db-progress-bar,
+html.dark .db-progress-bar {
+  background: linear-gradient(90deg, #e8a830, #d4a574);
+}
+
+[data-theme="dark"] .db-toast,
+html.dark .db-toast {
+  background: rgba(0,0,0,0.88);
+  color: #eee;
+}
+
+/* ============================================================
+ * 响应式 — 操作栏
+ * ============================================================ */
+@media (max-width: 640px) {
+  .db-action-bar {
+    right: 6px;
+    gap: 16px;
+  }
+
+  .db-action-btn {
+    width: 36px;
+    height: 36px;
+  }
+  .db-action-btn svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .db-qid {
+    font-size: 0.64rem;
+  }
+
+  .db-toast {
+    font-size: 0.78rem;
+    padding: 8px 14px;
+  }
 }

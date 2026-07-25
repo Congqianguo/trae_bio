@@ -1775,11 +1775,14 @@ function renderAdminLoginPage(target) {
 /* ===== 仪表盘渲染 ===== */
 function renderAdminDashboard(target) {
   // 如果通过 Supabase 登录且 user_group 是 admin，自动认证
+  // 安全：Supabase 管理员身份仅解锁前端 UI，绝不作为服务端管理凭证
+  // （服务端无法验证 Supabase JWT，否则任何人伪造 X-Admin-Key: supabase_admin 即可提权）。
+  // 服务端管理操作仍需通过 adminLogin 输入真实管理员密钥。
   if (!_adminAuthenticated && typeof window.getCurrentUser === 'function') {
     var user = window.getCurrentUser();
     if (user && user.user_group === 'admin') {
       _adminAuthenticated = true;
-      _adminSecretKey = 'supabase_admin';
+      _adminSecretKey = null;  // 前台 UI 解锁，不持有服务端密钥
       var token = JSON.stringify({ t: Date.now(), exp: 5 * 60 * 1000 });
       sessionStorage.setItem('bioquest_admin_auth', token);
 
@@ -1791,9 +1794,9 @@ function renderAdminDashboard(target) {
   // 关键：禁止在 setInterval 回调中同步重入 renderAdminDashboard，
   // 否则一旦 _currentUser 状态在多次触发间反复切换，可能累积调用栈导致 "Maximum call stack size exceeded"。
   // 改为：使用 setTimeout 链式轮询，并在用户就绪后通过 setTimeout(0) 异步重入。
-  // 注意：仅当认证来源是 Supabase 管理员（_adminSecretKey === 'supabase_admin'）时才等待 currentUser；
+  // 注意：仅当认证来源是 Supabase 管理员（_adminSecretKey 为 null，即未持有本地密钥）时才等待 currentUser；
   // 本地密钥认证的管理员不应依赖 Supabase 会话。
-  if (_adminAuthenticated && _adminSecretKey === 'supabase_admin' && !window.getCurrentUser()) {
+  if (_adminAuthenticated && !_adminSecretKey && !window.getCurrentUser()) {
     // 显示加载中
     target.innerHTML = '<div style="padding:80px 20px;text-align:center;color:#666;">正在恢复登录状态...</div>';
     var waitCount = 0;

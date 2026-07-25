@@ -13,6 +13,18 @@ var SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYm
 var _supabase = null;
 var _currentUser = null;
 
+/**
+ * 获取本地时区日期字符串 YYYY-MM-DD
+ * 统一替代 toISOString().split('T')[0]（UTC），避免跨日边界问题
+ */
+function _localDateStr(date) {
+  date = date || new Date();
+  var y = date.getFullYear();
+  var m = String(date.getMonth() + 1).padStart(2, '0');
+  var d = String(date.getDate()).padStart(2, '0');
+  return y + '-' + m + '-' + d;
+}
+
 // ===== 用户信用系统（CR）配置 =====
 // CR 是社区信任度的量化，非经验值/货币。通过符合社区期望的行为获得信任，
 // 消费信任以执行对社区有更大影响的操作，并随时间自然衰减。
@@ -1711,7 +1723,7 @@ function startOnlineTimeTracking() {
 
   var keys = { date: 'bioquest_cr_online_date', count: 'bioquest_cr_online_count' };
   try {
-    var today = new Date().toISOString().split('T')[0];
+    var today = _localDateStr();
     var savedDate = localStorage.getItem(keys.date);
     _onlineTracker.rewardedToday = savedDate === today ? parseInt(localStorage.getItem(keys.count) || '0', 10) : 0;
   } catch (e) { _onlineTracker.rewardedToday = 0; }
@@ -1731,7 +1743,7 @@ function startOnlineTimeTracking() {
       if (result.ok) {
         _onlineTracker.rewardedToday++;
         try {
-          var today = new Date().toISOString().split('T')[0];
+          var today = _localDateStr();
           localStorage.setItem(keys.date, today);
           localStorage.setItem(keys.count, String(_onlineTracker.rewardedToday));
         } catch (e) {}
@@ -2333,21 +2345,21 @@ async function reportCommunityPost(postId, reason) {
 async function recordDailyCheckIn() {
   if (!_currentUser) return null;
   try {
-    var today = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
+    var today = _localDateStr(); // YYYY-MM-DD（本地时区）
     var userId = _currentUser.id;
 
     // 检查今天是否已打卡
     var existResult = await sbFetchRest('GET', 'daily_checkins',
-      'user_id=eq.' + userId + '&checkin_date=eq.' + today + '&select=id');
+      'user_id=eq.' + encodeURIComponent(userId) + '&checkin_date=eq.' + encodeURIComponent(today) + '&select=id');
     if (!existResult.ok) return null;
     var existing = Array.isArray(existResult.data) ? existResult.data : [];
     if (existing.length > 0) return { already: true, date: today };
 
     // 获取昨天日期
-    var yesterday = new Date(Date.now() - 86400000).toISOString().split('T')[0];
+    var yesterday = _localDateStr(new Date(Date.now() - 86400000));
     // 查询昨天是否打卡
     var ydResult = await sbFetchRest('GET', 'daily_checkins',
-      'user_id=eq.' + userId + '&checkin_date=eq.' + yesterday + '&select=streak_count');
+      'user_id=eq.' + encodeURIComponent(userId) + '&checkin_date=eq.' + encodeURIComponent(yesterday) + '&select=streak_count');
     var yesterdayCheckin = (ydResult.ok && Array.isArray(ydResult.data) && ydResult.data.length > 0)
       ? ydResult.data[0] : null;
 
@@ -2363,7 +2375,7 @@ async function recordDailyCheckIn() {
     if (!insertResult.ok) return null;
 
     // 更新 profiles 表的 streak 信息
-    await sbFetchRest('PATCH', 'profiles', 'id=eq.' + userId, {
+    await sbFetchRest('PATCH', 'profiles', 'id=eq.' + encodeURIComponent(userId), {
       current_streak: streakCount,
       last_checkin: today
     });
@@ -2397,19 +2409,19 @@ async function getCheckInData() {
 
     // 获取 profile 中的 streak 数据
     var profileResult = await sbFetchRest('GET', 'profiles',
-      'id=eq.' + userId + '&select=current_streak,longest_streak,last_checkin');
+      'id=eq.' + encodeURIComponent(userId) + '&select=current_streak,longest_streak,last_checkin');
     var profile = (profileResult.ok && Array.isArray(profileResult.data) && profileResult.data.length > 0)
       ? profileResult.data[0] : null;
 
     // 获取最近30天打卡日历
-    var thirtyDaysAgo = new Date(Date.now() - 30 * 86400000).toISOString().split('T')[0];
+    var thirtyDaysAgo = _localDateStr(new Date(Date.now() - 30 * 86400000));
     var calResult = await sbFetchRest('GET', 'daily_checkins',
-      'user_id=eq.' + userId + '&checkin_date=gte.' + thirtyDaysAgo + '&order=checkin_date.desc&select=checkin_date,streak_count');
+      'user_id=eq.' + encodeURIComponent(userId) + '&checkin_date=gte.' + encodeURIComponent(thirtyDaysAgo) + '&order=checkin_date.desc&select=checkin_date,streak_count');
     var calendar = (calResult.ok && Array.isArray(calResult.data)) ? calResult.data : [];
 
     // 获取总打卡天数
     var countResult = await sbFetchRest('GET', 'daily_checkins',
-      'user_id=eq.' + userId + '&select=id');
+      'user_id=eq.' + encodeURIComponent(userId) + '&select=id');
     var totalCheckins = (countResult.ok && Array.isArray(countResult.data)) ? countResult.data.length : 0;
 
     return {
@@ -2574,7 +2586,7 @@ function downloadUserData() {
   var url = URL.createObjectURL(blob);
   var a = document.createElement('a');
   a.href = url;
-  a.download = 'bioquest_backup_' + new Date().toISOString().split('T')[0] + '.json';
+  a.download = 'bioquest_backup_' + _localDateStr() + '.json';
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);

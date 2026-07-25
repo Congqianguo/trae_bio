@@ -34,8 +34,14 @@ var BADGE_DEFS = [
   { id: 'goal_master', name: '目标达人', svg: 'badge-goal', description: '完成 10 个 AI 拆解目标', condition: function(s) { return s.goalCompleted >= 10; } }
 ];
 
-/* 自绘 SVG 徽章图标（40x40，简洁几何风格） */
+/* 徽章渲染：优先使用手绘徽章库（badge-motifs.js，LEGACY_ID_MAP 自动映射旧 id），
+   未加载时兜底为内联几何 SVG，保证任何页面/时序下不空白。 */
 function _badgeSvg(id, earned) {
+  if (typeof window !== 'undefined' && typeof window.renderBadgeSvg === 'function') {
+    try {
+      return window.renderBadgeSvg(id, { size: 40, earned: !!earned });
+    } catch (e) { /* 落到下方兜底 */ }
+  }
   var op = earned ? 1 : 0.35;
   var fill = earned ? '#c4956a' : '#bfb8ad';
   var stroke = earned ? '#8a6a4a' : '#9a948a';

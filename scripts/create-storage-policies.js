@@ -1,6 +1,11 @@
 // Create Storage RLS policies via Supabase SQL API
 // Uses the /pg/query endpoint or falls back to creating a temporary function
-const SVC_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBna2pwdW93cHhuZ214ampsZmlsIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc4MDY4MzYzMiwiZXhwIjoyMDk2MjU5NjMyfQ.ZK5GAvhp2YKgqS8Ljqttt4SjO1deKev9TKDWhWJPEO8';
+// service_role 密钥绝不硬编码：从环境变量读取
+const SVC_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+if (!SVC_KEY) {
+  console.error('ERROR: 请先设置环境变量 SUPABASE_SERVICE_ROLE_KEY');
+  process.exit(1);
+}
 const SUPABASE_URL = 'https://pgkjpuowpxngmxjjlfil.supabase.co';
 
 const sql = `

@@ -1175,17 +1175,37 @@ var _AI_DAILY_LIMIT = 100; // 每用户每日限 100 次 AI 调用
 var _AI_KEY_STORAGE = 'bioquest_ai_key_config';
 var _AI_USAGE_STORAGE = 'bioquest_ai_usage';
 
+/* 安全：API Key 仅存页面内存，不落 localStorage（XSS 可读取 localStorage 一锅端）。
+   localStorage 仅持久化 provider/model 等非敏感偏好；刷新页面后需重新输入 Key。 */
+var _aiKeyMemory = '';
+
 function _loadApiKeyConfig() {
+  var cfg = { provider: 'deepseek', apiKey: '', model: '' };
   try {
     var raw = localStorage.getItem(_AI_KEY_STORAGE);
-    if (raw) return JSON.parse(raw);
+    if (raw) {
+      var stored = JSON.parse(raw);
+      cfg.provider = stored.provider || cfg.provider;
+      cfg.model = stored.model || '';
+      // 旧版本迁移：localStorage 中残留的明文 Key 移到内存并立即擦除
+      if (stored.apiKey) {
+        _aiKeyMemory = stored.apiKey;
+        _saveApiKeyConfig({ provider: cfg.provider, apiKey: _aiKeyMemory, model: cfg.model });
+      }
+    }
   } catch (e) {}
-  return { provider: 'deepseek', apiKey: '', model: '' };
+  cfg.apiKey = _aiKeyMemory;
+  return cfg;
 }
 
 function _saveApiKeyConfig(cfg) {
+  _aiKeyMemory = (cfg && cfg.apiKey) || '';
   try {
-    localStorage.setItem(_AI_KEY_STORAGE, JSON.stringify(cfg));
+    localStorage.setItem(_AI_KEY_STORAGE, JSON.stringify({
+      provider: (cfg && cfg.provider) || 'deepseek',
+      model: (cfg && cfg.model) || '',
+      apiKey: '' // 永不落盘
+    }));
   } catch (e) {}
 }
 
@@ -1287,7 +1307,7 @@ function _bindApiKeySettings() {
       // 恢复遮罩显示
       keyInput.value = cfg.apiKey.length > 4 ? '****' + cfg.apiKey.slice(-4) : '****';
       keyInput.type = 'password';
-      if (typeof showToast === 'function') showToast('AI API Key 已保存（仅本机可用）');
+      if (typeof showToast === 'function') showToast('已保存（Key 仅存内存，刷新页面后需重新输入）');
     });
   }
 
@@ -1901,15 +1921,26 @@ async function renderAchievementsPanel(container) {
     catAchievements.forEach(function(ach) {
       var isEarned = !!earnedKeys[ach.key];
       var tierInfo = tiers[ach.tier] || tiers.iron;
-      var opacity = isEarned ? '1' : '0.25';
       var borderColor = isEarned ? tierInfo.color : 'transparent';
       var earnedDate = isEarned ? new Date(earnedKeys[ach.key].created_at).toLocaleDateString('zh-CN') : '';
+
+      // 手绘徽章（badge-motifs.js）：SVG 内部已区分已获得/未解锁配色，
+      // 未加载时兜底为原文字 icon + 外层灰度滤镜
+      var badgeInner = null;
+      if (typeof window.renderBadgeSvg === 'function') {
+        try { badgeInner = window.renderBadgeSvg(ach.key, { size: 34, earned: isEarned }); } catch (e) { badgeInner = null; }
+      }
+      var useSvg = (badgeInner !== null);
+      var opacity = useSvg ? '1' : (isEarned ? '1' : '0.25');
+      var iconCell = useSvg
+        ? '<div style="line-height:1;border:2px solid ' + borderColor + ';border-radius:8px;padding:4px;background:' + (isEarned ? 'rgba(255,255,255,0.05)' : 'transparent') + ';">' + badgeInner + '</div>'
+        : '<div style="font-size:1.6rem;line-height:1;border:2px solid ' + borderColor + ';border-radius:8px;padding:4px;background:' + (isEarned ? 'rgba(255,255,255,0.05)' : 'transparent') + ';">' + ach.icon + '</div>';
 
       html += '<div title="' + (isEarned ?
         ach.name + ' · ' + tierInfo.label + ' · ' + ach.desc + ' · ' + earnedDate :
         ach.name + ' · ' + tierInfo.label + ' · ' + ach.desc + ' · 未解锁') + '" style="display:flex;flex-direction:column;align-items:center;width:60px;opacity:' + opacity + ';transition:all 0.2s;cursor:default;' +
-        (isEarned ? '' : 'filter:grayscale(1);') + '">' +
-        '<div style="font-size:1.6rem;line-height:1;border:2px solid ' + borderColor + ';border-radius:8px;padding:4px;background:' + (isEarned ? 'rgba(255,255,255,0.05)' : 'transparent') + ';">' + ach.icon + '</div>' +
+        ((isEarned || useSvg) ? '' : 'filter:grayscale(1);') + '">' +
+        iconCell +
         '<div style="font-size:0.6rem;text-align:center;margin-top:3px;color:' + (isEarned ? tierInfo.color : 'var(--text-muted,#8a8a8a)') + ';line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:56px;font-weight:' + (isEarned ? '600' : '400') + ';">' + ach.name + '</div>' +
       '</div>';
     });

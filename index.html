@@ -7,6 +7,8 @@
   <meta name="theme-color" content="#1a2f1d">
   <meta name="color-scheme" content="light dark">
   <link rel="manifest" href="manifest.json">
+  <!-- 内联 SVG favicon：避免浏览器默认请求 /favicon.ico 产生 404 -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%235a7d5c' rx='12'/%3E%3Ccircle cx='32' cy='32' r='16' fill='none' stroke='%23fff' stroke-width='2'/%3E%3Ccircle cx='32' cy='32' r='8' fill='%23fff'/%3E%3C/svg%3E">
 
   <!-- Primary SEO -->
   <title>BioQuest — 生物竞赛刷题平台 | 全真模拟 · 专项练习 · 错题本</title>
@@ -487,6 +489,8 @@
   <!-- supabase-client.js / supabase.js / storage.js 已从 HTML 移除，节省 ~140KB 首屏加载 -->
 
   <script src="js/utils.js?v=20260629a" defer></script>
+  <!-- 手绘成就徽章库（单一数据源）：暴露 window.renderBadgeSvg，供习惯/成就面板共用 -->
+  <script src="js/badge-motifs.js?v=20260725a" defer></script>
   <!-- ts-fsrs (MIT): 官方 FSRS-5 引擎 UMD 构建，必须在 fsrs-algorithm.js 之前加载 -->
   <script src="js/vendor/ts-fsrs.umd.min.js?v=20260723d" defer></script>
   <!-- DOMPurify (MPL-2.0/Apache-2.0): SVG/HTML XSS sanitizer，必须在 discussion.js / tutor.js 之前加载 -->

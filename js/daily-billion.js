@@ -1025,10 +1025,9 @@
 
   // ========== 公开接口 ==========
   function init(target) {
-    if (_destroyed) return;
-    if (wrapperEl) { saveState(); destroy(); }
     targetEl = target;
     _destroyed = false;
+    if (wrapperEl) { saveState(); cleanupDom(); }
     initDailyBillionCore();
   }
 

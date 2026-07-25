@@ -1352,6 +1352,11 @@ function handleRoute(route) {
   target.style.pointerEvents = '';
   target.style.visibility = '';
 
+  // 清理全屏模块（如每日亿题）
+  if (route !== '/daily-billion' && typeof window.destroyDailyBillion === 'function') {
+    try { window.destroyDailyBillion(); } catch(e) { console.warn('[BioQuest] 清理daily-billion模块失败:', e); }
+  }
+
   // 延迟加载对应模块 — 动态加载 JS 文件
   var moduleMap = {
     '/practice': 'practice',

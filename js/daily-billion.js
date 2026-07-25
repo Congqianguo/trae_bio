@@ -1,12 +1,102 @@
 /**
  * 每日亿题 — 随机刷题 · TikTok风格
- * v3: 纯Supabase · 无限刷题 · 停止统计 · 全量审查修复
+ * v4: 本地题库Fallback · Supabase重试 · 全量审查修复 · UI优化
  */
 (function() {
   'use strict';
 
   var SUPABASE_URL = 'https://pgkjpuowpxngmxjjlfil.supabase.co';
   var SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBna2pwdW93cHhuZ214ampsZmlsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA2ODM2MzIsImV4cCI6MjA5NjI1OTYzMn0.lgfxN9htgo1i4tX_KwEehW47uqOwj3Jfwy-ljsjQnx4';
+
+  var LOCAL_SAMPLE_QUESTIONS = [
+    {
+      id: 'local-1',
+      question: '所有的原核生物都具有细胞壁。',
+      subject: '细胞生物学',
+      explanation: '原核生物中，支原体是没有细胞壁的。',
+      subQuestions: [
+        { label: 'A', text: '所有的原核生物都具有细胞壁。', answer: false }
+      ]
+    },
+    {
+      id: 'local-2',
+      question: '线粒体是细胞进行有氧呼吸的主要场所。',
+      subject: '细胞生物学',
+      explanation: '有氧呼吸的第一阶段在细胞质基质中进行，第二、三阶段在线粒体中进行，线粒体是有氧呼吸的主要场所。',
+      subQuestions: [
+        { label: 'A', text: '线粒体是有氧呼吸的唯一场所。', answer: false },
+        { label: 'B', text: '线粒体含有自己的DNA和核糖体。', answer: true }
+      ]
+    },
+    {
+      id: 'local-3',
+      question: '判断下列关于光合作用的叙述是否正确。',
+      subject: '植物生理学',
+      explanation: '光反应在类囊体薄膜上进行，暗反应在叶绿体基质中进行。光反应需要光，暗反应有光无光都能进行，但需要光反应提供的ATP和NADPH。',
+      subQuestions: [
+        { label: 'A', text: '光合作用的光反应只在有光时进行。', answer: true },
+        { label: 'B', text: '暗反应必须在黑暗条件下进行。', answer: false },
+        { label: 'C', text: '氧气是由光反应产生的。', answer: true }
+      ]
+    },
+    {
+      id: 'local-4',
+      question: '判断下列关于DNA复制的叙述是否正确。',
+      subject: '分子生物学',
+      explanation: 'DNA复制是半保留复制，边解旋边复制，需要DNA聚合酶、解旋酶等多种酶参与。',
+      subQuestions: [
+        { label: 'A', text: 'DNA复制是半保留复制。', answer: true },
+        { label: 'B', text: 'DNA复制只发生在细胞核中。', answer: false }
+      ]
+    },
+    {
+      id: 'local-5',
+      question: '判断下列关于酶的叙述是否正确。',
+      subject: '生物化学',
+      explanation: '酶是活细胞产生的具有催化作用的有机物，绝大多数酶是蛋白质，少数酶是RNA。酶的催化作用具有高效性、专一性，需要适宜的温度和pH。',
+      subQuestions: [
+        { label: 'A', text: '所有的酶都是蛋白质。', answer: false },
+        { label: 'B', text: '酶在催化反应前后本身不发生变化。', answer: true },
+        { label: 'C', text: '温度越高，酶的活性越高。', answer: false },
+        { label: 'D', text: '酶只能在细胞内发挥作用。', answer: false }
+      ]
+    },
+    {
+      id: 'local-6',
+      question: '判断下列关于遗传定律的叙述是否正确。',
+      subject: '遗传学',
+      explanation: '基因分离定律的实质是等位基因随同源染色体的分开而分离；基因自由组合定律的实质是非同源染色体上的非等位基因自由组合。',
+      subQuestions: [
+        { label: 'A', text: '等位基因位于同源染色体的相同位置上。', answer: true },
+        { label: 'B', text: '基因的自由组合发生在受精作用过程中。', answer: false }
+      ]
+    },
+    {
+      id: 'local-7',
+      question: '判断下列关于生态系统的叙述是否正确。',
+      subject: '生态学',
+      explanation: '生态系统的能量流动是单向的、逐级递减的；物质循环是全球性的、循环往复的；信息传递往往是双向的。',
+      subQuestions: [
+        { label: 'A', text: '生态系统的能量流动是循环的。', answer: false },
+        { label: 'B', text: '生产者是生态系统的基石。', answer: true },
+        { label: 'C', text: '分解者能将动植物遗体分解成无机物。', answer: true }
+      ]
+    },
+    {
+      id: 'local-8',
+      question: '判断下列关于神经调节的叙述是否正确。',
+      subject: '动物生理学',
+      explanation: '神经调节的基本方式是反射，反射的结构基础是反射弧。兴奋在神经纤维上以电信号形式双向传导，在神经元之间通过突触单向传递。',
+      subQuestions: [
+        { label: 'A', text: '反射弧是反射活动的结构基础。', answer: true },
+        { label: 'B', text: '兴奋在突触处的传递是双向的。', answer: false }
+      ]
+    }
+  ];
+
+  var _localQuestions = null;
+  var _supabaseRetryCount = 0;
+  var _supabaseMaxRetries = 3;
 
   // ========== 状态管理 ==========
   var state = {
@@ -23,12 +113,14 @@
     favorites: {},           // 收藏 {questionId: true}
     feedback: {},            // 反馈 {questionId: 'like'|'dislike'}
     error: null,
+    usingLocalQuestions: false,
     // 刷太快检测
     lastSubmitTime: 0,
     speedWarnCount: 0
   };
 
   var targetEl = null;
+  var wrapperEl = null;
   var pageEl = null;
   var topBarEl = null;
   var scrollObserver = null;
@@ -46,6 +138,22 @@
     return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   }
 
+  function waitForSupabaseSDK(timeoutMs) {
+    return new Promise(function(resolve) {
+      var start = Date.now();
+      function check() {
+        if (typeof window.supabase !== 'undefined' || typeof getSupabase === 'function') {
+          resolve(true);
+        } else if (Date.now() - start >= timeoutMs) {
+          resolve(false);
+        } else {
+          setTimeout(check, 100);
+        }
+      }
+      check();
+    });
+  }
+
   function getSupabaseClient() {
     if (_sbClient) return _sbClient;
     if (typeof getSupabase === 'function' && typeof window.supabase !== 'undefined') {
@@ -60,6 +168,47 @@
       } catch(e) {}
     }
     return null;
+  }
+
+  function getLocalQuestions() {
+    if (!_localQuestions) {
+      _localQuestions = LOCAL_SAMPLE_QUESTIONS.map(function(q) {
+        return {
+          id: q.id,
+          question: q.question,
+          subject: q.subject,
+          explanation: q.explanation,
+          subQuestions: q.subQuestions.map(function(sq) {
+            return { label: sq.label, text: sq.text, answer: sq.answer };
+          })
+        };
+      });
+    }
+    return _localQuestions;
+  }
+
+  function loadQuestionsFromLocal(limit) {
+    var pool = getLocalQuestions();
+    var shuffled = pool.slice().sort(function() { return Math.random() - 0.5; });
+    var result = [];
+    var seen = state.loadedIds;
+    for (var i = 0; i < shuffled.length && result.length < limit; i++) {
+      if (!seen[shuffled[i].id]) {
+        result.push(shuffled[i]);
+      }
+    }
+    if (result.length < limit) {
+      state.loadedIds = {};
+      seen = state.loadedIds;
+      for (var j = 0; j < shuffled.length && result.length < limit; j++) {
+        if (!seen[shuffled[j].id]) {
+          result.push(shuffled[j]);
+        }
+      }
+    }
+    state.totalPoolSize = pool.length;
+    state.usingLocalQuestions = true;
+    return result;
   }
 
   // ========== 随机加载题目 ==========
@@ -138,7 +287,7 @@
     }
   }
 
-  // ========== 加载题目（仅 Supabase，无限循环） ==========
+  // ========== 加载题目（Supabase优先，本地Fallback） ==========
   async function loadQuestions(limit) {
     if (state.isLoading) return;
     state.isLoading = true;
@@ -146,22 +295,32 @@
 
     startProgressBar();
 
-    var newQuestions = await loadQuestionsFromSupabase(limit);
+    var newQuestions = null;
 
-    if (newQuestions === null) {
-      if (state.questions.length === 0) {
-        state.error = '无法连接服务器，请检查网络后重试';
-      } else {
-        state.error = '网络连接失败，无法加载更多题目';
+    if (state.usingLocalQuestions) {
+      newQuestions = loadQuestionsFromLocal(limit);
+    } else {
+      if (!getSupabaseClient() && _supabaseRetryCount < _supabaseMaxRetries) {
+        _supabaseRetryCount++;
+        await waitForSupabaseSDK(5000);
       }
-      state.isLoading = false;
-      finishProgressBar();
-      return;
+
+      newQuestions = await loadQuestionsFromSupabase(limit);
+
+      if (newQuestions === null || (newQuestions.length === 0 && state.questions.length === 0)) {
+        console.log('[每日亿题] 使用本地题库模式');
+        newQuestions = loadQuestionsFromLocal(limit);
+        if (state.questions.length === 0 && newQuestions.length > 0) {
+          showToast('已切换到本地题库模式');
+        }
+      }
     }
 
-    if (newQuestions.length === 0) {
+    if (!newQuestions || newQuestions.length === 0) {
       if (state.questions.length === 0) {
-        state.error = '题库暂无题目，请联系管理员添加MTF类型题目';
+        state.error = '题库加载失败，请稍后重试';
+      } else {
+        state.error = '网络连接失败，无法加载更多题目';
       }
       state.isLoading = false;
       finishProgressBar();
@@ -177,7 +336,7 @@
   // ========== 进度条 ==========
   function startProgressBar() {
     _progressStart = Date.now();
-    var bar = targetEl && targetEl.querySelector('#dbProgressBar');
+    var bar = wrapperEl && wrapperEl.querySelector('#dbProgressBar');
     if (bar) {
       bar.style.width = '0%';
       bar.style.opacity = '1';
@@ -185,10 +344,9 @@
     }
     if (_progressTimer) clearInterval(_progressTimer);
     _progressTimer = setInterval(function() {
-      var bar2 = targetEl && targetEl.querySelector('#dbProgressBar');
+      var bar2 = wrapperEl && wrapperEl.querySelector('#dbProgressBar');
       if (!bar2) { clearInterval(_progressTimer); _progressTimer = null; return; }
       var elapsed = Date.now() - _progressStart;
-      // 模拟进度：前2秒到60%，之后缓慢增长到90%
       var pct = Math.min(90, elapsed < 2000 ? (elapsed / 2000) * 60 : 60 + (elapsed - 2000) / 8000 * 30);
       bar2.style.transition = 'width 0.3s ease-out';
       bar2.style.width = pct + '%';
@@ -197,7 +355,7 @@
 
   function finishProgressBar() {
     if (_progressTimer) { clearInterval(_progressTimer); _progressTimer = null; }
-    var bar = targetEl && targetEl.querySelector('#dbProgressBar');
+    var bar = wrapperEl && wrapperEl.querySelector('#dbProgressBar');
     if (bar) {
       bar.style.transition = 'width 0.2s ease-out, opacity 0.3s ease-out';
       bar.style.width = '100%';
@@ -210,14 +368,14 @@
   // ========== Toast提示 ==========
   function showToast(msg) {
     if (_toastTimer) clearTimeout(_toastTimer);
-    var existing = targetEl && targetEl.querySelector('#dbToast');
+    if (!wrapperEl) return;
+    var existing = wrapperEl.querySelector('#dbToast');
     if (existing) existing.remove();
-    if (!targetEl) return;
     var toast = document.createElement('div');
     toast.id = 'dbToast';
     toast.className = 'db-toast';
     toast.textContent = msg;
-    targetEl.appendChild(toast);
+    wrapperEl.appendChild(toast);
     requestAnimationFrame(function() { toast.classList.add('show'); });
     _toastTimer = setTimeout(function() {
       toast.classList.remove('show');
@@ -248,7 +406,7 @@
 
   // ========== 渲染顶部栏 ==========
   function renderTopBar() {
-    if (!targetEl || _destroyed) return;
+    if (!wrapperEl || _destroyed) return;
     var html = '';
     html += '<div class="db-progress-wrap"><div class="db-progress-bar" id="dbProgressBar"></div></div>';
     html += '<div class="db-top-bar" id="dbTopBar">';
@@ -266,12 +424,12 @@
     html += '</div>';
     html += '</div>';
 
-    var existing = targetEl.querySelector('#dbTopBar');
+    var existing = wrapperEl.querySelector('#dbTopBar');
     if (existing) existing.remove();
-    var existingProgress = targetEl.querySelector('.db-progress-wrap');
+    var existingProgress = wrapperEl.querySelector('.db-progress-wrap');
     if (existingProgress) existingProgress.remove();
-    targetEl.insertAdjacentHTML('afterbegin', html);
-    topBarEl = targetEl.querySelector('#dbTopBar');
+    wrapperEl.insertAdjacentHTML('afterbegin', html);
+    topBarEl = wrapperEl.querySelector('#dbTopBar');
   }
 
   // ========== 渲染右侧操作栏 ==========
@@ -427,36 +585,38 @@
 
   // ========== 更新计数器 ==========
   function updateCounter() {
-    var numEl = targetEl && targetEl.querySelector('#dbCounterNum');
+    var numEl = wrapperEl && wrapperEl.querySelector('#dbCounterNum');
     if (numEl) numEl.textContent = state.totalAnswered;
   }
 
   function pulseCounter() {
-    var badge = targetEl && targetEl.querySelector('#dbCounterBadge');
+    var badge = wrapperEl && wrapperEl.querySelector('#dbCounterBadge');
     if (badge) { badge.classList.remove('pulse'); void badge.offsetWidth; badge.classList.add('pulse'); }
   }
 
   // ========== 事件委托 ==========
   function setupGlobalDelegation() {
-    if (!pageEl || _destroyed) return;
-    pageEl.removeEventListener('click', globalClickHandler);
-    pageEl.addEventListener('click', globalClickHandler);
+    if (!wrapperEl || _destroyed) return;
+    wrapperEl.removeEventListener('click', globalClickHandler);
+    wrapperEl.addEventListener('click', globalClickHandler);
   }
 
   function globalClickHandler(e) {
     var target = e.target;
-    if (target.classList.contains('db-tf-btn')) { handleTFClickDelegated(target); return; }
-    if (target.hasAttribute('data-action')) {
-      var action = target.getAttribute('data-action');
-      if (action === 'submit') { handleSubmitDelegated(target); return; }
+    var tfBtn = target.closest ? target.closest('.db-tf-btn') : (target.classList && target.classList.contains('db-tf-btn') ? target : null);
+    if (tfBtn) { handleTFClickDelegated(tfBtn); return; }
+    var actionEl = target.closest ? target.closest('[data-action]') : (target.hasAttribute && target.hasAttribute('data-action') ? target : null);
+    if (actionEl) {
+      var action = actionEl.getAttribute('data-action');
+      if (action === 'submit') { handleSubmitDelegated(actionEl); return; }
       if (action === 'stop') { handleStop(); return; }
       if (action === 'continue') { handleContinue(); return; }
       if (action === 'restart') { handleRestart(); return; }
       if (action === 'retry') { handleRetry(); return; }
-      if (action === 'fav') { handleFav(target); return; }
-      if (action === 'like') { handleFeedback(target, 'like'); return; }
-      if (action === 'dislike') { handleFeedback(target, 'dislike'); return; }
-      if (action === 'share') { handleShare(target); return; }
+      if (action === 'fav') { handleFav(actionEl); return; }
+      if (action === 'like') { handleFeedback(actionEl, 'like'); return; }
+      if (action === 'dislike') { handleFeedback(actionEl, 'dislike'); return; }
+      if (action === 'share') { handleShare(actionEl); return; }
     }
   }
 
@@ -662,37 +822,60 @@
 
   // ========== 停止 / 继续 / 重启 ==========
   function handleStop() {
-    if (_destroyed || !targetEl) return;
-    var existing = targetEl.querySelector('#dbStopOverlay');
+    if (_destroyed || !wrapperEl) return;
+    var existing = wrapperEl.querySelector('#dbStopOverlay');
     if (existing) return;
     var overlayHtml = renderStopOverlay();
-    targetEl.insertAdjacentHTML('beforeend', overlayHtml);
-    var actionBars = targetEl.querySelectorAll('.db-action-bar');
+    wrapperEl.insertAdjacentHTML('beforeend', overlayHtml);
+    var actionBars = wrapperEl.querySelectorAll('.db-action-bar');
     for (var i = 0; i < actionBars.length; i++) actionBars[i].style.display = 'none';
   }
 
   function handleContinue() {
-    if (_destroyed || !targetEl) return;
-    var overlay = targetEl.querySelector('#dbStopOverlay');
+    if (_destroyed || !wrapperEl) return;
+    var overlay = wrapperEl.querySelector('#dbStopOverlay');
     if (overlay) overlay.remove();
-    var actionBars = targetEl.querySelectorAll('.db-action-bar');
+    var actionBars = wrapperEl.querySelectorAll('.db-action-bar');
     for (var i = 0; i < actionBars.length; i++) actionBars[i].style.display = '';
   }
 
   function handleRestart() {
-    if (_destroyed) return;
-    var overlay = targetEl.querySelector('#dbStopOverlay');
+    if (_destroyed || !wrapperEl) return;
+    var overlay = wrapperEl.querySelector('#dbStopOverlay');
     if (overlay) overlay.remove();
+    cleanupDom();
     resetState();
     initDailyBillionCore();
   }
 
   function handleRetry() {
-    if (_destroyed || !targetEl) return;
+    if (_destroyed) return;
+    cleanupDom();
     resetState();
-    targetEl.innerHTML = '';
-    pageEl = null;
     initDailyBillionCore();
+  }
+
+  function cleanupDom() {
+    document.removeEventListener('keydown', handleKeyDown);
+    if (wrapperEl) {
+      wrapperEl.removeEventListener('click', globalClickHandler);
+    }
+    if (pageEl) {
+      pageEl.removeEventListener('touchstart', handleTouchStart);
+      pageEl.removeEventListener('touchend', handleTouchEnd);
+    }
+    if (scrollObserver) { scrollObserver.disconnect(); scrollObserver = null; }
+    if (_saveTimer) { clearTimeout(_saveTimer); _saveTimer = null; }
+    if (_progressTimer) { clearInterval(_progressTimer); _progressTimer = null; }
+    if (_toastTimer) { clearTimeout(_toastTimer); _toastTimer = null; }
+    if (wrapperEl && wrapperEl.parentNode) {
+      wrapperEl.parentNode.removeChild(wrapperEl);
+    }
+    wrapperEl = null;
+    pageEl = null;
+    topBarEl = null;
+    _touchStartY = 0;
+    _touchStartTime = 0;
   }
 
   function resetState() {
@@ -709,11 +892,11 @@
     state.favorites = {};
     state.feedback = {};
     state.error = null;
+    state.usingLocalQuestions = false;
     state.lastSubmitTime = 0;
     state.speedWarnCount = 0;
-    if (scrollObserver) { scrollObserver.disconnect(); scrollObserver = null; }
-    if (_saveTimer) { clearTimeout(_saveTimer); _saveTimer = null; }
-    if (_progressTimer) { clearInterval(_progressTimer); _progressTimer = null; }
+    _supabaseRetryCount = 0;
+    _sbClient = null;
     try { localStorage.removeItem('bioquest_billion_v3'); } catch(e) {}
   }
 
@@ -756,53 +939,63 @@
   // ========== 键盘快捷键 ==========
   function handleKeyDown(e) {
     if (!pageEl || _destroyed) return;
-    if (!targetEl || !document.body.contains(targetEl)) return;
-    if (!pageEl.closest('body')) return;
+    if (!wrapperEl || !document.body.contains(wrapperEl)) return;
     var activeEl = document.activeElement;
     if (activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' || activeEl.isContentEditable)) return;
     if (e.key === 'ArrowDown' || e.key === 'j') { e.preventDefault(); scrollToNextCard(); }
     else if (e.key === 'ArrowUp' || e.key === 'k') { e.preventDefault(); scrollToPrevCard(); }
   }
 
+  function getCurrentCardIndex() {
+    if (!pageEl) return -1;
+    var cards = pageEl.querySelectorAll('.db-card');
+    if (cards.length === 0) return -1;
+    var containerRect = pageEl.getBoundingClientRect();
+    var threshold = containerRect.top + containerRect.height * 0.4;
+    for (var i = 0; i < cards.length; i++) {
+      var rect = cards[i].getBoundingClientRect();
+      if (rect.top <= threshold && rect.bottom > containerRect.top + 50) {
+        return i;
+      }
+    }
+    return 0;
+  }
+
   function scrollToNextCard() {
     if (!pageEl || _destroyed) return;
     var cards = pageEl.querySelectorAll('.db-card');
     if (cards.length === 0) return;
-    var currentIdx = -1;
-    for (var i = 0; i < cards.length; i++) {
-      var rect = cards[i].getBoundingClientRect();
-      if (rect.top >= -50 && rect.top < window.innerHeight * 0.6) { currentIdx = i; break; }
-    }
-    if (currentIdx === -1) currentIdx = 0;
+    var currentIdx = getCurrentCardIndex();
     var nextIdx = Math.min(currentIdx + 1, cards.length - 1);
-    if (nextIdx !== currentIdx) cards[nextIdx].scrollIntoView({ behavior: 'instant' });
+    if (nextIdx !== currentIdx) cards[nextIdx].scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   function scrollToPrevCard() {
     if (!pageEl || _destroyed) return;
     var cards = pageEl.querySelectorAll('.db-card');
     if (cards.length === 0) return;
-    var currentIdx = -1;
-    for (var i = 0; i < cards.length; i++) {
-      var rect = cards[i].getBoundingClientRect();
-      if (rect.top >= -50 && rect.top < window.innerHeight * 0.6) { currentIdx = i; break; }
-    }
-    if (currentIdx === -1) currentIdx = 0;
+    var currentIdx = getCurrentCardIndex();
     var prevIdx = Math.max(currentIdx - 1, 0);
-    if (prevIdx !== currentIdx) cards[prevIdx].scrollIntoView({ behavior: 'instant' });
+    if (prevIdx !== currentIdx) cards[prevIdx].scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   // ========== 初始化 ==========
   async function initDailyBillionCore() {
-    if (_destroyed || !targetEl) return;
+    if (_destroyed) return;
+    if (wrapperEl) { cleanupDom(); }
     loadPersistedState();
-    targetEl.innerHTML = '';
-    targetEl.style.cssText = 'position:relative;';
+
+    wrapperEl = document.createElement('div');
+    wrapperEl.id = 'dbWrapper';
+    wrapperEl.style.cssText = 'position:fixed;inset:0;z-index:10001;';
+    document.body.appendChild(wrapperEl);
+
+    if (targetEl) { targetEl.innerHTML = ''; }
 
     pageEl = document.createElement('div');
     pageEl.className = 'db-page';
     pageEl.id = 'dbPageScroll';
-    targetEl.appendChild(pageEl);
+    wrapperEl.appendChild(pageEl);
 
     renderTopBar();
     setupGlobalDelegation();
@@ -832,25 +1025,14 @@
 
   // ========== 公开接口 ==========
   function init(target) {
-    if (_destroyed) return;
-    if (targetEl) { saveState(); destroy(); }
     targetEl = target;
     _destroyed = false;
+    if (wrapperEl) { saveState(); cleanupDom(); }
     initDailyBillionCore();
   }
 
   function destroy() {
     _destroyed = true;
-    document.removeEventListener('keydown', handleKeyDown);
-    if (pageEl) {
-      pageEl.removeEventListener('click', globalClickHandler);
-      pageEl.removeEventListener('touchstart', handleTouchStart);
-      pageEl.removeEventListener('touchend', handleTouchEnd);
-    }
-    if (scrollObserver) { scrollObserver.disconnect(); scrollObserver = null; }
-    if (_saveTimer) { clearTimeout(_saveTimer); _saveTimer = null; }
-    if (_progressTimer) { clearInterval(_progressTimer); _progressTimer = null; }
-    if (_toastTimer) { clearTimeout(_toastTimer); _toastTimer = null; }
     try {
       var data = {
         totalAnswered: state.totalAnswered,
@@ -863,34 +1045,13 @@
       };
       localStorage.setItem('bioquest_billion_v3', JSON.stringify(data));
     } catch(e) {}
+    cleanupDom();
     if (targetEl) { targetEl.innerHTML = ''; targetEl.style.cssText = ''; }
-    pageEl = null;
-    topBarEl = null;
     targetEl = null;
     _sbClient = null;
-    _touchStartY = 0;
-    _touchStartTime = 0;
   }
 
   window.initDailyBillion = function(target) { init(target); };
-
-  function checkAutoInit() {
-    if (document.readyState === 'loading') return;
-    var hash = window.location.hash.slice(1);
-    if (hash === '/daily-billion' || hash.startsWith('/daily-billion')) {
-      var main = document.getElementById('app-main') || document.getElementById('page-content');
-      if (main && !targetEl) init(main);
-    }
-  }
-
-  if (document.readyState !== 'loading') checkAutoInit();
-
-  window.addEventListener('hashchange', function() {
-    var hash = window.location.hash.slice(1);
-    if (hash === '/daily-billion' || hash.startsWith('/daily-billion')) {
-      var main = document.getElementById('app-main') || document.getElementById('page-content');
-      if (main && !targetEl) init(main);
-    } else if (targetEl) { saveState(); destroy(); }
-  });
+  window.destroyDailyBillion = function() { if (wrapperEl) { saveState(); destroy(); } };
 
 })();

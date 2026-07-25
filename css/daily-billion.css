@@ -1,6 +1,7 @@
 /* ============================================================
  * 每日亿题 — TikTok风格刷题界面
  * 设计：简洁卡片 + 流畅滑动 + 无隐喻
+ * 响应式：移动端/平板/桌面全覆盖，支持刘海屏安全区
  * ============================================================ */
 
 /* ----- 页面容器 ----- */
@@ -9,6 +10,7 @@
   inset: 0;
   height: 100svh;
   height: 100vh;
+  height: 100dvh;
   overflow-y: scroll;
   overflow-x: hidden;
   scroll-snap-type: y mandatory;
@@ -17,6 +19,9 @@
   background: #f2f2f6;
   font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);
   z-index: 10;
+  /* 支持刘海屏安全区 */
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
 }
 
 /* 隐藏滚动条但保留功能 */
@@ -35,6 +40,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 0 16px;
+  padding-top: env(safe-area-inset-top, 0px);
   background: rgba(255,255,255,0.82);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
@@ -124,8 +130,10 @@
   max-width: 600px;
   max-height: calc(100svh - 60px);
   max-height: calc(100vh - 60px);
+  max-height: calc(100dvh - 60px);
   margin: 0 auto;
   padding: 70px 22px 40px;
+  padding-bottom: calc(40px + env(safe-area-inset-bottom, 0px));
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   display: flex;
@@ -257,6 +265,28 @@
 }
 
 .db-tf-btn:active { transform: scale(0.96); }
+
+/* 键盘焦点环 */
+.db-tf-btn:focus-visible,
+.db-submit-btn:focus-visible,
+.db-back-btn:focus-visible,
+.db-retry-btn:focus-visible,
+.db-error-retry-btn:focus-visible {
+  outline: 2px solid #1a1a1a;
+  outline-offset: 2px;
+}
+[data-theme="dark"] .db-tf-btn:focus-visible,
+html.dark .db-tf-btn:focus-visible,
+[data-theme="dark"] .db-submit-btn:focus-visible,
+html.dark .db-submit-btn:focus-visible,
+[data-theme="dark"] .db-back-btn:focus-visible,
+html.dark .db-back-btn:focus-visible,
+[data-theme="dark"] .db-retry-btn:focus-visible,
+html.dark .db-retry-btn:focus-visible,
+[data-theme="dark"] .db-error-retry-btn:focus-visible,
+html.dark .db-error-retry-btn:focus-visible {
+  outline-color: #eee;
+}
 
 /* 选中 - 正确 */
 .db-tf-btn[data-value="true"].selected {
@@ -603,6 +633,7 @@
 @media (max-width: 640px) {
   .db-card-inner {
     padding: 66px 16px 36px;
+    padding-bottom: calc(36px + env(safe-area-inset-bottom, 0px));
   }
 
   .db-question-text {
@@ -648,9 +679,81 @@
   }
 }
 
+/* 移动端横屏：缩小卡片垂直间距，确保内容可见 */
+@media (max-width: 640px) and (orientation: landscape) {
+  .db-card-inner {
+    padding: 54px 16px 24px;
+    padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+    max-width: 100%;
+  }
+
+  .db-question-text {
+    font-size: 0.92rem;
+    line-height: 1.5;
+    margin-bottom: 12px;
+  }
+
+  .db-card-header {
+    margin-bottom: 10px;
+  }
+
+  .db-sub-item {
+    padding: 8px 12px;
+    gap: 6px;
+  }
+
+  .db-sub-toggle {
+    padding-left: 30px;
+  }
+
+  .db-tf-btn {
+    font-size: 0.78rem;
+    min-height: 34px;
+    padding: 6px 0;
+  }
+
+  .db-submit-btn {
+    margin-top: 12px;
+    padding: 10px;
+    font-size: 0.82rem;
+  }
+
+  .db-top-bar {
+    height: 40px;
+  }
+
+  .db-swipe-hint {
+    margin-top: 12px;
+    padding: 8px;
+  }
+}
+
+/* 中等屏幕 (641-767px)：平板竖屏 */
+@media (min-width: 641px) and (max-width: 767px) {
+  .db-card-inner {
+    padding: 72px 24px 40px;
+    padding-bottom: calc(40px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .db-question-text {
+    font-size: 1.04rem;
+    line-height: 1.75;
+  }
+
+  .db-sub-text {
+    font-size: 0.89rem;
+  }
+
+  .db-tf-btn {
+    font-size: 0.82rem;
+    min-height: 40px;
+  }
+}
+
 @media (min-width: 768px) {
   .db-card-inner {
     padding: 80px 32px 48px;
+    padding-bottom: calc(48px + env(safe-area-inset-bottom, 0px));
   }
 
   .db-sub-toggle {
@@ -663,6 +766,38 @@
 
   .db-sub-text {
     font-size: 0.94rem;
+  }
+}
+
+/* 大屏幕 (1200px+)：加宽卡片，提升信息密度 */
+@media (min-width: 1200px) {
+  .db-card-inner {
+    max-width: 720px;
+    padding: 90px 40px 56px;
+    padding-bottom: calc(56px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .db-question-text {
+    font-size: 1.18rem;
+    line-height: 1.9;
+  }
+
+  .db-sub-text {
+    font-size: 0.98rem;
+  }
+
+  .db-sub-item {
+    padding: 16px 20px;
+  }
+
+  .db-tf-btn {
+    font-size: 0.88rem;
+    min-height: 44px;
+  }
+
+  .db-submit-btn {
+    padding: 16px;
+    font-size: 1rem;
   }
 }
 

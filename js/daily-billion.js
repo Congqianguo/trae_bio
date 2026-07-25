@@ -154,6 +154,9 @@
   var topBarEl = null;
   var scrollObserver = null;
   var _destroyed = false;
+  var _sbClient = null;     // 缓存的Supabase客户端
+  var _touchStartY = 0;     // 触摸起始Y坐标
+  var _touchStartTime = 0;  // 触摸起始时间
 
   // ========== 工具函数 ==========
   function escapeHtml(str) {
@@ -162,22 +165,25 @@
   }
 
   /**
-   * 获取Supabase客户端
+   * 获取Supabase客户端（缓存实例，避免重复创建）
    * 优先使用外部全局getSupabase()，否则自建
    */
   function getSupabaseClient() {
+    if (_sbClient) return _sbClient;
     // 尝试使用外部supabase-client.js提供的全局函数
     if (typeof getSupabase === 'function' && typeof window.supabase !== 'undefined') {
       try {
-        return getSupabase();
+        _sbClient = getSupabase();
+        return _sbClient;
       } catch(e) {}
     }
     // 自建客户端
     if (typeof window.supabase !== 'undefined') {
       try {
-        return window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+        _sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
           auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: true }
         });
+        return _sbClient;
       } catch(e) {}
     }
     return null;
@@ -734,6 +740,34 @@
     }
   }
 
+  // ========== 触摸滑动支持（移动端手势） ==========
+  function handleTouchStart(e) {
+    if (e.touches.length !== 1) return;
+    _touchStartY = e.touches[0].clientY;
+    _touchStartTime = Date.now();
+  }
+
+  function handleTouchEnd(e) {
+    if (!pageEl || _destroyed || !_touchStartY) return;
+    var dy = e.changedTouches[0].clientY - _touchStartY;
+    var dt = Date.now() - _touchStartTime;
+    _touchStartY = 0;
+
+    // 需要足够快的滑动（<500ms）且距离足够（>50px）
+    if (dt > 500 || Math.abs(dy) < 50) return;
+
+    // 检查是否在子问题区域内（避免和按钮点击冲突）
+    if (e.target.closest('.db-tf-btn') || e.target.closest('.db-submit-btn') || e.target.closest('.db-retry-btn')) return;
+
+    if (dy < 0) {
+      // 向上滑动 → 下一题
+      scrollToNextCard();
+    } else {
+      // 向下滑动 → 上一题
+      scrollToPrevCard();
+    }
+  }
+
   // ========== 重试 ==========
   function handleRetry() {
     resetState();
@@ -902,6 +936,8 @@
     }
 
     document.addEventListener('keydown', handleKeyDown);
+    pageEl.addEventListener('touchstart', handleTouchStart, { passive: true });
+    pageEl.addEventListener('touchend', handleTouchEnd, { passive: true });
   }
 
   // ========== 公开接口 ==========
@@ -919,6 +955,11 @@
   function destroy() {
     _destroyed = true;
     document.removeEventListener('keydown', handleKeyDown);
+    if (pageEl) {
+      pageEl.removeEventListener('click', globalClickHandler);
+      pageEl.removeEventListener('touchstart', handleTouchStart);
+      pageEl.removeEventListener('touchend', handleTouchEnd);
+    }
     if (scrollObserver) {
       scrollObserver.disconnect();
       scrollObserver = null;
@@ -938,9 +979,6 @@
       };
       localStorage.setItem('bioquest_billion_v2', JSON.stringify(data));
     } catch(e) {}
-    if (pageEl) {
-      pageEl.removeEventListener('click', globalClickHandler);
-    }
     if (targetEl) {
       targetEl.innerHTML = '';
       targetEl.style.cssText = '';
@@ -948,6 +986,9 @@
     pageEl = null;
     topBarEl = null;
     targetEl = null;
+    _sbClient = null;
+    _touchStartY = 0;
+    _touchStartTime = 0;
   }
 
   window.initDailyBillion = function(target) {

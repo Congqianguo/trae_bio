@@ -1,26 +1,12 @@
 /**
  * 每日亿题 — 随机刷题 · TikTok风格
- * v2: 随机加载 · 右侧操作栏 · 进度条 · 刷太快提醒
+ * v3: 纯Supabase · 无限刷题 · 停止统计 · 全量审查修复
  */
 (function() {
   'use strict';
 
   var SUPABASE_URL = 'https://pgkjpuowpxngmxjjlfil.supabase.co';
   var SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBna2pwdW93cHhuZ214ampsZmlsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA2ODM2MzIsImV4cCI6MjA5NjI1OTYzMn0.lgfxN9htgo1i4tX_KwEehW47uqOwj3Jfwy-ljsjQnx4';
-
-  // ========== 本地兜底题库 ==========
-  var FALLBACK_QUESTIONS = [
-    { id:'fb-1', question:'关于DNA超螺旋与拓扑异构酶，判断以下陈述的正误：', subQuestions:[{label:'A',text:'DNA拓扑异构酶I在单链上产生瞬时断裂，每次改变一个连环数(Lk)',answer:true},{label:'B',text:'DNA拓扑异构酶II在双链上产生瞬时断裂，每次改变两个连环数',answer:true},{label:'C',text:'细菌DNA回旋酶可引入负超螺旋，这一活性是喹诺酮类抗生素的靶点',answer:true},{label:'D',text:'负超螺旋有利于DNA复制和转录时的链分离',answer:true}], explanation:'全部正确。A:Topo I每次改变Lk=1。B:Topo II每次改变Lk=2。C:回旋酶(Gyrase)是喹诺酮类抗生素靶点。D:负超螺旋有助于DNA解链。', subject:'分子生物学' },
-    { id:'fb-2', question:'关于生态系统的服务功能，判断以下陈述的正误：', subQuestions:[{label:'A',text:'生态系统服务的价值可以完全用货币精确衡量',answer:false},{label:'B',text:'生态系统服务包括供给服务、调节服务、文化服务和支持服务四大类',answer:true},{label:'C',text:'传粉作为生态系统调节服务，全球约75%的主要作物依赖动物传粉',answer:true},{label:'D',text:'湿地被称为「地球之肾」，在水质净化和洪水调蓄中发挥重要作用',answer:true}], explanation:'B正确:MEA分类框架。C正确:传粉的生态和经济重要性。D正确:湿地的生态功能。A错误:许多生态系统服务难以完全用经济量化。', subject:'生态学' },
-    { id:'fb-3', question:'【数据解释】某植物叶圆片CO₂同化速率测定结果：光照200μmol·m⁻²·s⁻¹时CO₂吸收=5μmol·m⁻²·s⁻¹；光照500时CO₂吸收=12；光照800时CO₂吸收=12。判断以下结论：', subQuestions:[{label:'A',text:'在800μmol·m⁻²·s⁻¹光强下光合速率不再增加可能是由于CO₂浓度或RuBisCO活性等非光因素限制',answer:true},{label:'B',text:'光照200μmol·m⁻²·s⁻¹时该植物处于光限制状态',answer:true},{label:'C',text:'该植物光饱和点约为500μmol·m⁻²·s⁻¹',answer:true},{label:'D',text:'继续增加光强到1000μmol·m⁻²·s⁻¹，光合速率会继续增加',answer:false}], explanation:'数据表明光照500时CO₂吸收=12，光照800时仍为12，说明光饱和点在500附近。A:非光因素限制。B:200时速率低，光照不足。C:500时达到饱和。D:已达饱和。', subject:'植物生理学' },
-    { id:'fb-4', question:'关于细胞信号转导，判断以下陈述的正误：', subQuestions:[{label:'A',text:'G蛋白偶联受体(GPCR)是七次跨膜蛋白',answer:true},{label:'B',text:'受体酪氨酸激酶(RTK)与配体结合后发生自身磷酸化',answer:true},{label:'C',text:'所有亲脂性信号分子的受体都位于细胞膜上',answer:false},{label:'D',text:'cAMP和IP₃都是重要的第二信使分子',answer:true}], explanation:'A正确:GPCR具有7个α螺旋跨膜区。B正确:RTK二聚化并自身磷酸化。C错误:亲脂性信号分子(如类固醇激素)的受体通常在胞内或核内。D正确。', subject:'细胞生物学' },
-    { id:'fb-5', question:'关于基因表达调控，判断以下陈述的正误：', subQuestions:[{label:'A',text:'原核生物的操纵子模型中，阻遏蛋白结合在操纵基因上',answer:true},{label:'B',text:'真核生物的增强子必须位于基因的上游',answer:false},{label:'C',text:'DNA甲基化通常与基因转录激活相关',answer:false},{label:'D',text:'选择性剪接可以使一个基因产生多种不同的蛋白质',answer:true}], explanation:'A正确。B错误:增强子可位于上游、下游或内含子中。C错误:DNA甲基化通常抑制转录。D正确:选择性剪接是真核生物蛋白质多样性的重要来源。', subject:'分子生物学' },
-    { id:'fb-6', question:'关于免疫系统，判断以下陈述的正误：', subQuestions:[{label:'A',text:'B细胞在骨髓中成熟，T细胞在胸腺中成熟',answer:true},{label:'B',text:'MHC I类分子主要呈递外源性抗原肽',answer:false},{label:'C',text:'记忆B细胞能在再次遇到相同抗原时快速产生大量抗体',answer:true},{label:'D',text:'HIV主要攻击CD4⁺ T细胞，导致获得性免疫缺陷',answer:true}], explanation:'A正确。B错误:MHC I呈递内源性抗原肽，MHC II呈递外源性。C正确。D正确:HIV通过gp120与CD4结合。', subject:'免疫学' },
-    { id:'fb-7', question:'关于种群生态学，判断以下陈述的正误：', subQuestions:[{label:'A',text:'在有限资源条件下，种群增长呈"S"型曲线（逻辑斯谛增长）',answer:true},{label:'B',text:'K选择物种通常体型较大、繁殖率低、亲代抚育多',answer:true},{label:'C',text:'种内竞争属于密度制约因素',answer:true},{label:'D',text:'r选择物种的种群数量通常稳定在环境容纳量(K值)附近',answer:false}], explanation:'A正确:S型曲线即逻辑斯谛增长模型。B正确。C正确:种内竞争强度随密度增加而增大。D错误:r选择物种数量波动大，K选择物种才稳定在K值附近。', subject:'生态学' },
-    { id:'fb-8', question:'关于遗传学经典实验，判断以下陈述的正误：', subQuestions:[{label:'A',text:'孟德尔通过豌豆杂交实验发现了基因的分离定律和自由组合定律',answer:true},{label:'B',text:'摩尔根通过果蝇实验证明了基因位于染色体上',answer:true},{label:'C',text:'格里菲斯的肺炎链球菌转化实验直接证明了DNA是遗传物质',answer:false},{label:'D',text:'Meselson-Stahl实验证明了DNA的半保留复制机制',answer:true}], explanation:'A正确。B正确。C错误:格里菲斯实验只证明了"转化因子"的存在，Avery等人才证明DNA是遗传物质。D正确。', subject:'遗传学' },
-    { id:'fb-9', question:'关于植物激素，判断以下陈述的正误：', subQuestions:[{label:'A',text:'生长素(IAA)主要在茎尖和幼叶中合成，具有极性运输的特点',answer:true},{label:'B',text:'赤霉素能促进种子萌发和茎的伸长生长',answer:true},{label:'C',text:'脱落酸(ABA)促进气孔开放以增强蒸腾作用',answer:false},{label:'D',text:'乙烯是气体激素，能促进果实成熟和器官脱落',answer:true}], explanation:'A正确:生长素的极性运输依赖PIN蛋白。B正确。C错误:ABA在干旱胁迫下促进气孔关闭。D正确:乙烯是唯一的气体激素。', subject:'植物生理学' },
-    { id:'fb-10', question:'关于动物生理学，判断以下陈述的正误：', subQuestions:[{label:'A',text:'静息电位主要由K⁺外流维持，接近K⁺的平衡电位',answer:true},{label:'B',text:'动作电位的上升支由Na⁺内流引起，下降支由K⁺外流引起',answer:true},{label:'C',text:'兴奋在突触处的传递是双向的',answer:false},{label:'D',text:'肾小管对葡萄糖的重吸收是主动运输过程',answer:true}], explanation:'A正确。B正确:Na⁺内流去极化，K⁺外流复极化。C错误:突触传递是单向的。D正确:葡萄糖通过SGLT同向转运体被主动重吸收。', subject:'动物生理学' }
-  ];
 
   // ========== 状态管理 ==========
   var state = {
@@ -37,7 +23,6 @@
     favorites: {},           // 收藏 {questionId: true}
     feedback: {},            // 反馈 {questionId: 'like'|'dislike'}
     error: null,
-    usingFallback: false,
     // 刷太快检测
     lastSubmitTime: 0,
     speedWarnCount: 0
@@ -153,64 +138,38 @@
     }
   }
 
-  // ========== 加载题目（含兜底） ==========
+  // ========== 加载题目（仅 Supabase，无限循环） ==========
   async function loadQuestions(limit) {
     if (state.isLoading) return;
     state.isLoading = true;
     state.error = null;
 
-    // 启动进度条
     startProgressBar();
 
-    var newQuestions = null;
+    var newQuestions = await loadQuestionsFromSupabase(limit);
 
-    if (!state.usingFallback) {
-      newQuestions = await loadQuestionsFromSupabase(limit);
-
-      if (newQuestions === null) {
-        if (state.questions.length === 0) {
-          state.usingFallback = true;
-          state.hasMore = true;
-          state.loadedIds = {};
-          console.log('[每日亿题] Supabase不可用，切换到本地兜底题库');
-          newQuestions = null;
-        } else {
-          state.hasMore = false;
-          state.error = '网络连接失败，无法加载更多题目';
-          state.isLoading = false;
-          finishProgressBar();
-          return;
-        }
-      } else if (newQuestions.length === 0 && state.questions.length === 0) {
-        state.usingFallback = true;
-        state.hasMore = true;
-        state.loadedIds = {};
-        console.log('[每日亿题] Supabase无MTF题目，切换到本地兜底题库');
-        newQuestions = null;
+    if (newQuestions === null) {
+      if (state.questions.length === 0) {
+        state.error = '无法连接服务器，请检查网络后重试';
+      } else {
+        state.error = '网络连接失败，无法加载更多题目';
       }
+      state.isLoading = false;
+      finishProgressBar();
+      return;
     }
 
-    if (state.usingFallback) {
-      // 随机打乱兜底题库
-      var available = FALLBACK_QUESTIONS.filter(function(q) { return !state.loadedIds[q.id]; });
-      if (available.length === 0) {
-        state.loadedIds = {};
-        available = FALLBACK_QUESTIONS.slice();
+    if (newQuestions.length === 0) {
+      if (state.questions.length === 0) {
+        state.error = '题库暂无题目，请联系管理员添加MTF类型题目';
       }
-      // Fisher-Yates shuffle
-      for (var i = available.length - 1; i > 0; i--) {
-        var j = Math.floor(Math.random() * (i + 1));
-        var tmp = available[i]; available[i] = available[j]; available[j] = tmp;
-      }
-      newQuestions = available.slice(0, limit);
-      if (available.length <= limit) state.hasMore = false;
+      state.isLoading = false;
+      finishProgressBar();
+      return;
     }
 
-    if (newQuestions && newQuestions.length > 0) {
-      newQuestions.forEach(function(q) { state.loadedIds[q.id] = true; });
-      state.questions = state.questions.concat(newQuestions);
-    }
-
+    newQuestions.forEach(function(q) { state.loadedIds[q.id] = true; });
+    state.questions = state.questions.concat(newQuestions);
     state.isLoading = false;
     finishProgressBar();
   }
@@ -300,6 +259,7 @@
     html += '<span class="db-top-bar-title">每日亿题</span>';
     html += '</div>';
     html += '<div class="db-top-bar-right">';
+    html += '<button class="db-stop-btn" data-action="stop" title="结束刷题">结束</button>';
     html += '<div class="db-counter-badge" id="dbCounterBadge">';
     html += '<span>已刷</span><span class="db-counter-num" id="dbCounterNum">' + state.totalAnswered + '</span><span>题</span>';
     html += '</div>';
@@ -423,18 +383,21 @@
     return '<div class="db-loading-card"><div class="db-loading-content"><div class="db-spinner"></div><span>加载题目中...</span></div></div>';
   }
 
-  function renderEndCard() {
+  function renderStopOverlay() {
     var accuracy = state.totalSubQuestions > 0 ? Math.round(state.totalCorrect / state.totalSubQuestions * 100) : 0;
-    return '<div class="db-end-card"><div class="db-end-content">' +
-      '<div class="db-end-icon">&#127881;</div>' +
-      '<div class="db-end-title">全部刷完！</div>' +
-      '<div class="db-end-desc">你已经刷完了所有题目</div>' +
-      '<div class="db-end-stats">' +
-      '<div class="db-end-stat"><div class="db-end-stat-val">' + state.totalAnswered + '</div><div class="db-end-stat-lbl">刷题数</div></div>' +
-      '<div class="db-end-stat"><div class="db-end-stat-val">' + state.totalSubQuestions + '</div><div class="db-end-stat-lbl">总判断</div></div>' +
-      '<div class="db-end-stat"><div class="db-end-stat-val">' + accuracy + '%</div><div class="db-end-stat-lbl">正确率</div></div>' +
+    return '<div class="db-stop-overlay" id="dbStopOverlay">' +
+      '<div class="db-stop-card">' +
+      '<div class="db-stop-icon">' + (accuracy >= 80 ? '&#9733;' : accuracy >= 60 ? '&#9679;' : '&#9675;') + '</div>' +
+      '<div class="db-stop-title">刷题统计</div>' +
+      '<div class="db-stop-stats">' +
+      '<div class="db-stop-stat"><div class="db-stop-stat-val">' + state.totalAnswered + '</div><div class="db-stop-stat-lbl">刷题数</div></div>' +
+      '<div class="db-stop-stat"><div class="db-stop-stat-val">' + state.totalSubQuestions + '</div><div class="db-stop-stat-lbl">总判断</div></div>' +
+      '<div class="db-stop-stat"><div class="db-stop-stat-val">' + accuracy + '%</div><div class="db-stop-stat-lbl">正确率</div></div>' +
       '</div>' +
-      '<button class="db-retry-btn" data-action="retry">重新开始</button>' +
+      '<div class="db-stop-actions">' +
+      '<button class="db-stop-continue-btn" data-action="continue">继续刷题</button>' +
+      '<button class="db-stop-restart-btn" data-action="restart">重新开始</button>' +
+      '</div>' +
       '</div></div>';
   }
 
@@ -455,7 +418,6 @@
       html += renderQuestionCard(state.questions[i], i);
     }
     if (state.isLoading) html += renderLoadingCard();
-    else if (!state.hasMore && state.questions.length > 0) html += renderEndCard();
     else if (state.error && state.questions.length === 0) html += renderErrorCard();
     else if (state.questions.length === 0) html += renderLoadingCard();
     pageEl.innerHTML = html;
@@ -487,7 +449,10 @@
     if (target.hasAttribute('data-action')) {
       var action = target.getAttribute('data-action');
       if (action === 'submit') { handleSubmitDelegated(target); return; }
-      if (action === 'retry') { e.preventDefault(); handleRetry(); return; }
+      if (action === 'stop') { handleStop(); return; }
+      if (action === 'continue') { handleContinue(); return; }
+      if (action === 'restart') { handleRestart(); return; }
+      if (action === 'retry') { handleRetry(); return; }
       if (action === 'fav') { handleFav(target); return; }
       if (action === 'like') { handleFeedback(target, 'like'); return; }
       if (action === 'dislike') { handleFeedback(target, 'dislike'); return; }
@@ -642,47 +607,39 @@
     if (cards.length === 0) return;
     var preloadIdx = Math.max(0, cards.length - 3);
     var preloadCard = cards[preloadIdx];
-    if (preloadCard && state.hasMore && !state.isLoading) {
+    if (preloadCard && !state.isLoading) {
       scrollObserver = new IntersectionObserver(function(entries) {
-        if (entries[0].isIntersecting && state.hasMore && !state.isLoading) lazyLoadMore();
+        if (entries[0].isIntersecting && !state.isLoading) lazyLoadMore();
       }, { root: pageEl, threshold: 0.1 });
       scrollObserver.observe(preloadCard);
     }
   }
 
   async function lazyLoadMore() {
-    if (state.isLoading || !state.hasMore || _destroyed) return;
+    if (state.isLoading || _destroyed) return;
     if (scrollObserver) { scrollObserver.disconnect(); scrollObserver = null; }
     var oldLen = state.questions.length;
     await loadQuestions(3);
     if (_destroyed) return;
     if (state.questions.length > oldLen) {
       var loadingCard = pageEl.querySelector('.db-loading-card');
-      var endCard = pageEl.querySelector('.db-end-card');
       if (loadingCard) {
         var newHtml = '';
         for (var i = oldLen; i < state.questions.length; i++) newHtml += renderQuestionCard(state.questions[i], i);
         if (state.isLoading) newHtml += renderLoadingCard();
-        else if (!state.hasMore) newHtml += renderEndCard();
         loadingCard.insertAdjacentHTML('beforebegin', newHtml);
         loadingCard.remove();
-      } else if (endCard) {
-        endCard.remove();
-        var newHtml2 = '';
-        for (var j = oldLen; j < state.questions.length; j++) newHtml2 += renderQuestionCard(state.questions[j], j);
-        if (state.isLoading) newHtml2 += renderLoadingCard();
-        else if (!state.hasMore) newHtml2 += renderEndCard();
-        else newHtml2 += renderLoadingCard();
-        pageEl.insertAdjacentHTML('beforeend', newHtml2);
       } else {
-        var newHtml3 = '';
-        for (var k = oldLen; k < state.questions.length; k++) newHtml3 += renderQuestionCard(state.questions[k], k);
-        if (!state.hasMore && !state.isLoading) newHtml3 += renderEndCard();
-        else if (state.isLoading || state.hasMore) newHtml3 += renderLoadingCard();
-        pageEl.insertAdjacentHTML('beforeend', newHtml3);
+        var newHtml2 = '';
+        for (var k = oldLen; k < state.questions.length; k++) newHtml2 += renderQuestionCard(state.questions[k], k);
+        if (state.isLoading) newHtml2 += renderLoadingCard();
+        pageEl.insertAdjacentHTML('beforeend', newHtml2);
       }
-      setupScrollObserver();
+    } else if (state.error) {
+      showToast(state.error);
+      state.error = null;
     }
+    setupScrollObserver();
   }
 
   // ========== 触摸滑动 ==========
@@ -698,13 +655,45 @@
     var dt = Date.now() - _touchStartTime;
     _touchStartY = 0;
     if (dt > 500 || Math.abs(dy) < 50) return;
-    if (e.target.closest('.db-tf-btn') || e.target.closest('.db-submit-btn') || e.target.closest('.db-retry-btn') || e.target.closest('.db-action-btn')) return;
+    if (e.target.closest('.db-tf-btn') || e.target.closest('.db-submit-btn') || e.target.closest('.db-action-btn')) return;
     if (dy < 0) scrollToNextCard();
     else scrollToPrevCard();
   }
 
-  // ========== 重试 ==========
-  function handleRetry() { resetState(); initDailyBillionCore(); }
+  // ========== 停止 / 继续 / 重启 ==========
+  function handleStop() {
+    if (_destroyed || !targetEl) return;
+    var existing = targetEl.querySelector('#dbStopOverlay');
+    if (existing) return;
+    var overlayHtml = renderStopOverlay();
+    targetEl.insertAdjacentHTML('beforeend', overlayHtml);
+    var actionBars = targetEl.querySelectorAll('.db-action-bar');
+    for (var i = 0; i < actionBars.length; i++) actionBars[i].style.display = 'none';
+  }
+
+  function handleContinue() {
+    if (_destroyed || !targetEl) return;
+    var overlay = targetEl.querySelector('#dbStopOverlay');
+    if (overlay) overlay.remove();
+    var actionBars = targetEl.querySelectorAll('.db-action-bar');
+    for (var i = 0; i < actionBars.length; i++) actionBars[i].style.display = '';
+  }
+
+  function handleRestart() {
+    if (_destroyed) return;
+    var overlay = targetEl.querySelector('#dbStopOverlay');
+    if (overlay) overlay.remove();
+    resetState();
+    initDailyBillionCore();
+  }
+
+  function handleRetry() {
+    if (_destroyed || !targetEl) return;
+    resetState();
+    targetEl.innerHTML = '';
+    pageEl = null;
+    initDailyBillionCore();
+  }
 
   function resetState() {
     state.questions = [];
@@ -720,7 +709,6 @@
     state.favorites = {};
     state.feedback = {};
     state.error = null;
-    state.usingFallback = false;
     state.lastSubmitTime = 0;
     state.speedWarnCount = 0;
     if (scrollObserver) { scrollObserver.disconnect(); scrollObserver = null; }

@@ -34,10 +34,12 @@
     totalPages: 1,
     totalPosts: 0,
     currentTag: '',
+    activeTab: 'recommend',   // 'follow' | 'recommend' | 'hot'
     hasMore: true,
     loading: false,
     expandedPostId: null,
-    commentsCache: {}
+    commentsCache: {},
+    commentsExpanded: {}      // { postId: true/false }  — 是否展开全部评论
   };
 
   var TAG_LIST = [
@@ -458,61 +460,162 @@
         border-color: var(--color-sage);\
       }\
 \
+      /* ===== 知乎风格 Tab 栏 ===== */\
+      .community-tab-bar {\
+        display: flex;\
+        gap: 0;\
+        margin-bottom: 20px;\
+        border-bottom: 1px solid var(--border-light);\
+        position: relative;\
+      }\
+\
+      .community-tab-item {\
+        padding: 10px 20px;\
+        font-size: 0.92rem;\
+        font-weight: 500;\
+        color: var(--text-muted);\
+        cursor: pointer;\
+        border: none;\
+        background: none;\
+        transition: color 0.2s ease;\
+        position: relative;\
+        white-space: nowrap;\
+      }\
+\
+      .community-tab-item:hover {\
+        color: var(--text-primary);\
+      }\
+\
+      .community-tab-item.active {\
+        color: var(--text-primary);\
+        font-weight: 600;\
+      }\
+\
+      .community-tab-item.active::after {\
+        content: "";\
+        position: absolute;\
+        bottom: -1px;\
+        left: 50%;\
+        transform: translateX(-50%);\
+        width: 24px;\
+        height: 3px;\
+        background: var(--color-sage);\
+        border-radius: 2px;\
+      }\
+\
       /* ===== 帖子列表 ===== */\
       .community-feed {\
         display: flex;\
         flex-direction: column;\
-        gap: 14px;\
+        gap: 0;\
       }\
 \
+      /* 知乎风格帖子卡片 */\
       .community-post-card {\
         background: var(--surface-primary);\
-        border: 1px solid var(--border-light);\
-        border-radius: var(--radius-md);\
-        padding: 20px 22px;\
-        transition: all 0.2s ease;\
+        display: flex;\
+        gap: 0;\
+        padding: 16px 0;\
+        border-bottom: 1px solid var(--border-light);\
+        transition: background 0.15s ease;\
         cursor: default;\
       }\
 \
       .community-post-card:hover {\
-        box-shadow: 0 2px 16px rgba(0,0,0,0.06);\
-        border-color: var(--border-default);\
+        background: rgba(0,0,0,0.01);\
       }\
 \
       .community-post-card.pinned {\
-        border-left: 3px solid var(--color-amber, #c4956a);\
-        background: linear-gradient(135deg, rgba(196,149,106,0.04), var(--surface-primary));\
+        background: linear-gradient(135deg, rgba(196,149,106,0.03), var(--surface-primary));\
+        border-left: 0;\
+      }\
+\
+      /* 左侧投票栏 */\
+      .community-post-vote {\
+        width: 52px;\
+        flex-shrink: 0;\
+        display: flex;\
+        flex-direction: column;\
+        align-items: center;\
+        padding-top: 6px;\
+        gap: 2px;\
+        user-select: none;\
+      }\
+\
+      .community-vote-btn {\
+        width: 30px;\
+        height: 30px;\
+        border: none;\
+        background: transparent;\
+        cursor: pointer;\
+        border-radius: 50%;\
+        display: flex;\
+        align-items: center;\
+        justify-content: center;\
+        color: var(--text-muted);\
+        transition: all 0.15s ease;\
+        padding: 0;\
+      }\
+\
+      .community-vote-btn:hover {\
+        background: rgba(90,125,92,0.08);\
+        color: var(--color-sage);\
+      }\
+\
+      .community-vote-btn.voted {\
+        color: var(--color-sage);\
+        background: rgba(90,125,92,0.1);\
+      }\
+\
+      .community-vote-count {\
+        font-size: 0.85rem;\
+        font-weight: 600;\
+        color: var(--text-primary);\
+        line-height: 1.2;\
+        min-width: 20px;\
+        text-align: center;\
+      }\
+\
+      .community-vote-count.voted {\
+        color: var(--color-sage);\
+      }\
+\
+      /* 右侧内容区 */\
+      .community-post-body {\
+        flex: 1;\
+        min-width: 0;\
+        padding-right: 4px;\
       }\
 \
       .community-post-header {\
         display: flex;\
         align-items: center;\
-        gap: 10px;\
-        margin-bottom: 10px;\
+        gap: 8px;\
+        margin-bottom: 8px;\
       }\
 \
       .community-avatar {\
-        width: 38px;\
-        height: 38px;\
+        width: 24px;\
+        height: 24px;\
         border-radius: 50%;\
         display: flex;\
         align-items: center;\
         justify-content: center;\
         color: #fff;\
-        font-size: 0.85rem;\
+        font-size: 0.65rem;\
         font-weight: 600;\
         flex-shrink: 0;\
       }\
 \
       .community-post-author {\
-        font-size: 0.88rem;\
+        font-size: 0.82rem;\
         font-weight: 600;\
         color: var(--text-primary);\
       }\
 \
       .community-post-badge {\
-        font-size: 0.68rem;\
-        padding: 2px 8px;\
+        font-size: 0.65rem;\
+        padding: 1px 7px;\
         border-radius: var(--radius-full);\
         font-weight: 500;\
         white-space: nowrap;\
@@ -529,30 +632,35 @@
       }\
 \
       .community-post-time {\
-        font-size: 0.76rem;\
+        font-size: 0.72rem;\
         color: var(--text-muted);\
         margin-left: auto;\
         white-space: nowrap;\
       }\
 \
       .community-post-content {\
-        font-size: 0.9rem;\
+        font-size: 0.92rem;\
         line-height: 1.75;\
         color: var(--text-primary);\
-        margin-bottom: 10px;\
+        margin-bottom: 8px;\
         word-break: break-word;\
+        cursor: pointer;\
+      }\
+\
+      .community-post-content:hover {\
+        color: var(--text-secondary);\
       }\
 \
       .community-post-tags {\
         display: flex;\
         gap: 6px;\
         flex-wrap: wrap;\
-        margin-bottom: 12px;\
+        margin-bottom: 10px;\
       }\
 \
       .community-post-tag {\
-        font-size: 0.73rem;\
-        padding: 3px 10px;\
+        font-size: 0.72rem;\
+        padding: 2px 8px;\
         border-radius: var(--radius-full);\
         font-weight: 500;\
         transition: all 0.15s ease;\
@@ -563,22 +671,23 @@
         filter: brightness(0.95);\
       }\
 \
+      /* 底部操作栏 */\
       .community-post-actions {\
         display: flex;\
-        gap: 24px;\
+        gap: 28px;\
         align-items: center;\
       }\
 \
       .community-action-btn {\
         display: flex;\
         align-items: center;\
-        gap: 5px;\
+        gap: 4px;\
         background: none;\
         border: none;\
         color: var(--text-muted);\
-        font-size: 0.82rem;\
+        font-size: 0.8rem;\
         cursor: pointer;\
-        padding: 4px 0;\
+        padding: 2px 0;\
         transition: color 0.15s ease;\
       }\
 \
@@ -596,33 +705,32 @@
       }\
 \
       /* 评论区域 */\
-      .community-comments-section {\
-        margin-top: 14px;\
-        padding-top: 14px;\
-        border-top: 1px solid var(--border-light);\
-        animation: communitySlideDown 0.25s ease;\
-      }\
-\
-      @keyframes communitySlideDown {\
-        from { opacity: 0; max-height: 0; }\
-        to { opacity: 1; max-height: 1000px; }\
+      .community-comments-inline {\
+        margin-top: 10px;\
+        padding: 10px 12px;\
+        background: var(--surface-secondary, #fafaf8);\
+        border-radius: 8px;\
       }\
 \
       .community-comment {\
         display: flex;\
-        gap: 10px;\
-        margin-bottom: 12px;\
+        gap: 8px;\
+        margin-bottom: 10px;\
+      }\
+\
+      .community-comment:last-child {\
+        margin-bottom: 0;\
       }\
 \
       .community-comment-avatar {\
-        width: 28px;\
-        height: 28px;\
+        width: 22px;\
+        height: 22px;\
         border-radius: 50%;\
         display: flex;\
         align-items: center;\
         justify-content: center;\
         color: #fff;\
-        font-size: 0.7rem;\
+        font-size: 0.6rem;\
         font-weight: 600;\
         flex-shrink: 0;\
       }\
@@ -633,36 +741,57 @@
       }\
 \
       .community-comment-author {\
-        font-size: 0.8rem;\
+        font-size: 0.78rem;\
         font-weight: 600;\
         color: var(--text-primary);\
       }\
 \
       .community-comment-text {\
-        font-size: 0.85rem;\
+        font-size: 0.84rem;\
         color: var(--text-secondary);\
         line-height: 1.55;\
         word-break: break-word;\
       }\
 \
       .community-comment-time {\
-        font-size: 0.7rem;\
+        font-size: 0.68rem;\
         color: var(--text-muted);\
         margin-top: 2px;\
       }\
 \
+      /* 展开全部评论 */\
+      .community-expand-comments-btn {\
+        display: block;\
+        width: 100%;\
+        padding: 8px 0;\
+        margin-top: 8px;\
+        background: none;\
+        border: none;\
+        border-top: 1px solid var(--border-light);\
+        color: var(--text-muted);\
+        font-size: 0.8rem;\
+        cursor: pointer;\
+        transition: color 0.15s ease;\
+        text-align: center;\
+      }\
+\
+      .community-expand-comments-btn:hover {\
+        color: var(--color-sage);\
+      }\
+\
+      /* 评论输入 */\
       .community-comment-input-area {\
         display: flex;\
         gap: 8px;\
-        margin-top: 12px;\
+        margin-top: 10px;\
       }\
 \
       .community-comment-input {\
         flex: 1;\
-        padding: 8px 14px;\
-        border: 1.5px solid var(--border-default);\
-        border-radius: var(--radius-full);\
-        font-size: 0.84rem;\
+        padding: 7px 12px;\
+        border: 1px solid var(--border-light);\
+        border-radius: 20px;\
+        font-size: 0.82rem;\
         background: var(--surface-secondary, #fafaf8);\
         color: var(--text-primary);\
         outline: none;\
@@ -678,9 +807,9 @@
         background: var(--color-sage);\
         color: #fff;\
         border: none;\
-        padding: 8px 16px;\
-        border-radius: var(--radius-full);\
-        font-size: 0.82rem;\
+        padding: 7px 14px;\
+        border-radius: 20px;\
+        font-size: 0.8rem;\
         font-weight: 500;\
         cursor: pointer;\
         transition: all 0.2s ease;\
@@ -689,6 +818,36 @@
 \
       .community-comment-submit:hover {\
         box-shadow: 0 2px 8px rgba(90, 125, 92, 0.3);\
+      }\
+\
+      /* 浮动发布按钮 */\
+      .community-float-publish {\
+        position: fixed;\
+        bottom: 32px;\
+        right: 32px;\
+        z-index: 9999;\
+        width: 52px;\
+        height: 52px;\
+        border-radius: 50%;\
+        background: var(--color-sage);\
+        color: #fff;\
+        border: none;\
+        cursor: pointer;\
+        display: flex;\
+        align-items: center;\
+        justify-content: center;\
+        box-shadow: 0 4px 16px rgba(90,125,92,0.4);\
+        transition: all 0.25s ease;\
+      }\
+\
+      .community-float-publish:hover {\
+        transform: translateY(-2px) scale(1.05);\
+        box-shadow: 0 6px 22px rgba(90,125,92,0.5);\
+      }\
+\
+      .community-float-publish svg {\
+        width: 22px;\
+        height: 22px;\
       }\
 \
       /* 发帖弹窗 */\
@@ -851,6 +1010,34 @@
         cursor: not-allowed;\
       }\
 \
+      .community-compose-toolbar {\
+        display: flex;\
+        align-items: center;\
+        gap: 8px;\
+        margin-top: 10px;\
+      }\
+\
+      .community-compose-img-btn {\
+        padding: 6px 14px;\
+        border: 1px solid var(--border-default);\
+        background: var(--surface-secondary);\
+        color: var(--text-secondary);\
+        border-radius: var(--radius-sm);\
+        font-size: 0.82rem;\
+        cursor: pointer;\
+        transition: all 0.15s ease;\
+      }\
+\
+      .community-compose-img-btn:hover {\
+        border-color: var(--color-sage);\
+        color: var(--color-sage);\
+      }\
+\
+      .community-md-btn:hover {\
+        background: rgba(90,125,92,0.1) !important;\
+        color: var(--color-sage) !important;\
+      }\
+\
       /* 空状态 */\
       .community-empty {\
         text-align: center;\
@@ -1010,13 +1197,50 @@
         }\
 \
         .community-post-card {\
-          padding: 16px;\
+          padding: 14px 0;\
+        }\
+\
+        .community-post-vote {\
+          width: 40px;\
+        }\
+\
+        .community-float-publish {\
+          bottom: 24px;\
+          right: 20px;\
+          width: 46px;\
+          height: 46px;\
         }\
       }\
 \
       @media (max-width: 640px) {\
         .community-title {\
           font-size: 1.35rem;\
+        }\
+\
+        .community-post-vote {\
+          width: 36px;\
+        }\
+\
+        .community-vote-btn {\
+          width: 24px;\
+          height: 24px;\
+        }\
+\
+        .community-vote-count {\
+          font-size: 0.75rem;\
+        }\
+\
+        .community-post-content {\
+          font-size: 0.88rem;\
+        }\
+\
+        .community-post-actions {\
+          gap: 16px;\
+          flex-wrap: wrap;\
+        }\
+\
+        .community-action-btn span {\
+          font-size: 0.75rem;\
         }\
 \
         .community-comment-input-area {\
@@ -1026,6 +1250,36 @@
         .community-comment-submit {\
           width: 100%;\
           text-align: center;\
+        }\
+\
+        .community-tab-item {\
+          padding: 8px 14px;\
+          font-size: 0.85rem;\
+        }\
+\
+        .community-float-publish {\
+          bottom: 20px;\
+          right: 16px;\
+          width: 44px;\
+          height: 44px;\
+        }\
+\
+        .community-compose-modal {\
+          width: 95vw;\
+          padding: 20px 16px 16px;\
+          margin: 10px;\
+          max-height: 90vh;\
+          overflow-y: auto;\
+        }\
+\
+        .community-header {\
+          flex-wrap: wrap;\
+          gap: 10px;\
+        }\
+\
+        .community-post-btn {\
+          padding: 8px 16px;\
+          font-size: 0.82rem;\
         }\
       }\
     ';
@@ -1235,6 +1489,31 @@
     return false;
   }
 
+  // ===== 图片灯箱 =====
+
+  function _showImageLightbox(src, alt) {
+    var existing = document.getElementById('community-lightbox');
+    if (existing) existing.remove();
+
+    var overlay = document.createElement('div');
+    overlay.id = 'community-lightbox';
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:10002;background:rgba(0,0,0,0.85);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:20px;animation:communityFadeIn 0.2s ease;';
+    overlay.innerHTML = '<img src="' + escapeHtml(src) + '" alt="' + escapeHtml(alt || '') + '" style="max-width:100%;max-height:100%;object-fit:contain;border-radius:8px;box-shadow:0 8px 32px rgba(0,0,0,0.5);">';
+    document.body.appendChild(overlay);
+    document.body.style.overflow = 'hidden';
+
+    function close() {
+      overlay.remove();
+      document.body.style.overflow = '';
+      document.removeEventListener('keydown', onKeydown);
+    }
+    function onKeydown(e) {
+      if (e.key === 'Escape') close();
+    }
+    overlay.addEventListener('click', close);
+    document.addEventListener('keydown', onKeydown);
+  }
+
   // ===== 渲染函数 =====
 
   function renderSkeletons(count) {
@@ -1312,8 +1591,26 @@
     var isPinned = post.is_pinned || post.pinned;
     var likeCount = post.like_count || post.likes || 0;
     var isHot = likeCount >= 15;
+    var votedClass = post.liked_by_me ? ' voted' : '';
+    var commentCount = post.comment_count || 0;
 
     var html = '<div class="community-post-card' + (isPinned ? ' pinned' : '') + '" data-post-id="' + escapeHtml(post.id) + '">';
+
+    // 左侧投票栏（知乎风格）
+    html += '<div class="community-post-vote">';
+    html += '<button class="community-vote-btn community-vote-up' + votedClass + '" data-post-id="' + escapeHtml(post.id) + '" title="赞同">';
+    html += '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>';
+    html += '</button>';
+    html += '<span class="community-vote-count' + votedClass + '">' + likeCount + '</span>';
+    html += '<button class="community-vote-btn community-vote-down" data-post-id="' + escapeHtml(post.id) + '" title="反对">';
+    html += '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>';
+    html += '</button>';
+    html += '</div>';
+
+    // 右侧内容区
+    html += '<div class="community-post-body">';
+
+    // 头部：头像、作者、徽章、时间
     html += '<div class="community-post-header">';
     html += '<div class="community-avatar" style="background:' + avatarColor + '">' + escapeHtml(authorInitial) + '</div>';
     html += '<span class="community-post-author">' + escapeHtml(authorName) + '</span>';
@@ -1326,8 +1623,10 @@
     html += '<span class="community-post-time">' + relativeTime(post.created_at) + '</span>';
     html += '</div>';
 
+    // 内容
     html += '<div class="community-post-content">' + renderMarkdown(post.content) + '</div>';
 
+    // 标签
     if (post.tags && post.tags.length > 0) {
       html += '<div class="community-post-tags">';
       for (var i = 0; i < post.tags.length; i++) {
@@ -1336,41 +1635,67 @@
       html += '</div>';
     }
 
+    // 底部操作栏（知乎风格：评论、分享、收藏、举报）
     html += '<div class="community-post-actions">';
-    html += '<button class="community-action-btn community-like-btn' + likedClass + '" data-post-id="' + escapeHtml(post.id) + '">';
-    html += '<svg viewBox="0 0 24 24" fill="' + heartFill + '" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>';
-    html += '<span class="community-like-count">' + likeCount + '</span>';
-    html += '</button>';
-
+    // 评论按钮
     html += '<button class="community-action-btn community-comment-toggle-btn" data-post-id="' + escapeHtml(post.id) + '">';
     html += '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
-    html += '<span>' + (post.comment_count || 0) + '</span>';
+    html += '<span>' + commentCount + ' 条评论</span>';
+    html += '</button>';
+
+    // 分享按钮
+    html += '<button class="community-action-btn community-share-btn" data-post-id="' + escapeHtml(post.id) + '" title="分享">';
+    html += '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>';
+    html += '<span>分享</span>';
+    html += '</button>';
+
+    // 收藏按钮
+    html += '<button class="community-action-btn community-bookmark-btn" data-post-id="' + escapeHtml(post.id) + '" title="收藏">';
+    html += '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>';
+    html += '<span>收藏</span>';
     html += '</button>';
 
     // 举报按钮（不显示在自己的帖子上）
     var currentUserId = (typeof getCurrentUser === 'function' && getCurrentUser()) ? getCurrentUser().id : null;
     if (currentUserId && post.author_id !== currentUserId) {
-      html += '<button class="community-action-btn community-report-btn" data-post-id="' + escapeHtml(post.id) + '" title="举报" style="margin-left:auto;color:var(--text-muted,#8a8a8a);">';
-      html += '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>';
-      html += '<span style="font-size:0.72rem;">举报</span>';
+      html += '<button class="community-action-btn community-report-btn" data-post-id="' + escapeHtml(post.id) + '" title="举报" style="margin-left:auto;">';
+      html += '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>';
+      html += '<span>举报</span>';
       html += '</button>';
     }
     html += '</div>';
 
-    if (_communityState.expandedPostId === post.id) {
-      html += renderCommentsSection(post);
-    }
+    // 评论区（始终可见）
+    html += renderCommentsSection(post);
 
-    html += '</div>';
+    html += '</div>'; // .community-post-body
+    html += '</div>'; // .community-post-card
     return html;
   }
 
   function renderCommentsSection(post) {
-    var html = '<div class="community-comments-section">';
+    var html = '';
+    var comments = _communityState.commentsCache[post.id] || null;
+    var totalComments = post.comment_count || 0;
+    var isExpanded = _communityState.commentsExpanded[post.id] || false;
+    var PREVIEW_LIMIT = 3;
 
-    var comments = _communityState.commentsCache[post.id] || [];
+    // 如果没有评论且评论未加载，仅显示评论输入（登录用户）
+    if (!comments || comments.length === 0) {
+      if (isUserLoggedIn()) {
+        html += '<div class="community-comment-input-area" style="margin-top:12px;">';
+        html += '<input type="text" class="community-comment-input" placeholder="写下你的评论..." data-post-id="' + escapeHtml(post.id) + '" />';
+        html += '<button class="community-comment-submit" data-post-id="' + escapeHtml(post.id) + '">发送</button>';
+        html += '</div>';
+      }
+      return html;
+    }
+
+    html += '<div class="community-comments-inline">';
+
     if (comments.length > 0) {
-      for (var i = 0; i < comments.length; i++) {
+      var showCount = isExpanded ? comments.length : Math.min(comments.length, PREVIEW_LIMIT);
+      for (var i = 0; i < showCount; i++) {
         var cmt = comments[i];
         var cmtAuthor = cmt.author ? (cmt.author.display_name || cmt.author.username || '匿名') : '匿名';
         var cmtColor = getAvatarColor(cmtAuthor);
@@ -1387,7 +1712,19 @@
       }
     }
 
-    // 评论输入（仅登录用户）
+    // 查看全部评论按钮
+    if (comments.length > PREVIEW_LIMIT && !isExpanded) {
+      html += '<button class="community-expand-comments-btn" data-post-id="' + escapeHtml(post.id) + '">查看全部 ' + comments.length + ' 条评论</button>';
+    }
+
+    // 收起评论按钮
+    if (isExpanded && comments.length > PREVIEW_LIMIT) {
+      html += '<button class="community-expand-comments-btn" data-post-id="' + escapeHtml(post.id) + '" data-collapse="1">收起评论</button>';
+    }
+
+    html += '</div>'; // .community-comments-inline
+
+    // 评论输入（仅登录用户，始终可见）
     if (isUserLoggedIn()) {
       html += '<div class="community-comment-input-area">';
       html += '<input type="text" class="community-comment-input" placeholder="写下你的评论..." data-post-id="' + escapeHtml(post.id) + '" />';
@@ -1395,7 +1732,6 @@
       html += '</div>';
     }
 
-    html += '</div>';
     return html;
   }
 
@@ -1469,6 +1805,28 @@
     return html;
   }
 
+  function renderTabBar() {
+    var tabs = [
+      { key: 'follow', label: '关注' },
+      { key: 'recommend', label: '推荐' },
+      { key: 'hot', label: '热榜' }
+    ];
+    var html = '<div class="community-tab-bar" id="community-tab-bar">';
+    for (var i = 0; i < tabs.length; i++) {
+      var active = _communityState.activeTab === tabs[i].key ? ' active' : '';
+      html += '<button class="community-tab-item' + active + '" data-community-tab="' + tabs[i].key + '">' + tabs[i].label + '</button>';
+    }
+    html += '</div>';
+    return html;
+  }
+
+  function renderFloatingPublishBtn() {
+    return '<button class="community-float-publish" id="community-float-publish-btn" title="发布帖子">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+      '<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>' +
+      '</svg></button>';
+  }
+
   // ===== 主渲染函数 =====
 
   function renderCommunityPage(target) {
@@ -1483,10 +1841,12 @@
         totalPages: 1,
         totalPosts: 0,
         currentTag: '',
+        activeTab: 'recommend',
         hasMore: true,
         loading: false,
         expandedPostId: null,
-        commentsCache: {}
+        commentsCache: {},
+        commentsExpanded: {}
       };
 
       var loggedIn = isUserLoggedIn();
@@ -1512,6 +1872,10 @@
         html += '</div>';
       }
 
+      // 知乎风格 Tab 栏
+      html += renderTabBar();
+
+      // 标签筛选
       html += '<div class="community-tags" id="community-tags">';
       html += renderTagChips();
       html += '</div>';
@@ -1531,6 +1895,11 @@
       html += '</div>';
 
       html += '</div>'; // .community-page
+
+      // 浮动发布按钮（仅登录用户）
+      if (loggedIn) {
+        html += renderFloatingPublishBtn();
+      }
 
       target.innerHTML = html;
 
@@ -1557,6 +1926,36 @@
       });
     }
 
+    // 浮动发布按钮
+    var floatBtn = document.getElementById('community-float-publish-btn');
+    if (floatBtn) {
+      floatBtn.addEventListener('click', function () {
+        showComposeModal();
+      });
+    }
+
+    // Tab 栏切换
+    var tabBar = document.getElementById('community-tab-bar');
+    if (tabBar) {
+      tabBar.addEventListener('click', function (e) {
+        var tab = e.target.closest('.community-tab-item');
+        if (!tab) return;
+        var tabKey = tab.getAttribute('data-community-tab') || 'recommend';
+        _communityState.activeTab = tabKey;
+        _communityState.currentPage = 1;
+        _communityState.posts = [];
+        _communityState.totalPages = 1;
+        _communityState.commentsExpanded = {};
+
+        // 更新 tab 高亮
+        tabBar.querySelectorAll('.community-tab-item').forEach(function (t) {
+          t.classList.toggle('active', t.getAttribute('data-community-tab') === tabKey);
+        });
+
+        loadPosts();
+      });
+    }
+
     // 标签筛选
     var tagsContainer = document.getElementById('community-tags');
     if (tagsContainer) {
@@ -1568,7 +1967,7 @@
         _communityState.currentPage = 1;
         _communityState.posts = [];
         _communityState.totalPages = 1;
-        _communityState.expandedPostId = null;
+        _communityState.commentsExpanded = {};
 
         // 更新标签高亮
         tagsContainer.querySelectorAll('.community-tag-chip').forEach(function (c) {
@@ -1590,7 +1989,7 @@
         _communityState.currentPage = 1;
         _communityState.posts = [];
         _communityState.totalPages = 1;
-        _communityState.expandedPostId = null;
+        _communityState.commentsExpanded = {};
 
         var tagsContainer = document.getElementById('community-tags');
         if (tagsContainer) {
@@ -1607,18 +2006,35 @@
     var feed = document.getElementById('community-feed');
     if (feed) {
       feed.addEventListener('click', function (e) {
-        // 点赞
-        var likeBtn = e.target.closest('.community-like-btn');
-        if (likeBtn) {
-          handleLike(likeBtn);
+        // 投票按钮（赞同）
+        var voteUpBtn = e.target.closest('.community-vote-up');
+        if (voteUpBtn) {
+          var postId = voteUpBtn.getAttribute('data-post-id');
+          handleVote(postId, true);
           return;
         }
 
-        // 评论展开/收起
+        // 投票按钮（反对）
+        var voteDownBtn = e.target.closest('.community-vote-down');
+        if (voteDownBtn) {
+          var postId = voteDownBtn.getAttribute('data-post-id');
+          handleVote(postId, false);
+          return;
+        }
+
+        // 评论展开/收起（现在用于滚动到评论）
         var commentBtn = e.target.closest('.community-comment-toggle-btn');
         if (commentBtn) {
           var postId = commentBtn.getAttribute('data-post-id');
-          handleToggleComments(postId);
+          handleScrollToComments(postId);
+          return;
+        }
+
+        // 展开/收起全部评论
+        var expandBtn = e.target.closest('.community-expand-comments-btn');
+        if (expandBtn) {
+          var postId = expandBtn.getAttribute('data-post-id');
+          handleToggleCommentsExpand(postId, expandBtn);
           return;
         }
 
@@ -1630,11 +2046,51 @@
           return;
         }
 
+        // 分享
+        var shareBtn = e.target.closest('.community-share-btn');
+        if (shareBtn) {
+          var postId = shareBtn.getAttribute('data-post-id');
+          handleShare(postId);
+          return;
+        }
+
+        // 收藏
+        var bookmarkBtn = e.target.closest('.community-bookmark-btn');
+        if (bookmarkBtn) {
+          var postId = bookmarkBtn.getAttribute('data-post-id');
+          handleBookmark(postId);
+          return;
+        }
+
         // 举报帖子
         var reportBtn = e.target.closest('.community-report-btn');
         if (reportBtn) {
           var reportPostId = reportBtn.getAttribute('data-post-id');
           showReportModal(reportPostId);
+          return;
+        }
+
+        // 图片占位符点击加载
+        var imgPlaceholder = e.target.closest('.community-img-placeholder');
+        if (imgPlaceholder) {
+          var src = imgPlaceholder.getAttribute('data-img-src');
+          var alt = imgPlaceholder.getAttribute('data-img-alt') || '';
+          if (src) {
+            var img = document.createElement('img');
+            img.src = src;
+            img.alt = alt;
+            img.style.cssText = 'max-width:100%;max-height:480px;object-fit:contain;border-radius:8px;margin:8px 0;cursor:pointer;display:block;';
+            img.className = 'community-img-clickable';
+            img.loading = 'lazy';
+            imgPlaceholder.parentNode.replaceChild(img, imgPlaceholder);
+          }
+          return;
+        }
+
+        // 图片点击放大查看
+        var clickableImg = e.target.closest('.community-img-clickable');
+        if (clickableImg) {
+          _showImageLightbox(clickableImg.src, clickableImg.alt);
           return;
         }
       });
@@ -1657,7 +2113,7 @@
         var page = parseInt(btn.getAttribute('data-page'));
         if (isNaN(page) || page < 1 || page > _communityState.totalPages) return;
         _communityState.currentPage = page;
-        _communityState.expandedPostId = null;
+        _communityState.commentsExpanded = {};
         loadPosts();
         // 滚动到顶部
         var feedEl = document.getElementById('community-feed');
@@ -1668,52 +2124,98 @@
 
   // ===== 交互处理 =====
 
-  async function handleLike(btn) {
+  async function handleVote(postId, isUpvote) {
     if (!isUserLoggedIn()) {
       if (typeof window.showAuthModal === 'function') window.showAuthModal();
       return;
     }
 
-    var postId = btn.getAttribute('data-post-id');
-    if (!postId || btn.disabled) return;
-    btn.disabled = true;
-
+    // 投票复用现有的点赞 API
     try {
       var result = await toggleLike(postId);
       if (result) {
-        // 更新帖子状态
         var post = _communityState.posts.find(function (p) { return p.id === postId; });
         if (post) {
           post.liked_by_me = result.liked;
           post.likes = result.likes;
         }
 
-        // 更新 UI
-        var countEl = btn.querySelector('.community-like-count');
-        if (countEl) countEl.textContent = result.likes || 0;
-        btn.classList.toggle('liked', !!result.liked);
-        var svg = btn.querySelector('svg');
-        if (svg) svg.setAttribute('fill', result.liked ? 'currentColor' : 'none');
+        // 更新 UI：投票计数和按钮状态
+        var card = document.querySelector('.community-post-card[data-post-id="' + postId + '"]');
+        if (card) {
+          var countEl = card.querySelector('.community-vote-count');
+          var upBtn = card.querySelector('.community-vote-up');
+          var downBtn = card.querySelector('.community-vote-down');
+          if (countEl) {
+            countEl.textContent = result.likes || 0;
+            countEl.classList.toggle('voted', !!result.liked);
+          }
+          if (upBtn) upBtn.classList.toggle('voted', !!result.liked);
+          if (downBtn) downBtn.classList.remove('voted');
+        }
       } else {
         _showToast('操作失败，请稍后重试');
       }
     } catch (e) {
-      _showToast('点赞出错，请稍后重试');
+      _showToast('操作出错，请稍后重试');
     }
+  }
 
+  // 保留旧的 handleLike 供兼容（部分代码可能引用）
+  async function handleLike(btn) {
+    if (!isUserLoggedIn()) {
+      if (typeof window.showAuthModal === 'function') window.showAuthModal();
+      return;
+    }
+    var postId = btn.getAttribute('data-post-id');
+    if (!postId || btn.disabled) return;
+    btn.disabled = true;
+    try {
+      var result = await toggleLike(postId);
+      if (result) {
+        var post = _communityState.posts.find(function (p) { return p.id === postId; });
+        if (post) {
+          post.liked_by_me = result.liked;
+          post.likes = result.likes;
+        }
+        refreshFeed();
+      } else {
+        _showToast('操作失败，请稍后重试');
+      }
+    } catch (e) {
+      _showToast('操作出错，请稍后重试');
+    }
     btn.disabled = false;
   }
 
-  async function handleToggleComments(postId) {
-    if (_communityState.expandedPostId === postId) {
-      _communityState.expandedPostId = null;
+  async function handleScrollToComments(postId) {
+    // 如果评论尚未加载，先加载
+    if (!_communityState.commentsCache[postId]) {
+      var result = await fetchComments(postId);
+      _communityState.commentsCache[postId] = (result && result.comments) ? result.comments : [];
+      refreshFeed();
+    }
+    // 滚动到评论区
+    var card = document.querySelector('.community-post-card[data-post-id="' + postId + '"]');
+    if (card) {
+      var target = card.querySelector('.community-comments-inline') || card.querySelector('.community-comment-input-area');
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+  }
+
+  async function handleToggleCommentsExpand(postId, btn) {
+    var isCollapse = btn.getAttribute('data-collapse') === '1';
+    if (isCollapse) {
+      _communityState.commentsExpanded[postId] = false;
     } else {
-      _communityState.expandedPostId = postId;
-      // 加载评论
+      // 加载评论（如果尚未缓存）
       if (!_communityState.commentsCache[postId]) {
         var result = await fetchComments(postId);
         _communityState.commentsCache[postId] = (result && result.comments) ? result.comments : [];
       }
+      _communityState.commentsExpanded[postId] = true;
     }
     refreshFeed();
   }
@@ -1745,6 +2247,24 @@
       }
       refreshFeed();
     }
+  }
+
+  function handleShare(postId) {
+    // 复制帖子链接到剪贴板
+    var url = window.location.origin + window.location.pathname + '?post=' + postId;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(function () {
+        _showToast('链接已复制到剪贴板');
+      }).catch(function () {
+        _showToast('分享链接：' + url);
+      });
+    } else {
+      _showToast('分享链接：' + url);
+    }
+  }
+
+  function handleBookmark(postId) {
+    _showToast('收藏功能开发中，敬请期待');
   }
 
   // ===== 举报功能 =====
@@ -1908,6 +2428,37 @@
     if (sidebarEl) {
       sidebarEl.innerHTML = renderSidebar();
     }
+
+    // 异步加载当前页帖子的评论
+    loadCommentsForVisiblePosts();
+  }
+
+  async function loadCommentsForVisiblePosts() {
+    var posts = _communityState.posts;
+    if (!posts || posts.length === 0) return;
+
+    var promises = [];
+    var postIds = [];
+    for (var i = 0; i < posts.length; i++) {
+      var post = posts[i];
+      if ((post.comment_count || 0) > 0 && !_communityState.commentsCache[post.id]) {
+        promises.push(fetchComments(post.id));
+        postIds.push(post.id);
+      }
+    }
+    if (promises.length === 0) return;
+
+    try {
+      var results = await Promise.all(promises.map(function(p) { return p.catch(function() { return null; }); }));
+      for (var j = 0; j < results.length; j++) {
+        var result = results[j];
+        _communityState.commentsCache[postIds[j]] = (result && result.comments) ? result.comments : [];
+      }
+    } catch (e) {
+      // fallback: individual error handling already done via .catch
+    }
+
+    refreshFeed();
   }
 
   function renderPagination() {
@@ -1962,7 +2513,7 @@
 
     var tagsHtml = '';
     for (var i = 1; i < TAG_LIST.length; i++) {
-      tagsHtml += '<span class="community-compose-tag" data-compose-tag="' + escapeHtml(TAG_LIST[i].key) + '">' + escapeHtml(TAG_LIST[i].label) + '</span>';
+      tagsHtml += '<span class="community-compose-tag-option" data-compose-tag="' + escapeHtml(TAG_LIST[i].key) + '">' + escapeHtml(TAG_LIST[i].label) + '</span>';
     }
 
     overlay.innerHTML = '<div class="community-compose-modal">' +
@@ -1982,13 +2533,14 @@
       '</div>' +
       '<textarea class="community-compose-textarea" id="community-compose-textarea" placeholder="分享你的学习心得、提问或讨论...&#10;&#10;支持 Markdown：**加粗** *斜体* `代码` # 标题 > 引用 - 列表 [链接](url) ![图片](url)"></textarea>' +
       '<div class="community-compose-toolbar">' +
-      '<button class="community-compose-img-btn" id="community-compose-img-btn" title="上传图片">图片</button>' +
+      '<button class="community-compose-img-btn" id="community-compose-img-btn" type="button">图片</button>' +
       '<input type="file" id="community-compose-img-input" accept="image/*" style="display:none">' +
       '<span style="font-size:0.72rem;color:var(--text-muted,#8a8a8a);margin-left:auto;">支持 Markdown · Ctrl+Enter 发布</span>' +
       '</div>' +
-      '<div class="community-compose-tags" id="community-compose-tags">' + tagsHtml + '</div>' +
+      '<div class="community-compose-tags-area" id="community-compose-tags">' + tagsHtml + '</div>' +
       '<div class="community-compose-footer">' +
-      '<button class="community-compose-submit" id="community-compose-submit">发布</button>' +
+      '<button class="community-compose-cancel" id="community-compose-cancel" type="button">取消</button>' +
+      '<button class="community-compose-submit-btn" id="community-compose-submit" type="button">发布</button>' +
       '</div>' +
       '</div>';
 
@@ -2018,6 +2570,8 @@
     });
 
     document.getElementById('community-compose-close').addEventListener('click', closeCompose);
+    var cancelBtn = document.getElementById('community-compose-cancel');
+    if (cancelBtn) cancelBtn.addEventListener('click', closeCompose);
 
     // v4.0 a11y：焦点陷阱 + ESC 关闭
     if (typeof window.BioQuestA11y === 'object' && window.BioQuestA11y &&
@@ -2031,7 +2585,7 @@
     // 标签选择
     var composeTags = document.getElementById('community-compose-tags');
     composeTags.addEventListener('click', function (e) {
-      var tag = e.target.closest('.community-compose-tag');
+      var tag = e.target.closest('.community-compose-tag-option');
       if (!tag) return;
       var tagKey = tag.getAttribute('data-compose-tag');
       var idx = selectedTags.indexOf(tagKey);
@@ -2125,6 +2679,7 @@
           // 刷新列表
           _communityState.currentPage = 1;
           _communityState.posts = [];
+          _communityState.commentsExpanded = {};
           loadPosts();
         } else {
           submitBtn.disabled = false;

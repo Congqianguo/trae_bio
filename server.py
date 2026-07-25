@@ -1729,10 +1729,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if ext in static_exts or clean_path == '/':
             if clean_path == '/':
                 self._serve_static("index.html")
-            elif os.path.exists(os.path.join(STATIC_DIR, clean_path.lstrip("/"))):
-                self._serve_static(clean_path.lstrip("/"))
             else:
-                self._json(404, {"error": "not found"})
+                # 直接交给 _serve_static：先执行敏感路径拦截（403），再检查存在性（404）。
+                # 不预检 os.path.exists，否则不存在的敏感文件（如 scripts/x.js）会
+                # 跳过拦截逻辑直接返回 404，泄露存在性信息。
+                self._serve_static(clean_path.lstrip("/"))
             return
 
         # API 端点才加载 pool
@@ -1768,13 +1769,22 @@ class Handler(http.server.BaseHTTPRequestHandler):
             })
         else:
             # 尝试作为静态文件路径
+            # 直接交给 _serve_static 处理：它会先执行敏感路径拦截（返回403），
+            # 再检查文件是否存在（返回404）。避免预检 os.path.exists 导致
+            # 不存在的敏感文件跳过拦截逻辑、直接返回 404 泄露存在性信息。
             clean_path = self.path.lstrip("/").split("?")[0]
-            if clean_path and os.path.exists(os.path.join(STATIC_DIR, clean_path)):
+            if clean_path:
                 self._serve_static(clean_path)
             else:
                 self._json(404, {"error":"not found"})
 
     def do_POST(self):
+        # 全局请求体大小预检：常规端点 2MB 上限，上传端点自行放宽
+        _UPLOAD_ENDPOINTS = ("/admin/ocr-upload", "/admin/ebook-upload")
+        _cl = int(self.headers.get("Content-Length", 0))
+        if self.path not in _UPLOAD_ENDPOINTS and _cl > 2 * 1024 * 1024:
+            self._json(413, {"error": "请求体过大（>2MB）"}); return
+
         if self.path == "/generate":
             try:
                 req = self._read_body()

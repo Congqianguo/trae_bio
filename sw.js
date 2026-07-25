@@ -5,9 +5,9 @@
  * ============================================================
  */
 
-// 版本号策略：与 index.html 中入口文件 app.js 的 ?v= 参数保持一致，
-// 确保每次发布时 Service Worker 缓存与页面加载版本同步刷新。
-var CACHE_VERSION = 'bioquest-20260723g';
+// 版本号策略：CSS/JS 缓存与页面解耦（剥离 ?v= 参数匹配），
+// 因此每次修改任何 JS/CSS 后必须 bump 此版本号，触发预缓存刷新与旧缓存清理。
+var CACHE_VERSION = 'bioquest-20260725c';
 var CACHE_NAME = 'bioquest-cache-' + CACHE_VERSION;
 
 // 预缓存核心资源（骨架页面）
@@ -38,6 +38,7 @@ var CORE_ASSETS = [
   // JS（index.html 首屏同步加载）
   './js/app.js',
   './js/utils.js',
+  './js/badge-motifs.js',          // 手绘成就徽章库（单一数据源）
   './js/vendor/ts-fsrs.umd.min.js', // ts-fsrs (MIT): 官方 FSRS-5 引擎
   './js/vendor/purify.min.js',      // DOMPurify (MPL-2.0/Apache-2.0): SVG/HTML XSS sanitizer
   // v5.0 Tier1 vendor 库

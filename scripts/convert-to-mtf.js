@@ -14,10 +14,19 @@ const path = require('path');
 // ===== 配置 =====
 const SUPABASE_URL = 'https://pgkjpuowpxngmxjjlfil.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBna2pwdW93cHhuZ214ampsZmlsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA2ODM2MzIsImV4cCI6MjA5NjI1OTYzMn0.lgfxN9htgo1i4tX_KwEehW47uqOwj3Jfwy-ljsjQnx4';
-const SUPABASE_SERVICE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBna2pwdW93cHhuZ214ampsZmlsIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc4MDY4MzYzMiwiZXhwIjoyMDk2MjU5NjMyfQ.ZK5GAvhp2YKgqS8Ljqttt4SjO1deKev9TKDWhWJPEO8';
+// service_role 密钥绝不硬编码：从环境变量读取
+const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+if (!SUPABASE_SERVICE_KEY) {
+  console.error('ERROR: 请先设置环境变量 SUPABASE_SERVICE_ROLE_KEY');
+  process.exit(1);
+}
 
 // 使用智谱 GLM-4-Flash（免费，中文能力强）
-const AI_API_KEY = 'f514e5711cb4485a918099e4c8a7d3e7.lbQMs3NIZtsYZVWF';
+const AI_API_KEY = process.env.ZHIPU_API_KEY || '';
+if (!AI_API_KEY) {
+  console.error('ERROR: 请先设置环境变量 ZHIPU_API_KEY');
+  process.exit(1);
+}
 const AI_BASE = 'https://open.bigmodel.cn/api/paas/v4';
 const AI_MODEL = 'glm-4-flash';
 

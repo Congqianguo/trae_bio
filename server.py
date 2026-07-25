@@ -235,6 +235,9 @@ COMPETITION_PROP_RULES = """
 
 def sb_request(method, path, data=None, query=None, prefer="return=representation"):
     """Supabase REST API 原生请求（零依赖）"""
+    # 未配置密钥时直接短路，避免每次请求都等网络超时（云端存储不可用）
+    if not SUPABASE_KEY:
+        return None
     url = f"{SUPABASE_URL}/rest/v1/{path}"
     headers = {
         "apikey": SUPABASE_KEY,
@@ -1553,7 +1556,8 @@ def retag_all_questions():
 # ========== 管理员授权 & Vision 模型选择 ==========
 
 # Admin 密钥哈希：与 js/admin.js 的 ADMIN_KEY_HASH 保持一致（请通过 adminLogin 修改密钥）
-ADMIN_KEY_HASH_HEX = "d090ea0a3c226b0afb5fa7d86dce875dd63434b1e9bd6dc804ea9bf55a38f57b"
+# 管理员密钥的 SHA-256 哈希（不是密钥本身）。可用环境变量 ADMIN_KEY_HASH 覆盖以便轮换。
+ADMIN_KEY_HASH_HEX = os.environ.get("ADMIN_KEY_HASH", "").strip().lower() or "d090ea0a3c226b0afb5fa7d86dce875dd63434b1e9bd6dc804ea9bf55a38f57b"
 
 
 # ========== 简易速率限制（防滥用 OCR/登录）==========
@@ -1576,14 +1580,12 @@ def _check_rate_limit(ip, endpoint, max_per_minute=20):
         return True
 
 def _check_admin_authorization(headers):
-    """检查请求头是否携带有效的管理员密钥（X-Admin-Key）。
+    """检查请求头是否携带有效的管理员密钥。
     支持：
     1. X-Admin-Key 携带明文密钥（后端哈希后比对）
     2. X-Admin-Key-Hash 携带预哈希值（生产环境推荐，避免明文传输）
-    3. X-Supabase-User-Group 携带 'admin'（Supabase 管理员已登录场景，由前端附加）
-       并要求同时有 X-User-Id（前端可从 supabase.auth 拿）
-       注：这种"soft auth"模式适合纯静态项目，依赖前端对 user_group 的判断。
-       真正安全场景应使用 Supabase RLS + Edge Function 校验 JWT。
+    注意：绝不信任前端自称的身份标记（如 supabase_admin / user_group），
+    服务端无法验证 Supabase JWT，唯一安全边界是本密钥。
     """
     try:
         provided = (headers.get("X-Admin-Key") or headers.get("x-admin-key") or "").strip()
@@ -1591,9 +1593,6 @@ def _check_admin_authorization(headers):
         if provided_hash:
             return provided_hash == ADMIN_KEY_HASH_HEX
         if provided:
-            # 兼容 Supabase admin 模式：前端传 "supabase_admin" 表示通过 Supabase 鉴权
-            if provided == "supabase_admin":
-                return True
             h = hashlib.sha256(provided.encode("utf-8")).hexdigest()
             return h == ADMIN_KEY_HASH_HEX
     except Exception:
@@ -1644,32 +1643,57 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Admin-Key, X-Admin-Key-Hash, X-User-Api-Key, X-User-Provider, X-User-Model")
+        # 安全响应头
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
         self.end_headers()
         self.wfile.write(json.dumps(data, ensure_ascii=False).encode("utf-8"))
 
-    def _read_body(self):
+    def _read_body(self, max_size=2 * 1024 * 1024):
+        """读取 JSON body：默认限制 2MB，强制要求顶层为对象。超限/类型不符抛 ValueError。"""
         length = int(self.headers.get("Content-Length", 0))
-        return json.loads(self.rfile.read(length).decode("utf-8")) if length else {}
+        if length > max_size:
+            raise ValueError("请求体过大")
+        data = json.loads(self.rfile.read(length).decode("utf-8")) if length else {}
+        if not isinstance(data, dict):
+            raise ValueError("JSON body 必须是对象")
+        return data
+
+    # 静态文件服务禁止访问的目录前缀与扩展名（防源码/密钥/历史泄露）
+    _FORBIDDEN_DIRS = (".git", "scripts", "qa-output", "__pycache__", "node_modules", "sql")
+    _FORBIDDEN_EXTS = (".py", ".pyc", ".log", ".sh", ".ps1", ".env", ".sql", ".bak", ".md")
 
     def _serve_static(self, filepath):
-        """提供静态文件服务（含路径遍历防护）"""
+        """提供静态文件服务（含路径遍历防护 + 敏感路径拦截）"""
         full_path = os.path.realpath(os.path.join(STATIC_DIR, filepath))
         static_root = os.path.realpath(STATIC_DIR)
         if not full_path.startswith(static_root + os.sep) and full_path != static_root:
             self._json(403, {"error": "forbidden"})
             return
+        # 按路径前缀/扩展名拦截敏感资源
+        rel_path = os.path.relpath(full_path, static_root).replace(os.sep, "/")
+        first_seg = rel_path.split("/", 1)[0].lower()
+        ext_lower = os.path.splitext(rel_path)[1].lower()
+        base_lower = os.path.basename(rel_path)
+        if (first_seg in self._FORBIDDEN_DIRS
+                or ext_lower in self._FORBIDDEN_EXTS
+                or base_lower.startswith(".")
+                or base_lower == ".env"):
+            self._json(403, {"error": "forbidden"})
+            return
         if not os.path.exists(full_path) or not os.path.isfile(full_path):
             self._json(404, {"error": "not found"})
             return
-        
+
         # 获取文件扩展名和 MIME 类型
         ext = os.path.splitext(filepath)[1].lower()
         content_type = MIME_TYPES.get(ext, "application/octet-stream")
-        
+
         try:
             with open(full_path, "rb") as f:
                 content = f.read()
-            
+
             self.send_response(200)
             self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", len(content))
@@ -1678,10 +1702,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.send_header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
             self.send_header("Pragma", "no-cache")
             self.send_header("Expires", "0")
+            # 安全响应头
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("X-Frame-Options", "DENY")
+            self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
             self.end_headers()
             self.wfile.write(content)
         except Exception as e:
-            self._json(500, {"error": str(e)})
+            log.error(f"静态文件读取失败 {rel_path}: {e}")
+            self._json(500, {"error": "文件读取失败"})
 
     def do_OPTIONS(self):
         self.send_response(204)
@@ -1722,7 +1751,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                         available.append({"provider": c["provider"], "model": c["model"]})
                 self._json(200, {"ok": True, "available": available, "count": len(available)})
             except Exception as e:
-                self._json(500, {"error": str(e)})
+                log.error(f"/admin/vision-status 异常: {e}")
+                self._json(500, {"error": "查询失败，请稍后重试"})
         elif self.path == "/stats":
             bm = {k:0 for k in MODULE_NAMES}; bd = {"basic":0,"league":0,"national":0}; bt = {"high_school":0,"competition":0,"both":0}
             bs = {}; bc = {}
@@ -1754,8 +1784,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
             module = req.get("module", "module_1")
             difficulty = req.get("difficulty", "league")
             target = req.get("target", "competition")
-            count = min(req.get("count", 1), 10)
+            try:
+                count = min(max(int(req.get("count", 1)), 1), 10)
+            except (TypeError, ValueError):
+                self._json(400, {"error": "count 必须是 1-10 的整数"}); return
             exclude = req.get("exclude", [])
+            if not isinstance(exclude, list):
+                exclude = []
             concept = req.get("concept")
 
             pool = load()
@@ -1814,10 +1849,17 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 self._json(404, {"error":"题目不存在"})
 
         elif self.path == "/refill":
+            if not _check_admin_authorization(self.headers):
+                self._json(401, {"error": "管理员鉴权失败"}); return
+            client_ip = self.client_address[0] if self.client_address else "unknown"
+            if not _check_rate_limit(client_ip, "refill", max_per_minute=5):
+                self._json(429, {"error": "请求过于频繁，请稍后再试"}); return
             try:
                 req = self._read_body()
-            except:
-                req = {}
+            except ValueError as e:
+                self._json(400, {"error": str(e)}); return
+            except Exception:
+                self._json(400, {"error": "invalid json"}); return
             n, _ = refill(
                 req.get("count", 20),
                 modules=req.get("modules"),
@@ -1829,6 +1871,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self._json(200, {"ok":True,"generated":n,"total":len(load())})
 
         elif self.path == "/retag":
+            if not _check_admin_authorization(self.headers):
+                self._json(401, {"error": "管理员鉴权失败"}); return
+            client_ip = self.client_address[0] if self.client_address else "unknown"
+            if not _check_rate_limit(client_ip, "retag", max_per_minute=2):
+                self._json(429, {"error": "请求过于频繁，请稍后再试"}); return
             n = retag_all_questions()
             self._json(200, {"ok":True,"updated":n,"total":len(load())})
 
@@ -1979,7 +2026,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 content_type = (self.headers.get("Content-Type") or "").lower()
                 if "application/json" in content_type:
                     try:
-                        req = self._read_body()
+                        req = self._read_body(max_size=7 * 1024 * 1024)
                     except Exception:
                         self._json(400, {"error": "invalid json"}); return
 
@@ -2302,7 +2349,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     self._json(413, {"error": "请求体过大（>70MB）"}); return
 
                 try:
-                    req = self._read_body()
+                    req = self._read_body(max_size=70 * 1024 * 1024)
                 except Exception:
                     self._json(400, {"error": "invalid json"}); return
 
@@ -2865,6 +2912,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
 class ThreadedHTTPServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
     allow_reuse_address = True
     daemon_threads = True
+    request_queue_size = 32
 
 
 # ========== 命令行入口 ==========

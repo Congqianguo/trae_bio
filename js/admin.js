@@ -146,7 +146,10 @@ window._onAuthUserLoaded = function(user) {
   if (user && user.user_group === 'admin') {
     if (!_adminAuthenticated) {
       _adminAuthenticated = true;
-      _adminSecretKey = 'supabase_admin';
+      // 安全：Supabase 管理员身份仅解锁前端 UI，绝不作为服务端管理凭证
+      // （服务端无法验证 Supabase JWT，否则任何人伪造 X-Admin-Key: supabase_admin 即可提权）。
+      // 服务端管理操作仍需通过 adminLogin 输入真实管理员密钥。
+      _adminSecretKey = null;
       var token = JSON.stringify({ t: Date.now(), exp: 5 * 60 * 1000 });
       sessionStorage.setItem('bioquest_admin_auth', token);
 

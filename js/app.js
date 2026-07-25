@@ -259,6 +259,11 @@ const Routes = {
     render: 'renderCommunityEnhancedPage',
     module: 'community-enhanced'
   },
+  '/daily-billion': {
+    title: '每日亿题',
+    render: 'renderDailyBillionPage',
+    module: 'daily-billion'
+  },
 };
 
 /**
@@ -1512,7 +1517,8 @@ function modNameToInitFn(modName) {
     'trends': 'initTrends',
     'teacher': 'initTeacher',
     'photo-quiz': 'initPhotoQuiz',
-    'learning-hub': 'initLearningHub'
+    'learning-hub': 'initLearningHub',
+    'daily-billion': 'initDailyBillion'
   };
   return map[modName];
 }
@@ -1867,6 +1873,13 @@ function doRouteRender(route, target) {
           window.CommunityEnhanced.renderCommunityEnhancedPage(target);
         } else {
           _renderModuleError(target, route, new Error('community-enhanced 模块未加载'));
+        }
+        break;
+      case '/daily-billion':
+        if (typeof window.initDailyBillion === 'function') {
+          window.initDailyBillion(target);
+        } else {
+          _renderModuleError(target, route, new Error('daily-billion 模块未加载'));
         }
         break;
       default:

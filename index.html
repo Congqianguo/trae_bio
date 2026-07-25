@@ -123,6 +123,9 @@
   <!-- PhET 互动模拟实验页样式（异步加载，不阻塞首屏） -->
   <link rel="preload" href="css/phet-sims.css?v=20260723a" as="style" onload="this.rel='stylesheet'">
   <noscript><link rel="stylesheet" href="css/phet-sims.css?v=20260723a"></noscript>
+  <!-- 每日亿题样式（异步加载，不影响首屏） -->
+  <link rel="preload" href="css/daily-billion.css?v=20260725a" as="style" onload="this.rel='stylesheet'">
+  <noscript><link rel="stylesheet" href="css/daily-billion.css?v=20260725a"></noscript>
 </head>
 <body>
   <a href="#page-content" class="skip-link">跳到主要内容</a>
@@ -160,6 +163,7 @@
       <a href="#/study" data-route="/study">学习</a>
       <a href="#/wrongbook" data-route="/wrongbook">错题录题</a>
       <a href="#/community" data-route="/community">社区</a>
+      <a href="#/daily-billion" data-route="/daily-billion" style="color:var(--color-amber,#c4956a);font-weight:600;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:4px"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>每日亿题</a>
       <a href="#/teacher" data-route="/teacher">教师</a>
       <a href="#/user" data-route="/user">我的</a>
     </nav>
@@ -212,6 +216,7 @@
       <a href="#/study" data-route="/study">学习</a>
       <a href="#/wrongbook" data-route="/wrongbook">错题录题</a>
       <a href="#/community" data-route="/community">社区</a>
+      <a href="#/daily-billion" data-route="/daily-billion" style="color:var(--color-amber,#c4956a);font-weight:600;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:4px"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>每日亿题</a>
       <a href="#/teacher" data-route="/teacher">教师</a>
       <a href="javascript:void(0)" id="nav-leaderboard-btn">排行</a>
       <a href="#/user" data-route="/user">我的</a>
@@ -342,6 +347,7 @@
             <div class="section-label">DAILY CHALLENGE</div>
             <h2 class="section-title">每日一题</h2>
             <p class="section-desc">每天一道精选竞赛题，保持手感，积少成多</p>
+            <a href="#/daily-billion" style="display:inline-block;margin-top:8px;color:var(--color-amber,#c4956a);font-weight:600;font-size:0.9rem;text-decoration:none;padding:6px 16px;border:1px solid var(--color-amber,#c4956a);border-radius:20px;transition:all 0.2s;" onmouseover="this.style.background='rgba(196,149,106,0.1)'" onmouseout="this.style.background='transparent'">进入每日亿题 →</a>
           </div>
           <div class="daily-question-card" id="dailyQuestionCard">
             <div class="daily-question-loading" id="dailyLoading">加载中...</div>
@@ -608,6 +614,7 @@
   <!-- admin.js 改为 async：管理后台是按需访问的，让它独立加载不阻塞首屏 -->
   <script src="js/admin.js?v=20260713a" async></script>
   <script src="js/learning-hub.js?v=20260712n" defer></script>
+  <script src="js/daily-billion.js?v=20260725a" defer></script>
   <script src="js/app.js?v=20260723a" defer></script>
   <script src="js/classroom.js?v=20260712k" defer></script>
   <script src="js/classroom-player.js?v=20260712k" defer></script>

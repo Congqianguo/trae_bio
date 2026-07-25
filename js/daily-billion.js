@@ -1,733 +1,975 @@
 /**
- * 每日亿题 — 深海刷题独立页面
- * 核心功能：无限题流、连击系统、多模式、深度隐喻
+ * 每日亿题 — TikTok风格刷题
+ * 核心：MTF判断题 + 垂直滑动卡片 + Supabase懒加载
+ * 无隐喻，纯粹刷题体验
  */
 (function() {
   'use strict';
 
-  // ========== 题库 ==========
-  // 精选生物竞赛题（50题），覆盖多个学科
-  var QUESTION_POOL = [
-      {
-        question: '在翻译过程中，mRNA上的密码子与tRNA上的什么结构互补配对？',
-        options: ['启动子', '反密码子', '外显子', '增强子'],
-        answer: 1,
-        explanation: 'tRNA的反密码子环上有三个碱基组成的反密码子，与mRNA上的密码子互补配对，确保正确的氨基酸被添加到肽链上。',
-        subject: '分子生物学',
-        difficulty: 1
-      },
-      {
-        question: '下列关于主动运输的叙述，正确的是：',
-        options: [
-          '主动运输不需要载体蛋白',
-          '主动运输顺浓度梯度进行',
-          'Na⁺-K⁺泵是主动运输的典型例子',
-          '主动运输不消耗能量'
-        ],
-        answer: 2,
-        explanation: 'Na⁺-K⁺泵每消耗1分子ATP，泵出3个Na⁺并泵入2个K⁺，是典型的主动运输。主动运输需要载体蛋白、消耗能量、逆浓度梯度进行。',
-        subject: '细胞生物学',
-        difficulty: 2
-      },
-      {
-        question: '在生态系统中，下列哪种生物属于分解者？',
-        options: ['绿色植物', '兔子', '蘑菇', '老鹰'],
-        answer: 2,
-        explanation: '蘑菇（真菌）是典型的分解者，能将动植物残体中的有机物分解为无机物归还环境。绿色植物是生产者，兔子和老鹰是消费者。',
-        subject: '生态学',
-        difficulty: 1
-      },
-      {
-        question: '下列哪种物质不是转录过程所需的？',
-        options: ['DNA模板', 'RNA聚合酶', 'NTP', 'DNA连接酶'],
-        answer: 3,
-        explanation: '转录需要DNA模板、RNA聚合酶和NTP（核糖核苷三磷酸）。DNA连接酶参与DNA复制中的冈崎片段连接，与转录无关。',
-        subject: '分子生物学',
-        difficulty: 2
-      },
-      {
-        question: '下列关于种群特征的叙述，错误的是：',
-        options: [
-          '种群密度是种群最基本的数量特征',
-          '出生率和死亡率直接影响种群密度',
-          '年龄组成可以预测种群数量变化趋势',
-          '性别比例对种群密度没有影响'
-        ],
-        answer: 3,
-        explanation: '性别比例通过影响出生率间接影响种群密度。例如，性别比例失调会导致出生率下降，进而影响种群密度。',
-        subject: '生态学',
-        difficulty: 2
-      },
-      {
-        question: '细胞膜的基本骨架是：',
-        options: ['蛋白质', '糖类', '磷脂双分子层', '胆固醇'],
-        answer: 2,
-        explanation: '磷脂双分子层是细胞膜的基本骨架，蛋白质镶嵌或贯穿其中，糖类与蛋白质或脂质结合形成糖蛋白或糖脂。',
-        subject: '细胞生物学',
-        difficulty: 1
-      },
-      {
-        question: '下列关于基因突变的叙述，正确的是：',
-        options: [
-          '基因突变一定能引起性状改变',
-          '基因突变是定向的',
-          '基因突变是生物变异的根本来源',
-          '基因突变只发生在体细胞中'
-        ],
-        answer: 2,
-        explanation: '基因突变是生物变异的根本来源，为进化提供原材料。基因突变不一定引起性状改变（如密码子简并性），是不定向的，可发生在生殖细胞和体细胞中。',
-        subject: '遗传学',
-        difficulty: 2
-      },
-      {
-        question: '在光合作用的光反应阶段，水光解的产物是：',
-        options: ['CO₂和H₂O', 'O₂和[H]', '葡萄糖和O₂', 'ATP和CO₂'],
-        answer: 1,
-        explanation: '光反应中水光解产生O₂和[H]（NADPH），同时通过光合磷酸化产生ATP。O₂释放到大气中，[H]和ATP用于暗反应。',
-        subject: '植物生理学',
-        difficulty: 1
-      },
-      {
-        question: '下列关于人体内环境的叙述，正确的是：',
-        options: [
-          '血浆是血细胞的内环境',
-          '组织液不参与物质交换',
-          '淋巴不属于内环境',
-          '内环境就是细胞内液'
-        ],
-        answer: 0,
-        explanation: '血浆是血细胞的内环境，组织液是组织细胞的内环境。内环境包括血浆、组织液和淋巴，是细胞外液。',
-        subject: '动物生理学',
-        difficulty: 1
-      },
-      {
-        question: '某DNA片段含100个碱基对，其中A有40个，该DNA复制3次需要多少个游离的胞嘧啶脱氧核苷酸？',
-        options: ['140', '210', '420', '490'],
-        answer: 2,
-        explanation: 'A=40，则T=40，G=C=60。复制3次产生2³=8个DNA分子，减去原有的1个模板，净增7个。每个DNA需要60个C，共需7×60=420个。',
-        subject: '分子生物学',
-        difficulty: 3
-      },
-      {
-        question: '下列关于反射弧的叙述，错误的是：',
-        options: [
-          '反射弧是完成反射的结构基础',
-          '反射弧中兴奋的传导是单向的',
-          '膝跳反射需要大脑皮层参与',
-          '反射弧由五个部分组成'
-        ],
-        answer: 2,
-        explanation: '膝跳反射是非条件反射，中枢在脊髓，不需要大脑皮层参与。反射弧由感受器→传入神经→神经中枢→传出神经→效应器组成。',
-        subject: '动物生理学',
-        difficulty: 2
-      },
-      {
-        question: '下列哪种生物工程技术需要用到逆转录酶？',
-        options: ['PCR', 'cDNA文库构建', '基因敲除', '蛋白质电泳'],
-        answer: 1,
-        explanation: 'cDNA文库构建需要逆转录酶将mRNA逆转录为cDNA。PCR需要DNA聚合酶，基因敲除常用CRISPR-Cas9，蛋白质电泳不需要酶。',
-        subject: '分子生物学',
-        difficulty: 2
-      },
-      {
-        question: '下列关于生态系统能量流动的叙述，正确的是：',
-        options: [
-          '能量可以循环利用',
-          '能量流动是单向递减的',
-          '生产者固定的能量全部流入下一营养级',
-          '分解者不参与能量流动'
-        ],
-        answer: 1,
-        explanation: '能量流动是单向的、逐级递减的，传递效率约10%-20%。能量不能循环利用（不同于物质循环）。分解者将有机物中的能量释放到环境中。',
-        subject: '生态学',
-        difficulty: 2
-      },
-      {
-        question: '下列哪种细胞器含有自己的DNA？',
-        options: ['高尔基体', '内质网', '溶酶体', '叶绿体'],
-        answer: 3,
-        explanation: '叶绿体和线粒体是半自主性细胞器，含有自己的DNA和核糖体，能独立合成部分蛋白质。高尔基体、内质网和溶酶体不含DNA。',
-        subject: '细胞生物学',
-        difficulty: 1
-      },
-      {
-        question: '下列关于基因工程的叙述，错误的是：',
-        options: [
-          '限制酶能识别特定的DNA序列',
-          'DNA连接酶连接磷酸二酯键',
-          '质粒是最常用的载体',
-          '目的基因必须与受体DNA同源重组'
-        ],
-        answer: 3,
-        explanation: '目的基因可通过载体（如质粒）导入受体细胞，不一定需要同源重组。基因枪法、农杆菌转化法等都是常用导入方法。',
-        subject: '分子生物学',
-        difficulty: 2
-      },
-      {
-        question: '在减数分裂中，非同源染色体的自由组合发生在：',
-        options: ['减数第一次分裂后期', '减数第二次分裂后期', '减数第一次分裂前期', '减数第二次分裂前期'],
-        answer: 0,
-        explanation: '减数第一次分裂后期，同源染色体分离的同时，非同源染色体自由组合，这是孟德尔自由组合定律的细胞学基础。',
-        subject: '遗传学',
-        difficulty: 2
-      },
-      {
-        question: '下列关于血糖调节的叙述，正确的是：',
-        options: [
-          '胰岛素能促进糖原分解',
-          '胰高血糖素能降低血糖',
-          '胰岛素是唯一降低血糖的激素',
-          '肾上腺素能降低血糖'
-        ],
-        answer: 2,
-        explanation: '胰岛素是体内唯一降低血糖的激素，促进葡萄糖进入细胞和糖原合成。胰高血糖素和肾上腺素都升高血糖。',
-        subject: '动物生理学',
-        difficulty: 2
-      },
-      {
-        question: '植物向光性的原因是：',
-        options: [
-          '向光侧生长素多，生长快',
-          '背光侧生长素多，生长快',
-          '向光侧细胞分裂快',
-          '背光侧细胞分裂快'
-        ],
-        answer: 1,
-        explanation: '单侧光照射下，生长素从向光侧横向运输到背光侧，背光侧生长素浓度高，细胞伸长快，导致植物向光弯曲。',
-        subject: '植物生理学',
-        difficulty: 1
-      },
-      {
-        question: '下列关于免疫的叙述，错误的是：',
-        options: [
-          '吞噬细胞属于非特异性免疫',
-          '抗体能与抗原特异性结合',
-          'T细胞可直接杀死病原体',
-          '记忆细胞能引发二次免疫应答'
-        ],
-        answer: 2,
-        explanation: 'T细胞不能直接杀死病原体。效应T细胞（CD8⁺）通过释放穿孔素和颗粒酶使靶细胞裂解，而非直接杀死病原体。抗体与抗原结合后由吞噬细胞清除。',
-        subject: '免疫学',
-        difficulty: 3
-      },
-      {
-        question: '在果蝇的红眼（W）和白眼（w）伴性遗传中，白眼雌蝇与红眼雄蝇杂交，F1的表现型为：',
-        options: [
-          '雌雄全为红眼',
-          '雌雄全为白眼',
-          '雌蝇红眼，雄蝇白眼',
-          '雌蝇白眼，雄蝇红眼'
-        ],
-        answer: 2,
-        explanation: '白眼雌蝇基因型为XʷXʷ，红眼雄蝇为XᵂY。F1：雌蝇为XᵂXʷ（红眼），雄蝇为XʷY（白眼）。这是经典的交叉遗传现象。',
-        subject: '遗传学',
-        difficulty: 3
-      }
-    ];
+  // Supabase 配置（硬编码兜底，prod环境由supabase-client.js提供）
+  var SUPABASE_URL = 'https://pgkjpuowpxngmxjjlfil.supabase.co';
+  var SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBna2pwdW93cHhuZ214ampsZmlsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA2ODM2MzIsImV4cCI6MjA5NjI1OTYzMn0.lgfxN9htgo1i4tX_KwEehW47uqOwj3Jfwy-ljsjQnx4';
+
+  // ========== 本地兜底题库（MTF格式） ==========
+  var FALLBACK_QUESTIONS = [
+    {
+      id: 'fb-1',
+      question: '关于DNA超螺旋与拓扑异构酶，判断以下陈述的正误：',
+      subQuestions: [
+        { label: 'A', text: 'DNA拓扑异构酶I在单链上产生瞬时断裂，每次改变一个连环数(Lk)', answer: true },
+        { label: 'B', text: 'DNA拓扑异构酶II在双链上产生瞬时断裂，每次改变两个连环数', answer: true },
+        { label: 'C', text: '细菌DNA回旋酶可引入负超螺旋，这一活性是喹诺酮类抗生素的靶点', answer: true },
+        { label: 'D', text: '负超螺旋有利于DNA复制和转录时的链分离', answer: true }
+      ],
+      explanation: '全部正确。A:Topo I每次改变Lk=1。B:Topo II每次改变Lk=2。C:回旋酶(Gyrase)是喹诺酮类抗生素靶点。D:负超螺旋有助于DNA解链。',
+      subject: '分子生物学'
+    },
+    {
+      id: 'fb-2',
+      question: '关于生态系统的服务功能，判断以下陈述的正误：',
+      subQuestions: [
+        { label: 'A', text: '生态系统服务的价值可以完全用货币精确衡量', answer: false },
+        { label: 'B', text: '生态系统服务包括供给服务、调节服务、文化服务和支持服务四大类', answer: true },
+        { label: 'C', text: '传粉作为生态系统调节服务，全球约75%的主要作物依赖动物传粉', answer: true },
+        { label: 'D', text: '湿地被称为「地球之肾」，在水质净化和洪水调蓄中发挥重要作用', answer: true }
+      ],
+      explanation: 'B正确:MEA(千年生态系统评估)分类框架。C正确:传粉的生态和经济重要性。D正确:湿地的生态功能。A错误:许多生态系统服务(如文化、美学价值)难以完全用经济量化。',
+      subject: '生态学'
+    },
+    {
+      id: 'fb-3',
+      question: '【数据解释】某植物叶圆片CO₂同化速率测定结果：光照200μmol·m⁻²·s⁻¹时CO₂吸收=5μmol·m⁻²·s⁻¹；光照500时CO₂吸收=12；光照800时CO₂吸收=12。判断以下结论：',
+      subQuestions: [
+        { label: 'A', text: '在800μmol·m⁻²·s⁻¹光强下光合速率不再增加可能是由于CO₂浓度或RuBisCO活性等非光因素限制', answer: true },
+        { label: 'B', text: '光照200μmol·m⁻²·s⁻¹时该植物处于光限制状态', answer: true },
+        { label: 'C', text: '该植物光饱和点约为500μmol·m⁻²·s⁻¹', answer: true },
+        { label: 'D', text: '继续增加光强到1000μmol·m⁻²·s⁻¹，光合速率会继续增加', answer: false }
+      ],
+      explanation: '数据表明光照500时CO₂吸收=12，光照800时仍为12，说明光饱和点在500附近。A:非光因素限制(如CO₂、酶活性)。B:200时速率低，光照不足。C:500时达到饱和。D:已达饱和，继续增加光强不会增加光合速率。',
+      subject: '植物生理学'
+    },
+    {
+      id: 'fb-4',
+      question: '关于细胞信号转导，判断以下陈述的正误：',
+      subQuestions: [
+        { label: 'A', text: 'G蛋白偶联受体(GPCR)是七次跨膜蛋白', answer: true },
+        { label: 'B', text: '受体酪氨酸激酶(RTK)与配体结合后发生自身磷酸化', answer: true },
+        { label: 'C', text: '所有亲脂性信号分子的受体都位于细胞膜上', answer: false },
+        { label: 'D', text: 'cAMP和IP₃都是重要的第二信使分子', answer: true }
+      ],
+      explanation: 'A正确:GPCR具有7个α螺旋跨膜区。B正确:RTK与配体结合后二聚化并自身磷酸化。C错误:亲脂性信号分子(如类固醇激素)的受体通常在胞内或核内。D正确:cAMP和IP₃都是经典的第二信使。',
+      subject: '细胞生物学'
+    },
+    {
+      id: 'fb-5',
+      question: '关于基因表达调控，判断以下陈述的正误：',
+      subQuestions: [
+        { label: 'A', text: '原核生物的操纵子模型中，阻遏蛋白结合在操纵基因上', answer: true },
+        { label: 'B', text: '真核生物的增强子必须位于基因的上游', answer: false },
+        { label: 'C', text: 'DNA甲基化通常与基因转录激活相关', answer: false },
+        { label: 'D', text: '选择性剪接可以使一个基因产生多种不同的蛋白质', answer: true }
+      ],
+      explanation: 'A正确:阻遏蛋白结合操纵基因阻止转录。B错误:增强子可位于基因上游、下游或内含子中，距启动子可达数千bp。C错误:DNA甲基化(尤其是CpG岛甲基化)通常抑制转录。D正确:选择性剪接是真核生物蛋白质多样性的重要来源。',
+      subject: '分子生物学'
+    },
+    {
+      id: 'fb-6',
+      question: '关于免疫系统，判断以下陈述的正误：',
+      subQuestions: [
+        { label: 'A', text: 'B细胞在骨髓中成熟，T细胞在胸腺中成熟', answer: true },
+        { label: 'B', text: 'MHC I类分子主要呈递外源性抗原肽', answer: false },
+        { label: 'C', text: '记忆B细胞能在再次遇到相同抗原时快速产生大量抗体', answer: true },
+        { label: 'D', text: 'HIV主要攻击CD4⁺ T细胞，导致获得性免疫缺陷', answer: true }
+      ],
+      explanation: 'A正确:中枢免疫器官。B错误:MHC I呈递内源性抗原肽(如病毒蛋白)，MHC II呈递外源性抗原肽。C正确:记忆B细胞介导二次免疫应答。D正确:HIV通过gp120与CD4结合，破坏CD4⁺ T细胞。',
+      subject: '免疫学'
+    },
+    {
+      id: 'fb-7',
+      question: '关于种群生态学，判断以下陈述的正误：',
+      subQuestions: [
+        { label: 'A', text: '在有限资源条件下，种群增长呈"S"型曲线（逻辑斯谛增长）', answer: true },
+        { label: 'B', text: 'K选择物种通常体型较大、繁殖率低、亲代抚育多', answer: true },
+        { label: 'C', text: '种内竞争属于密度制约因素', answer: true },
+        { label: 'D', text: 'r选择物种的种群数量通常稳定在环境容纳量(K值)附近', answer: false }
+      ],
+      explanation: 'A正确:S型曲线即逻辑斯谛增长模型。B正确:K选择物种特征。C正确:种内竞争强度随种群密度增加而增大。D错误:r选择物种数量波动大，常在K值以下；K选择物种数量才稳定在K值附近。',
+      subject: '生态学'
+    },
+    {
+      id: 'fb-8',
+      question: '关于遗传学经典实验，判断以下陈述的正误：',
+      subQuestions: [
+        { label: 'A', text: '孟德尔通过豌豆杂交实验发现了基因的分离定律和自由组合定律', answer: true },
+        { label: 'B', text: '摩尔根通过果蝇实验证明了基因位于染色体上', answer: true },
+        { label: 'C', text: '格里菲斯的肺炎链球菌转化实验直接证明了DNA是遗传物质', answer: false },
+        { label: 'D', text: 'Meselson-Stahl实验证明了DNA的半保留复制机制', answer: true }
+      ],
+      explanation: 'A正确:孟德尔遗传定律。B正确:摩尔根果蝇伴性遗传实验。C错误:格里菲斯实验只证明了"转化因子"的存在，Avery等人才证明DNA是遗传物质。D正确:N15/N14同位素标记实验。',
+      subject: '遗传学'
+    },
+    {
+      id: 'fb-9',
+      question: '关于植物激素，判断以下陈述的正误：',
+      subQuestions: [
+        { label: 'A', text: '生长素(IAA)主要在茎尖和幼叶中合成，具有极性运输的特点', answer: true },
+        { label: 'B', text: '赤霉素能促进种子萌发和茎的伸长生长', answer: true },
+        { label: 'C', text: '脱落酸(ABA)促进气孔开放以增强蒸腾作用', answer: false },
+        { label: 'D', text: '乙烯是气体激素，能促进果实成熟和器官脱落', answer: true }
+      ],
+      explanation: 'A正确:生长素的极性运输依赖PIN蛋白。B正确:赤霉素促进α-淀粉酶合成和细胞伸长。C错误:ABA在干旱胁迫下促进气孔关闭，减少水分散失。D正确:乙烯是唯一的气体激素。',
+      subject: '植物生理学'
+    },
+    {
+      id: 'fb-10',
+      question: '关于动物生理学，判断以下陈述的正误：',
+      subQuestions: [
+        { label: 'A', text: '静息电位主要由K⁺外流维持，接近K⁺的平衡电位', answer: true },
+        { label: 'B', text: '动作电位的上升支由Na⁺内流引起，下降支由K⁺外流引起', answer: true },
+        { label: 'C', text: '兴奋在突触处的传递是双向的', answer: false },
+        { label: 'D', text: '肾小管对葡萄糖的重吸收是主动运输过程', answer: true }
+      ],
+      explanation: 'A正确:静息电位约-70mV，接近K⁺平衡电位。B正确:Na⁺内流去极化，K⁺外流复极化。C错误:突触传递是单向的(从突触前膜到突触后膜)。D正确:葡萄糖通过SGLT同向转运体被主动重吸收。',
+      subject: '动物生理学'
+    }
+  ];
 
   // ========== 状态管理 ==========
   var state = {
-    mode: 'free',        // 'free' | 'timed' | 'rapid'
-    currentIdx: 0,       // 当前题目索引
-    answered: false,     // 当前题是否已答
-    combo: 0,            // 当前连击
-    bestCombo: 0,        // 最佳连击
-    score: 0,            // 总分
-    correct: 0,          // 正确数
-    total: 0,            // 总答题数
-    depth: 0,            // 深度（米）
-    questionOrder: [],   // 题目顺序
-    timerSeconds: 0,     // 计时器
-    timerInterval: null, // 计时器句柄
-    modeSeconds: 0       // 模式剩余时间
+    questions: [],          // 已加载的题目
+    totalAnswered: 0,       // 总答题数
+    totalCorrect: 0,        // 答对的子问题数
+    totalSubQuestions: 0,   // 遇到的子问题总数
+    isLoading: false,       // 是否正在加载
+    hasMore: true,          // 是否还有更多题目
+    loadedOffset: 0,        // 已加载偏移量
+    answeredMap: {},        // {questionId: {subIdx: userAnswer}} 
+    submittedMap: {},       // {questionId: true} 是否已提交
+    error: null,            // 错误信息
+    usingFallback: false    // 是否使用本地兜底
   };
 
-  // 从 localStorage 恢复持久化数据
-  function loadPersistedState() {
-    try {
-      var data = JSON.parse(localStorage.getItem('bioquest_billion_state') || '{}');
-      if (data.bestCombo) state.bestCombo = data.bestCombo;
-      if (data.depth) state.depth = data.depth;
-      if (data.score) state.score = data.score;
-      if (data.correct) state.correct = data.correct;
-      if (data.total) state.total = data.total;
-    } catch(e) {}
-  }
+  var targetEl = null;
+  var pageEl = null;
+  var topBarEl = null;
+  var scrollObserver = null;
+  var _destroyed = false;
 
-  function savePersistedState() {
-    try {
-      localStorage.setItem('bioquest_billion_state', JSON.stringify({
-        bestCombo: state.bestCombo,
-        depth: state.depth,
-        score: state.score,
-        correct: state.correct,
-        total: state.total
-      }));
-    } catch(e) {}
-  }
-
-  // ========== 题目工具 ==========
-  function getShuffledOrder() {
-    var order = [];
-    for (var i = 0; i < QUESTION_POOL.length; i++) order.push(i);
-    // Fisher-Yates shuffle
-    for (var i = order.length - 1; i > 0; i--) {
-      var j = Math.floor(Math.random() * (i + 1));
-      var tmp = order[i]; order[i] = order[j]; order[j] = tmp;
-    }
-    return order;
-  }
-
-  function getCurrentQuestion() {
-    var idx = state.questionOrder[state.currentIdx % state.questionOrder.length];
-    return QUESTION_POOL[idx];
-  }
-
-  function getComboMultiplier() {
-    if (state.combo >= 100) return 3;
-    if (state.combo >= 50) return 2;
-    if (state.combo >= 10) return 1.5;
-    return 1;
-  }
-
-  function getComboState() {
-    if (state.combo >= 100) return 'combo-ultra';
-    if (state.combo >= 50) return 'combo-fire';
-    if (state.combo >= 10) return 'combo-active';
-    return '';
-  }
-
-  function getComboEmoji() {
-    if (state.combo >= 100) return '🐉';
-    if (state.combo >= 50) return '🦈';
-    if (state.combo >= 10) return '🐬';
-    if (state.combo >= 3) return '🐠';
-    return '💧';
-  }
-
-  function getDepthZone() {
-    if (state.depth >= 1000) return { name: '深渊区', cls: 'zone-abyss', emoji: '🐋', max: 5000 };
-    if (state.depth >= 300) return { name: '深海区', cls: 'zone-deep', emoji: '🦑', max: 1000 };
-    if (state.depth >= 100) return { name: '珊瑚礁区', cls: 'zone-coral', emoji: '🐙', max: 300 };
-    return { name: '浅水区', emoji: '🐠', max: 100 };
-  }
-
-  function getDiffLabel(d) {
-    var labels = ['简单', '进阶', '挑战', '困难', '竞赛'];
-    var css = ['easy', 'easy', 'medium', 'hard', 'expert'];
-    return { label: labels[Math.min(d - 1, 4)] || '简单', css: css[Math.min(d - 1, 4)] || 'easy' };
-  }
-
+  // ========== 工具函数 ==========
   function escapeHtml(str) {
     if (!str) return '';
     return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
-  // ========== 渲染 ==========
-  var targetEl = null;
-
-  function renderPage() {
-    if (!targetEl) return;
-
-    var q = getCurrentQuestion();
-    var zone = getDepthZone();
-    var optionLabels = ['A', 'B', 'C', 'D'];
-    var diff = getDiffLabel(q.difficulty);
-    var comboState = getComboState();
-    var multiplier = getComboMultiplier();
-
-    var depthPercent = Math.min(100, (state.depth / zone.max) * 100);
-
-    var html = '';
-    html += '<div class="db-page" id="dbPageRoot">';
-    html += '<div class="db-content">';
-
-    // 顶部栏
-    html += '<div class="db-top-bar">';
-    html += '<a href="#/" class="db-back-btn" onclick="event.preventDefault();window.location.hash=\'#/\';">';
-    html += '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>';
-    html += '返回首页';
-    html += '</a>';
-    html += '<div class="db-title-area">';
-    html += '<span class="db-logo">每日亿题</span>';
-    html += '<span class="db-logo-sub">Billion Daily</span>';
-    html += '</div>';
-    html += '</div>';
-
-    // 深度指示器
-    html += '<div class="db-depth-bar">';
-    html += '<span class="db-zone-badge ' + (zone.cls || '') + '">' + zone.emoji + ' ' + zone.name + '</span>';
-    html += '<div class="db-depth-meter"><div class="db-depth-fill" style="width:' + depthPercent + '%"></div></div>';
-    html += '<span class="db-depth-label"><span class="db-depth-value">' + state.depth + 'm</span> / ' + zone.max + 'm</span>';
-    html += '</div>';
-
-    // 模式切换
-    html += '<div class="db-mode-bar">';
-    html += '<button class="db-mode-btn' + (state.mode === 'free' ? ' active' : '') + '" data-mode="free"><span class="db-mode-icon">🌊</span> 自由刷题</button>';
-    html += '<button class="db-mode-btn' + (state.mode === 'timed' ? ' active' : '') + '" data-mode="timed"><span class="db-mode-icon">⏱️</span> 3分钟挑战</button>';
-    html += '<button class="db-mode-btn' + (state.mode === 'rapid' ? ' active' : '') + '" data-mode="rapid"><span class="db-mode-icon">⚡</span> 极速快答</button>';
-    html += '</div>';
-
-    // 计时器（挑战模式）
-    if (state.mode === 'timed' || state.mode === 'rapid') {
-      var mins = Math.floor(state.modeSeconds / 60);
-      var secs = state.modeSeconds % 60;
-      var timeStr = mins + ':' + (secs < 10 ? '0' : '') + secs;
-      var urgent = state.modeSeconds <= 30;
-      html += '<div style="display:flex;justify-content:center;padding:4px 0 12px;">';
-      html += '<div class="db-timer' + (urgent ? ' urgent' : '') + '">';
-      html += '<span class="db-timer-icon">⏱️</span>';
-      html += '<span class="db-timer-value" id="dbTimerValue">' + timeStr + '</span>';
-      html += '</div>';
-      html += '</div>';
+  /**
+   * 获取Supabase客户端
+   * 优先使用外部全局getSupabase()，否则自建
+   */
+  function getSupabaseClient() {
+    // 尝试使用外部supabase-client.js提供的全局函数
+    if (typeof getSupabase === 'function' && typeof window.supabase !== 'undefined') {
+      try {
+        return getSupabase();
+      } catch(e) {}
     }
-
-    // 连击 & 得分
-    html += '<div class="db-combo-bar">';
-    html += '<div class="db-combo-display ' + comboState + '">';
-    html += '<span class="db-combo-icon">' + getComboEmoji() + '</span>';
-    html += '<span class="db-combo-count" id="dbComboCount">' + state.combo + '</span>';
-    html += '<span class="db-combo-multiplier">' + (multiplier > 1 ? '×' + multiplier : '') + '</span>';
-    html += '</div>';
-    html += '<div class="db-best-combo">最佳 <span class="db-best-combo-value">' + state.bestCombo + '</span></div>';
-    html += '<div class="db-score-display">得分 <span class="db-score-value" id="dbScoreValue">' + state.score + '</span></div>';
-    html += '</div>';
-
-    // 题目卡片
-    html += '<div class="db-card-area">';
-    html += '<div class="db-card" id="dbCard">';
-    html += '<div class="db-card-header">';
-    html += '<span class="db-card-num">#' + (state.total + 1) + ' / ' + QUESTION_POOL.length + ' 题</span>';
-    html += '<span class="db-card-subject">' + escapeHtml(q.subject) + '</span>';
-    html += '<span class="db-card-diff ' + diff.css + '">' + diff.label + '</span>';
-    html += '</div>';
-    html += '<div class="db-question-text">' + escapeHtml(q.question) + '</div>';
-    html += '<div class="db-options" id="dbOptions">';
-
-    for (var i = 0; i < q.options.length; i++) {
-      var optCls = 'db-option';
-      if (state.answered) {
-        if (i === q.answer) optCls += ' correct-choice';
-        else if (i === state.lastSelected && i !== q.answer) optCls += ' wrong-choice';
-        else if (i === q.answer) optCls += ' correct-choice';
-      }
-      html += '<div class="' + optCls + '" data-idx="' + i + '">';
-      html += '<div class="db-option-marker">' + optionLabels[i] + '</div>';
-      html += '<span class="db-option-text">' + escapeHtml(q.options[i]) + '</span>';
-      html += '</div>';
+    // 自建客户端
+    if (typeof window.supabase !== 'undefined') {
+      try {
+        return window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+          auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: true }
+        });
+      } catch(e) {}
     }
-
-    html += '</div>'; // db-options
-
-    // 答题结果
-    if (state.answered) {
-      var isCorrect = state.lastSelected === q.answer;
-      html += '<div class="db-result-area">';
-      html += '<div class="db-result-banner ' + (isCorrect ? 'success' : 'fail') + '">';
-      html += isCorrect
-        ? '✅ 正确！' + (multiplier > 1 ? ' 连击加成 ×' + multiplier : '')
-        : '❌ 错误！正确答案是 <strong>' + optionLabels[q.answer] + '</strong>';
-      html += '</div>';
-      html += '<div class="db-explanation-box">';
-      html += '<div class="db-explanation-title">📖 解析</div>';
-      html += '<div class="db-explanation-text">' + escapeHtml(q.explanation) + '</div>';
-      html += '</div>';
-      html += '<button class="db-next-btn" id="dbNextBtn">';
-      html += '再来亿题 →';
-      html += '</button>';
-      html += '</div>';
-    }
-
-    html += '</div>'; // db-card
-    html += '</div>'; // db-card-area
-
-    // 底部统计栏
-    html += '<div class="db-stats-bar">';
-    html += '<div class="db-stat-item"><span class="db-stat-value" id="dbStatTotal">' + state.total + '</span><span class="db-stat-label">总答题</span></div>';
-    html += '<div class="db-stat-item"><span class="db-stat-value" id="dbStatCorrect">' + state.correct + '</span><span class="db-stat-label">正确</span></div>';
-    html += '<div class="db-stat-item"><span class="db-stat-value" style="color:#00e0b0">' + (state.total > 0 ? Math.round(state.correct / state.total * 100) : 0) + '%</span><span class="db-stat-label">正确率</span></div>';
-    html += '<div class="db-stat-item"><span class="db-stat-value" style="color:#ffc83c">' + state.bestCombo + '</span><span class="db-stat-label">最佳连击</span></div>';
-    html += '<div class="db-stat-item"><span class="db-stat-value" style="color:#40b4dc">' + state.depth + 'm</span><span class="db-stat-label">深度</span></div>';
-    html += '</div>';
-
-    html += '</div>'; // db-content
-    html += '</div>'; // db-page
-
-    targetEl.innerHTML = html;
-
-    // 绑定事件
-    bindEvents();
+    return null;
   }
 
-  function bindEvents() {
-    // 模式切换
-    var modeBtns = targetEl.querySelectorAll('.db-mode-btn');
-    modeBtns.forEach(function(btn) {
-      btn.addEventListener('click', function() {
-        var newMode = this.dataset.mode;
-        if (newMode === state.mode) return;
-        state.mode = newMode;
-        state.answered = false;
-        state.combo = 0;
-        state.questionOrder = getShuffledOrder();
-        state.currentIdx = 0;
-        clearTimer();
+  // ========== 从Supabase加载题目 ==========
+  async function loadQuestionsFromSupabase(limit, offset) {
+    var sb = getSupabaseClient();
+    if (!sb) return null;
 
-        if (state.mode === 'timed') {
-          state.modeSeconds = 180; // 3分钟
-          startTimer();
-        } else if (state.mode === 'rapid') {
-          state.modeSeconds = 60; // 1分钟
-          startTimer();
+    try {
+      var result = await sb.from('questions')
+        .select('id,question,sub_questions,explanation,subject')
+        .eq('type', 'mtf')
+        .order('created_at', { ascending: false })
+        .range(offset, offset + limit - 1);
+
+      if (result.error) {
+        console.warn('[每日亿题] Supabase查询失败:', result.error.message);
+        return null;
+      }
+
+      if (!result.data || result.data.length === 0) return [];
+
+      return result.data.map(function(q) {
+        var subQuestions = [];
+        try {
+          var raw = q.sub_questions;
+          if (typeof raw === 'string') raw = JSON.parse(raw);
+          if (Array.isArray(raw)) {
+            subQuestions = raw.map(function(sq, i) {
+              return {
+                label: sq.label || String.fromCharCode(65 + i),
+                text: sq.text || '',
+                answer: Boolean(sq.answer)
+              };
+            });
+          }
+        } catch(e) {
+          console.warn('[每日亿题] 解析sub_questions失败:', q.id, e);
         }
 
-        renderPage();
+        return {
+          id: q.id,
+          question: q.question || '',
+          subQuestions: subQuestions,
+          explanation: q.explanation || '',
+          subject: q.subject || ''
+        };
       });
-    });
-
-    // 选项点击
-    if (!state.answered) {
-      var options = targetEl.querySelectorAll('.db-option');
-      options.forEach(function(opt) {
-        opt.addEventListener('click', function() {
-          handleAnswer(parseInt(this.dataset.idx, 10));
-        });
-      });
-    }
-
-    // 下一题
-    var nextBtn = targetEl.querySelector('#dbNextBtn');
-    if (nextBtn) {
-      nextBtn.addEventListener('click', function() {
-        nextQuestion();
-      });
-    }
-
-    // 键盘快捷键
-    document.addEventListener('keydown', handleKeyDown);
-  }
-
-  function handleKeyDown(e) {
-    // 只在每日亿题页面生效
-    if (!targetEl || !targetEl.querySelector('#dbPageRoot')) return;
-
-    if (!state.answered) {
-      var keyMap = { '1': 0, '2': 1, '3': 2, '4': 3, 'a': 0, 'b': 1, 'c': 2, 'd': 3 };
-      var idx = keyMap[e.key.toLowerCase()];
-      if (idx !== undefined) {
-        e.preventDefault();
-        handleAnswer(idx);
-      }
-    } else {
-      if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowRight') {
-        e.preventDefault();
-        nextQuestion();
-      }
+    } catch(e) {
+      console.warn('[每日亿题] Supabase请求异常:', e.message);
+      return null;
     }
   }
 
-  function handleAnswer(selectedIdx) {
-    if (state.answered) return;
+  // ========== 加载题目（含兜底） ==========
+  async function loadQuestions(limit) {
+    if (state.isLoading) return;
+    state.isLoading = true;
+    state.error = null;
 
-    var q = getCurrentQuestion();
-    var isCorrect = selectedIdx === q.answer;
+    var newQuestions = null;
 
-    state.answered = true;
-    state.lastSelected = selectedIdx;
-    state.total++;
+    if (!state.usingFallback) {
+      newQuestions = await loadQuestionsFromSupabase(limit, state.loadedOffset);
 
-    if (isCorrect) {
-      state.combo++;
-      state.correct++;
-      var multiplier = getComboMultiplier();
-      state.score += Math.round(10 * multiplier);
-      state.depth += multiplier;
-      if (state.combo > state.bestCombo) {
-        state.bestCombo = state.combo;
+      if (newQuestions === null) {
+        // Supabase出错
+        if (state.questions.length === 0) {
+          // 还没加载到任何题目，切换到兜底
+          state.usingFallback = true;
+          state.loadedOffset = 0;
+          state.hasMore = true;
+          console.log('[每日亿题] Supabase不可用，切换到本地兜底题库');
+          newQuestions = null;
+        } else {
+          // 已有题目，停止加载更多
+          state.hasMore = false;
+          state.error = '网络连接失败，无法加载更多题目';
+          state.isLoading = false;
+          return;
+        }
+      } else if (newQuestions.length === 0 && state.questions.length === 0) {
+        // Supabase无MTF题目，切换到兜底
+        state.usingFallback = true;
+        state.loadedOffset = 0;
+        state.hasMore = true;
+        console.log('[每日亿题] Supabase无MTF题目，切换到本地兜底题库');
+        newQuestions = null;
+      } else if (newQuestions.length < limit) {
+        state.hasMore = false;
       }
-    } else {
-      state.combo = 0;
-      state.depth = Math.max(0, state.depth - 1);
     }
 
-    savePersistedState();
+    if (state.usingFallback) {
+      var start = state.loadedOffset;
+      var end = Math.min(start + limit, FALLBACK_QUESTIONS.length);
+      if (start >= FALLBACK_QUESTIONS.length) {
+        state.hasMore = false;
+        state.isLoading = false;
+        return;
+      }
+      newQuestions = FALLBACK_QUESTIONS.slice(start, end);
+      if (end >= FALLBACK_QUESTIONS.length) state.hasMore = false;
+    }
+
+    if (newQuestions && newQuestions.length > 0) {
+      state.questions = state.questions.concat(newQuestions);
+      state.loadedOffset += newQuestions.length;
+    }
+
+    state.isLoading = false;
+  }
+
+  // ========== 渲染顶部栏 ==========
+  function renderTopBar() {
+    if (!targetEl || _destroyed) return;
+
+    var html = '';
+    html += '<div class="db-top-bar" id="dbTopBar">';
+    html += '<div class="db-top-bar-left">';
+    html += '<a class="db-back-btn" href="#/" title="返回首页" onclick="event.preventDefault();window.location.hash=\'#/\';">';
+    html += '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>';
+    html += '</a>';
+    html += '<span class="db-top-bar-title">每日亿题</span>';
+    html += '</div>';
+    html += '<div class="db-top-bar-right">';
+    html += '<div class="db-counter-badge" id="dbCounterBadge">';
+    html += '<span>已刷</span>';
+    html += '<span class="db-counter-num" id="dbCounterNum">' + state.totalAnswered + '</span>';
+    html += '<span>题</span>';
+    html += '</div>';
+    html += '</div>';
+    html += '</div>';
+
+    var existingBar = targetEl.querySelector('#dbTopBar');
+    if (existingBar) existingBar.remove();
+    targetEl.insertAdjacentHTML('afterbegin', html);
+    topBarEl = targetEl.querySelector('#dbTopBar');
+  }
+
+  // ========== 渲染单张题目卡片 ==========
+  function renderQuestionCard(q, index) {
+    var submitted = state.submittedMap[q.id];
+    var answers = state.answeredMap[q.id] || {};
+    var allAnswered = q.subQuestions.every(function(_, i) { return answers[i] !== undefined; });
+
+    var html = '';
+    html += '<div class="db-card" data-question-id="' + escapeHtml(q.id) + '" data-index="' + index + '">';
+    html += '<div class="db-card-inner">';
+
+    // 卡片头部
+    html += '<div class="db-card-header">';
+    html += '<span class="db-card-num">第 ' + (index + 1) + ' 题</span>';
+    if (q.subject) {
+      html += '<span class="db-card-subject">' + escapeHtml(q.subject) + '</span>';
+    }
+    html += '</div>';
+
+    // 题目文本
+    html += '<div class="db-question-text">' + escapeHtml(q.question) + '</div>';
+
+    // 子问题列表
+    html += '<div class="db-sub-list">';
+    for (var i = 0; i < q.subQuestions.length; i++) {
+      var sq = q.subQuestions[i];
+      var userAnswer = answers[i];
+      var correctAnswer = sq.answer;
+      var itemCls = 'db-sub-item';
+      var resultIcon = '';
+
+      if (submitted) {
+        itemCls += ' submitted';
+        if (userAnswer === correctAnswer) {
+          itemCls += ' result-correct';
+          resultIcon = '<span class="db-sub-result-icon">&#10003;</span>';
+        } else {
+          itemCls += ' result-wrong';
+          resultIcon = '<span class="db-sub-result-icon">&#10007;</span>';
+        }
+      }
+
+      html += '<div class="' + itemCls + '" data-sub-idx="' + i + '">';
+      html += '<div class="db-sub-head">';
+      html += '<span class="db-sub-label">' + escapeHtml(sq.label) + '</span>';
+      html += '<span class="db-sub-text">' + escapeHtml(sq.text) + '</span>';
+      if (submitted && resultIcon) {
+        html += resultIcon;
+      }
+      html += '</div>';
+      html += '<div class="db-sub-toggle">';
+      html += '<button class="db-tf-btn' + (userAnswer === true ? ' selected' : '') + '" data-value="true" data-sub-idx="' + i + '">正确</button>';
+      html += '<button class="db-tf-btn' + (userAnswer === false ? ' selected' : '') + '" data-value="false" data-sub-idx="' + i + '">错误</button>';
+      html += '</div>';
+      html += '</div>';
+    }
+    html += '</div>';
+
+    // 提交按钮
+    html += '<button class="db-submit-btn" data-action="submit" data-card-idx="' + index + '"' + (allAnswered && !submitted ? '' : ' disabled') + '>';
+    if (submitted) {
+      html += '已提交';
+    } else {
+      html += '提交判断';
+    }
+    html += '</button>';
+
+    // 结果区域
+    if (submitted) {
+      var correctCount = 0;
+      for (var j = 0; j < q.subQuestions.length; j++) {
+        if (answers[j] === q.subQuestions[j].answer) correctCount++;
+      }
+      var totalSub = q.subQuestions.length;
+      var allCorrect = correctCount === totalSub;
+      var allWrong = correctCount === 0;
+
+      var summaryCls = 'db-result-summary';
+      var summaryIcon = '';
+      var summaryText = '';
+
+      if (allCorrect) {
+        summaryCls += ' all-correct';
+        summaryIcon = '\u2713';
+        summaryText = '全部正确！' + correctCount + '/' + totalSub;
+      } else if (allWrong) {
+        summaryCls += ' all-wrong';
+        summaryIcon = '\u2717';
+        summaryText = '全部错误 ' + correctCount + '/' + totalSub;
+      } else {
+        summaryCls += ' partial';
+        summaryIcon = '\u25D0';
+        summaryText = '部分正确 ' + correctCount + '/' + totalSub;
+      }
+
+      html += '<div class="db-result">';
+      html += '<div class="' + summaryCls + '">';
+      html += '<span class="db-result-icon">' + summaryIcon + '</span>';
+      html += '<span>' + summaryText + '</span>';
+      html += '</div>';
+
+      if (q.explanation) {
+        html += '<div class="db-explanation">';
+        html += '<div class="db-explanation-title">解析</div>';
+        html += '<div class="db-explanation-text">' + escapeHtml(q.explanation) + '</div>';
+        html += '</div>';
+      }
+
+      html += '<div class="db-swipe-hint">';
+      html += '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>';
+      html += '<span>上滑下一题</span>';
+      html += '</div>';
+
+      html += '</div>';
+    }
+
+    html += '</div>';
+    html += '</div>';
+
+    return html;
+  }
+
+  function renderLoadingCard() {
+    return '<div class="db-loading-card"><div class="db-loading-content"><div class="db-spinner"></div><span>加载题目中...</span></div></div>';
+  }
+
+  function renderEndCard() {
+    var accuracy = state.totalSubQuestions > 0
+      ? Math.round(state.totalCorrect / state.totalSubQuestions * 100)
+      : 0;
+
+    return '<div class="db-end-card"><div class="db-end-content">' +
+      '<div class="db-end-icon">&#127881;</div>' +
+      '<div class="db-end-title">全部刷完！</div>' +
+      '<div class="db-end-desc">你已经刷完了所有题目</div>' +
+      '<div class="db-end-stats">' +
+      '<div class="db-end-stat"><div class="db-end-stat-val">' + state.totalAnswered + '</div><div class="db-end-stat-lbl">刷题数</div></div>' +
+      '<div class="db-end-stat"><div class="db-end-stat-val">' + state.totalSubQuestions + '</div><div class="db-end-stat-lbl">总判断</div></div>' +
+      '<div class="db-end-stat"><div class="db-end-stat-val">' + accuracy + '%</div><div class="db-end-stat-lbl">正确率</div></div>' +
+      '</div>' +
+      '<button class="db-retry-btn" data-action="retry">重新开始</button>' +
+      '</div></div>';
+  }
+
+  function renderErrorCard() {
+    return '<div class="db-error-card"><div class="db-error-content">' +
+      '<div class="db-error-icon">&#128565;</div>' +
+      '<div class="db-error-title">加载失败</div>' +
+      '<div class="db-error-desc">' + (state.error || '题目加载出错，请检查网络连接后重试') + '</div>' +
+      '<button class="db-error-retry-btn" data-action="retry">重试</button>' +
+      '</div></div>';
+  }
+
+  // ========== 渲染整页 ==========
+  function renderPage() {
+    if (!pageEl || _destroyed) return;
+
+    var html = '';
+
+    for (var i = 0; i < state.questions.length; i++) {
+      html += renderQuestionCard(state.questions[i], i);
+    }
+
+    if (state.isLoading) {
+      html += renderLoadingCard();
+    } else if (!state.hasMore && state.questions.length > 0) {
+      html += renderEndCard();
+    } else if (state.error && state.questions.length === 0) {
+      html += renderErrorCard();
+    } else if (state.questions.length === 0) {
+      html += renderLoadingCard();
+    }
+
+    pageEl.innerHTML = html;
+    setupScrollObserver();
+    updateCounter();
+  }
+
+  // ========== 更新计数器 ==========
+  function updateCounter() {
+    var numEl = targetEl && targetEl.querySelector('#dbCounterNum');
+    if (numEl) {
+      numEl.textContent = state.totalAnswered;
+    }
+  }
+
+  function pulseCounter() {
+    var badge = targetEl && targetEl.querySelector('#dbCounterBadge');
+    if (badge) {
+      badge.classList.remove('pulse');
+      void badge.offsetWidth;
+      badge.classList.add('pulse');
+    }
+  }
+
+  // ========== 事件委托（全局绑定在pageEl上） ==========
+  function setupGlobalDelegation() {
+    if (!pageEl || _destroyed) return;
+
+    // 移除旧监听器，避免重复绑定
+    pageEl.removeEventListener('click', globalClickHandler);
+
+    // 绑定全局点击委托
+    pageEl.addEventListener('click', globalClickHandler);
+  }
+
+  function globalClickHandler(e) {
+    var target = e.target;
+
+    // T/F按钮
+    if (target.classList.contains('db-tf-btn')) {
+      handleTFClickDelegated(target);
+      return;
+    }
+
+    // 提交按钮
+    if (target.hasAttribute('data-action') && target.getAttribute('data-action') === 'submit') {
+      handleSubmitDelegated(target);
+      return;
+    }
+
+    // 重试按钮
+    if (target.hasAttribute('data-action') && target.getAttribute('data-action') === 'retry') {
+      e.preventDefault();
+      handleRetry();
+      return;
+    }
+  }
+
+  function handleTFClickDelegated(btn) {
+    var subIdx = parseInt(btn.dataset.subIdx, 10);
+    var value = btn.dataset.value === 'true';
+    var cardEl = btn.closest('.db-card');
+    if (!cardEl) return;
+    var questionId = cardEl.dataset.questionId;
+    var cardIdx = parseInt(cardEl.dataset.index, 10);
+    var q = state.questions[cardIdx];
+    if (!q || q.id !== questionId) return;
+    if (state.submittedMap[q.id]) return;
+
+    // 更新答案
+    if (!state.answeredMap[q.id]) state.answeredMap[q.id] = {};
+    state.answeredMap[q.id][subIdx] = value;
+
+    // 更新UI - 同一子问题的两个按钮
+    var subItem = btn.closest('.db-sub-item');
+    if (subItem) {
+      var trueBtn = subItem.querySelector('.db-tf-btn[data-value="true"]');
+      var falseBtn = subItem.querySelector('.db-tf-btn[data-value="false"]');
+      if (trueBtn) trueBtn.classList.remove('selected');
+      if (falseBtn) falseBtn.classList.remove('selected');
+    }
+    btn.classList.add('selected');
+
+    // 检查是否全部回答
+    var answers = state.answeredMap[q.id];
+    var allAnswered = q.subQuestions.every(function(_, k) { return answers[k] !== undefined; });
+
+    // 更新提交按钮
+    var submitBtn = cardEl.querySelector('.db-submit-btn');
+    if (submitBtn) {
+      if (allAnswered) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = '提交判断';
+      }
+    }
+
+    saveState();
+  }
+
+  function handleSubmitDelegated(btn) {
+    var cardIdx = parseInt(btn.dataset.cardIdx, 10);
+    var q = state.questions[cardIdx];
+    if (!q) return;
+    var cardEl = pageEl.querySelector('.db-card[data-index="' + cardIdx + '"]');
+    if (!cardEl) return;
+
+    var answers = state.answeredMap[q.id] || {};
+    var allAnswered = q.subQuestions.every(function(_, i) { return answers[i] !== undefined; });
+    if (!allAnswered) return;
+
+    // 防止重复提交
+    if (state.submittedMap[q.id]) return;
+
+    // 标记已提交
+    state.submittedMap[q.id] = true;
+    state.totalAnswered++;
+
+    var correctCount = 0;
+    for (var i = 0; i < q.subQuestions.length; i++) {
+      if (answers[i] === q.subQuestions[i].answer) correctCount++;
+    }
+    state.totalCorrect += correctCount;
+    state.totalSubQuestions += q.subQuestions.length;
+
+    saveState();
+    updateCounter();
+    pulseCounter();
 
     // 触发成就
     if (typeof window.recordDailyCheckIn === 'function') {
-      window.recordDailyCheckIn();
+      try { window.recordDailyCheckIn(); } catch(e) {}
     }
     if (typeof window.checkAchievement === 'function') {
-      window.checkAchievement('practice', 1);
+      try { window.checkAchievement('practice', 1); } catch(e) {}
     }
 
-    // 重新渲染
-    renderPage();
+    // 重新渲染这张卡片
+    cardEl.outerHTML = renderQuestionCard(q, cardIdx);
 
-    // 卡片动画
+    // 滚动到结果区域
     setTimeout(function() {
-      var card = targetEl.querySelector('#dbCard');
-      if (card) {
-        if (isCorrect) {
-          card.classList.add('correct-flash');
+      if (_destroyed || !pageEl) return;
+      var newCard = pageEl.querySelector('.db-card[data-index="' + cardIdx + '"]');
+      if (newCard) {
+        var result = newCard.querySelector('.db-result');
+        if (result) {
+          result.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      }
+    }, 150);
+  }
+
+  // ========== 设置滚动监听（懒加载） ==========
+  function setupScrollObserver() {
+    if (!pageEl || _destroyed) return;
+
+    if (scrollObserver) {
+      scrollObserver.disconnect();
+      scrollObserver = null;
+    }
+
+    var cards = pageEl.querySelectorAll('.db-card');
+    if (cards.length === 0) return;
+
+    // 监听倒数第3张卡片，提前触发懒加载
+    var preloadIdx = Math.max(0, cards.length - 3);
+    var preloadCard = cards[preloadIdx];
+
+    if (preloadCard && state.hasMore && !state.isLoading) {
+      scrollObserver = new IntersectionObserver(function(entries) {
+        if (entries[0].isIntersecting && state.hasMore && !state.isLoading) {
+          lazyLoadMore();
+        }
+      }, { root: pageEl, threshold: 0.1 });
+
+      scrollObserver.observe(preloadCard);
+    }
+  }
+
+  // ========== 懒加载更多 ==========
+  async function lazyLoadMore() {
+    if (state.isLoading || !state.hasMore || _destroyed) return;
+
+    if (scrollObserver) {
+      scrollObserver.disconnect();
+      scrollObserver = null;
+    }
+
+    var oldLen = state.questions.length;
+    await loadQuestions(3);
+
+    if (_destroyed) return;
+
+    if (state.questions.length > oldLen) {
+      var loadingCard = pageEl.querySelector('.db-loading-card');
+      var endCard = pageEl.querySelector('.db-end-card');
+
+      if (loadingCard) {
+        // 在 loading 卡片前插入新题目
+        var newHtml = '';
+        for (var i = oldLen; i < state.questions.length; i++) {
+          newHtml += renderQuestionCard(state.questions[i], i);
+        }
+        if (state.isLoading) {
+          newHtml += renderLoadingCard();
+        } else if (!state.hasMore) {
+          newHtml += renderEndCard();
+        }
+        loadingCard.insertAdjacentHTML('beforebegin', newHtml);
+        loadingCard.remove();
+      } else if (endCard) {
+        // 已经显示结束卡片，但又有新题目了（例如从 Supabase 切到兜底）
+        endCard.remove();
+        var newHtml2 = '';
+        for (var j = oldLen; j < state.questions.length; j++) {
+          newHtml2 += renderQuestionCard(state.questions[j], j);
+        }
+        if (state.isLoading) {
+          newHtml2 += renderLoadingCard();
+        } else if (!state.hasMore) {
+          newHtml2 += renderEndCard();
         } else {
-          card.classList.add('wrong-shake');
+          // 还有更多，放一个 loading 占位
+          newHtml2 += renderLoadingCard();
         }
-      }
-    }, 50);
-
-    // 在挑战模式中继续计时
-    if ((state.mode === 'timed' || state.mode === 'rapid') && state.modeSeconds > 0) {
-      // 计时继续
-    }
-  }
-
-  function nextQuestion() {
-    state.answered = false;
-    state.currentIdx++;
-    renderPage();
-  }
-
-  // ========== 计时器 ==========
-  function clearTimer() {
-    if (state.timerInterval) {
-      clearInterval(state.timerInterval);
-      state.timerInterval = null;
-    }
-  }
-
-  function startTimer() {
-    clearTimer();
-    state.timerInterval = setInterval(function() {
-      state.modeSeconds--;
-      if (state.modeSeconds <= 0) {
-        state.modeSeconds = 0;
-        clearTimer();
-        showChallengeEndModal();
-        return;
-      }
-      // 更新计时器显示
-      var timerEl = targetEl && targetEl.querySelector('#dbTimerValue');
-      if (timerEl) {
-        var mins = Math.floor(state.modeSeconds / 60);
-        var secs = state.modeSeconds % 60;
-        timerEl.textContent = mins + ':' + (secs < 10 ? '0' : '') + secs;
-        // 更新紧急状态
-        var timerContainer = timerEl.closest('.db-timer');
-        if (timerContainer) {
-          if (state.modeSeconds <= 30) {
-            timerContainer.classList.add('urgent');
-          } else {
-            timerContainer.classList.remove('urgent');
-          }
+        pageEl.insertAdjacentHTML('beforeend', newHtml2);
+      } else {
+        // 没有 loading/end 卡片，直接追加
+        var newHtml3 = '';
+        for (var k = oldLen; k < state.questions.length; k++) {
+          newHtml3 += renderQuestionCard(state.questions[k], k);
         }
+        if (!state.hasMore && !state.isLoading) {
+          newHtml3 += renderEndCard();
+        } else if (state.isLoading || state.hasMore) {
+          newHtml3 += renderLoadingCard();
+        }
+        pageEl.insertAdjacentHTML('beforeend', newHtml3);
       }
-    }, 1000);
+
+      setupScrollObserver();
+    }
   }
 
-  function showChallengeEndModal() {
-    if (!targetEl) return;
-    var overlay = document.createElement('div');
-    overlay.className = 'db-overlay';
-    overlay.innerHTML = '<div class="db-modal">' +
-      '<div class="db-modal-title">' + (state.mode === 'timed' ? '⏱️ 3分钟挑战结束' : '⚡ 极速挑战结束') + '</div>' +
-      '<div class="db-modal-subtitle">你在有限时间内完成了以下成绩</div>' +
-      '<div class="db-modal-stats">' +
-      '<div class="db-modal-stat"><div class="db-modal-stat-value">' + state.total + '</div><div class="db-modal-stat-label">答题数</div></div>' +
-      '<div class="db-modal-stat"><div class="db-modal-stat-value" style="color:#00e0b0">' + state.correct + '</div><div class="db-modal-stat-label">正确</div></div>' +
-      '<div class="db-modal-stat"><div class="db-modal-stat-value" style="color:#ffc83c">' + (state.total > 0 ? Math.round(state.correct / state.total * 100) : 0) + '%</div><div class="db-modal-stat-label">正确率</div></div>' +
-      '</div>' +
-      '<div class="db-modal-stats">' +
-      '<div class="db-modal-stat"><div class="db-modal-stat-value" style="color:#ffc83c">' + state.bestCombo + '</div><div class="db-modal-stat-label">最佳连击</div></div>' +
-      '<div class="db-modal-stat"><div class="db-modal-stat-value" style="color:#40b4dc">' + state.score + '</div><div class="db-modal-stat-label">得分</div></div>' +
-      '<div class="db-modal-stat"><div class="db-modal-stat-value" style="color:#40b4dc">' + state.depth + 'm</div><div class="db-modal-stat-label">深度</div></div>' +
-      '</div>' +
-      '<button class="db-modal-btn primary" id="dbRetryBtn">再来一次</button>' +
-      '<button class="db-modal-btn secondary" id="dbFreeBtn">切换到自由模式</button>' +
-      '</div>';
+  // ========== 重试 ==========
+  function handleRetry() {
+    resetState();
+    initDailyBillionCore();
+  }
 
-    targetEl.appendChild(overlay);
+  function resetState() {
+    state.questions = [];
+    state.totalAnswered = 0;
+    state.totalCorrect = 0;
+    state.totalSubQuestions = 0;
+    state.isLoading = false;
+    state.hasMore = true;
+    state.loadedOffset = 0;
+    state.answeredMap = {};
+    state.submittedMap = {};
+    state.error = null;
+    state.usingFallback = false;
+    if (scrollObserver) {
+      scrollObserver.disconnect();
+      scrollObserver = null;
+    }
+    if (_saveTimer) {
+      clearTimeout(_saveTimer);
+      _saveTimer = null;
+    }
+    try { localStorage.removeItem('bioquest_billion_v2'); } catch(e) {}
+  }
 
-    overlay.querySelector('#dbRetryBtn').addEventListener('click', function() {
-      overlay.remove();
-      resetChallenge();
-    });
+  // ========== 状态持久化 ==========
+  var _saveTimer = null;
+  function saveState() {
+    // 防抖：避免频繁的同步 localStorage 写入造成卡顿
+    if (_saveTimer) clearTimeout(_saveTimer);
+    _saveTimer = setTimeout(function() {
+      _saveTimer = null;
+      try {
+        var data = {
+          totalAnswered: state.totalAnswered,
+          totalCorrect: state.totalCorrect,
+          totalSubQuestions: state.totalSubQuestions,
+          answeredMap: state.answeredMap,
+          submittedMap: state.submittedMap
+          // 注意：不持久化 loadedOffset/hasMore/usingFallback
+          // 因为 questions 本身不持久化，offset 会导致刷新后跳过题目
+        };
+        localStorage.setItem('bioquest_billion_v2', JSON.stringify(data));
+      } catch(e) {}
+    }, 300);
+  }
 
-    overlay.querySelector('#dbFreeBtn').addEventListener('click', function() {
-      overlay.remove();
-      state.mode = 'free';
-      state.answered = false;
-      state.combo = 0;
-      state.questionOrder = getShuffledOrder();
-      state.currentIdx = 0;
-      clearTimer();
-      renderPage();
-    });
+  function loadPersistedState() {
+    try {
+      var raw = localStorage.getItem('bioquest_billion_v2');
+      if (!raw) return;
+      var data = JSON.parse(raw);
+      if (data.totalAnswered !== undefined) state.totalAnswered = data.totalAnswered;
+      if (data.totalCorrect !== undefined) state.totalCorrect = data.totalCorrect;
+      if (data.totalSubQuestions !== undefined) state.totalSubQuestions = data.totalSubQuestions;
+      if (data.answeredMap) state.answeredMap = data.answeredMap;
+      if (data.submittedMap) state.submittedMap = data.submittedMap;
+      // loadedOffset/hasMore/usingFallback 不恢复，始终从头加载
+    } catch(e) {}
+  }
 
-    // 点击遮罩关闭
-    overlay.addEventListener('click', function(e) {
-      if (e.target === overlay) {
-        overlay.remove();
-        resetChallenge();
+  // ========== 键盘快捷键 ==========
+  function handleKeyDown(e) {
+    if (!pageEl || _destroyed) return;
+    if (!targetEl || !document.body.contains(targetEl)) return;
+    if (!pageEl.closest('body')) return;
+
+    var activeEl = document.activeElement;
+    if (activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' || activeEl.isContentEditable)) return;
+
+    if (e.key === 'ArrowDown' || e.key === 'j') {
+      e.preventDefault();
+      scrollToNextCard();
+    } else if (e.key === 'ArrowUp' || e.key === 'k') {
+      e.preventDefault();
+      scrollToPrevCard();
+    }
+  }
+
+  function scrollToNextCard() {
+    if (!pageEl || _destroyed) return;
+    var cards = pageEl.querySelectorAll('.db-card');
+    if (cards.length === 0) return;
+
+    var currentIdx = -1;
+    for (var i = 0; i < cards.length; i++) {
+      var rect = cards[i].getBoundingClientRect();
+      if (rect.top >= -50 && rect.top < window.innerHeight * 0.6) {
+        currentIdx = i;
+        break;
       }
-    });
+    }
+    if (currentIdx === -1) currentIdx = 0;
+
+    var nextIdx = Math.min(currentIdx + 1, cards.length - 1);
+    if (nextIdx !== currentIdx) {
+      cards[nextIdx].scrollIntoView({ behavior: 'smooth' });
+    }
   }
 
-  function resetChallenge() {
-    state.answered = false;
-    state.combo = 0;
-    state.questionOrder = getShuffledOrder();
-    state.currentIdx = 0;
-    if (state.mode === 'timed') {
-      state.modeSeconds = 180;
-    } else if (state.mode === 'rapid') {
-      state.modeSeconds = 60;
+  function scrollToPrevCard() {
+    if (!pageEl || _destroyed) return;
+    var cards = pageEl.querySelectorAll('.db-card');
+    if (cards.length === 0) return;
+
+    var currentIdx = -1;
+    for (var i = 0; i < cards.length; i++) {
+      var rect = cards[i].getBoundingClientRect();
+      if (rect.top >= -50 && rect.top < window.innerHeight * 0.6) {
+        currentIdx = i;
+        break;
+      }
     }
-    clearTimer();
-    if (state.mode === 'timed' || state.mode === 'rapid') {
-      startTimer();
+    if (currentIdx === -1) currentIdx = 0;
+
+    var prevIdx = Math.max(currentIdx - 1, 0);
+    if (prevIdx !== currentIdx) {
+      cards[prevIdx].scrollIntoView({ behavior: 'smooth' });
     }
-    renderPage();
   }
 
-  // ========== 初始化与销毁 ==========
-  function init(target) {
-    targetEl = target;
-    if (!targetEl) return;
+  // ========== 初始化 ==========
+  async function initDailyBillionCore() {
+    if (_destroyed || !targetEl) return;
 
     loadPersistedState();
-    state.questionOrder = getShuffledOrder();
-    state.currentIdx = 0;
-    state.answered = false;
-    state.combo = 0;
-    state.mode = 'free';
-    clearTimer();
+
+    targetEl.innerHTML = '';
+    targetEl.style.cssText = 'position:relative;';
+
+    pageEl = document.createElement('div');
+    pageEl.className = 'db-page';
+    pageEl.id = 'dbPageScroll';
+    targetEl.appendChild(pageEl);
+
+    renderTopBar();
+    setupGlobalDelegation();
+
+    pageEl.innerHTML = renderLoadingCard();
+
+    await loadQuestions(3);
+
+    if (_destroyed) return;
 
     renderPage();
+
+    // 滚动到第一个未提交的题目
+    if (state.questions.length > 0) {
+      var firstUnsubmittedIdx = -1;
+      for (var i = 0; i < state.questions.length; i++) {
+        if (!state.submittedMap[state.questions[i].id]) {
+          firstUnsubmittedIdx = i;
+          break;
+        }
+      }
+      if (firstUnsubmittedIdx > 0) {
+        setTimeout(function() {
+          var card = pageEl.querySelector('.db-card[data-index="' + firstUnsubmittedIdx + '"]');
+          if (card) card.scrollIntoView({ behavior: 'instant' });
+        }, 100);
+      }
+    }
+
+    document.addEventListener('keydown', handleKeyDown);
+  }
+
+  // ========== 公开接口 ==========
+  function init(target) {
+    if (_destroyed) return;
+    if (targetEl) {
+      saveState();
+      destroy();
+    }
+    targetEl = target;
+    _destroyed = false;
+    initDailyBillionCore();
   }
 
   function destroy() {
-    clearTimer();
+    _destroyed = true;
     document.removeEventListener('keydown', handleKeyDown);
+    if (scrollObserver) {
+      scrollObserver.disconnect();
+      scrollObserver = null;
+    }
+    if (_saveTimer) {
+      clearTimeout(_saveTimer);
+      _saveTimer = null;
+    }
+    // 最后保存一次状态
+    try {
+      var data = {
+        totalAnswered: state.totalAnswered,
+        totalCorrect: state.totalCorrect,
+        totalSubQuestions: state.totalSubQuestions,
+        answeredMap: state.answeredMap,
+        submittedMap: state.submittedMap
+      };
+      localStorage.setItem('bioquest_billion_v2', JSON.stringify(data));
+    } catch(e) {}
+    if (pageEl) {
+      pageEl.removeEventListener('click', globalClickHandler);
+    }
+    if (targetEl) {
+      targetEl.innerHTML = '';
+      targetEl.style.cssText = '';
+    }
+    pageEl = null;
+    topBarEl = null;
     targetEl = null;
   }
 
-  // 暴露到全局
   window.initDailyBillion = function(target) {
     init(target);
   };
 
-  // 如果页面已有 #daily-billion hash，尝试初始化
-  if (document.readyState !== 'loading') {
+  // 自动初始化
+  function checkAutoInit() {
+    if (document.readyState === 'loading') return;
     var hash = window.location.hash.slice(1);
     if (hash === '/daily-billion' || hash.startsWith('/daily-billion')) {
       var main = document.getElementById('app-main') || document.getElementById('page-content');
-      if (main) {
+      if (main && !targetEl) {
         init(main);
       }
     }
   }
 
-  // 监听 hash 变化
+  if (document.readyState !== 'loading') {
+    checkAutoInit();
+  }
+
   window.addEventListener('hashchange', function() {
     var hash = window.location.hash.slice(1);
     if (hash === '/daily-billion' || hash.startsWith('/daily-billion')) {
@@ -736,6 +978,7 @@
         init(main);
       }
     } else if (targetEl) {
+      saveState();
       destroy();
     }
   });

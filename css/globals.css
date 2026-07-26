@@ -119,6 +119,13 @@
   --content-max-width: 1200px;
   --content-padding: 24px;
 
+  /* ── Field Notes 设计系统（2026-07 重设计） ── */
+  --color-ink: #1c2b21;               /* 墨色：标题/主按钮 */
+  --color-seal: #b0413a;              /* 印章红：极少量点缀 */
+  --color-paper: #f6f4ee;             /* 纸面底色 */
+  --hairline: 1px solid var(--color-border);
+  --header-bg: rgba(250, 248, 245, 0.86);
+
   --breakpoint-sm: 640px;
   --breakpoint-md: 768px;
   --breakpoint-lg: 1024px;
@@ -212,6 +219,12 @@
   --shadow-floating: 0 12px 40px rgba(0, 0, 0, 0.5);
   --shadow-button: 0 6px 20px rgba(212, 168, 126, 0.15);
 
+  /* Field Notes 暗色映射 */
+  --color-ink: #e4eae4;
+  --color-seal: #cf6b5e;
+  --color-paper: #141a16;
+  --header-bg: rgba(20, 26, 22, 0.86);
+
   /* 旧变量别名同步 */
   --color-deep: var(--color-primary-900);
   --color-mid: var(--color-primary-700);
@@ -257,6 +270,12 @@
     --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.25);
     --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.3);
     --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.35);
+
+    /* Field Notes 暗色映射 */
+    --color-ink: #e4eae4;
+    --color-seal: #cf6b5e;
+    --color-paper: #141a16;
+    --header-bg: rgba(20, 26, 22, 0.86);
 
     /* 旧变量别名 */
     --color-deep: var(--color-primary-900);
@@ -427,13 +446,25 @@ body {
 }
 
 .section-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
   font-family: var(--font-mono);
   font-size: 0.68rem;
   font-weight: 500;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--color-sage);
   margin-bottom: 10px;
+}
+
+/* 编辑排版式两侧细线（自然志图注风格） */
+.section-label::before,
+.section-label::after {
+  content: '';
+  width: 28px;
+  height: 1px;
+  background: var(--color-border);
 }
 
 .section-title {

@@ -7,7 +7,7 @@
 
 // 版本号策略：CSS/JS 缓存与页面解耦（剥离 ?v= 参数匹配），
 // 因此每次修改任何 JS/CSS 后必须 bump 此版本号，触发预缓存刷新与旧缓存清理。
-var CACHE_VERSION = 'bioquest-20260725c';
+var CACHE_VERSION = 'bioquest-20260726a';
 var CACHE_NAME = 'bioquest-cache-' + CACHE_VERSION;
 
 // 预缓存核心资源（骨架页面）

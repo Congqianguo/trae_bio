@@ -1,22 +1,22 @@
 /* ============================================================
- * BioQuest — 倒计时横幅高级样式
+ * BioQuest — 倒计时横幅 · Field Notes 编辑排版
  * ============================================================ */
 
 .countdown-banner {
-  background: linear-gradient(180deg, #0c1810 0%, #1a2f1d 100%);
-  padding: 48px 0;
-  border-top: 1px solid rgba(196, 149, 106, 0.12);
-  border-bottom: 1px solid rgba(196, 149, 106, 0.12);
+  background: var(--color-surface);
+  padding: 44px 0;
+  border-top: var(--hairline);
+  border-bottom: var(--hairline);
 }
 
 .countdown-inner {
-  max-width: 700px;
+  max-width: 720px;
   margin: 0 auto;
   padding: 0 var(--content-padding);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 28px;
+  gap: 26px;
 }
 
 .countdown-head {
@@ -25,24 +25,23 @@
 
 .countdown-label {
   font-family: var(--font-serif);
-  font-size: 1.1rem;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.85);
-  letter-spacing: 0.05em;
-  margin-bottom: 6px;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--color-ink);
+  letter-spacing: 0.04em;
+  margin-bottom: 8px;
 }
 
 .countdown-date {
   font-family: var(--font-mono);
-  font-size: 0.78rem;
-  color: var(--marigold);
-  letter-spacing: 0.08em;
-  opacity: 0.8;
+  font-size: 0.75rem;
+  color: var(--color-seal);
+  letter-spacing: 0.16em;
 }
 
 .countdown-digits {
   display: flex;
-  gap: 28px;
+  gap: 20px;
   align-items: center;
 }
 
@@ -56,47 +55,43 @@
 
 .countdown-num {
   font-family: var(--font-mono);
-  font-size: clamp(2rem, 4vw, 3rem);
+  font-size: clamp(1.8rem, 4vw, 2.6rem);
   font-weight: 600;
-  color: #fff;
-  min-width: 72px;
+  color: var(--color-ink);
+  min-width: 68px;
   line-height: 1;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 12px;
-  padding: 16px 12px;
-  transition: border-color 0.3s ease;
+  background: var(--color-paper);
+  border: var(--hairline);
+  border-radius: var(--radius-sm);
+  padding: 14px 10px;
+  transition: border-color 0.3s ease, transform 0.3s ease;
 }
 
 .countdown-unit:hover .countdown-num {
-  border-color: rgba(196, 149, 106, 0.4);
+  border-color: var(--color-seal);
+  transform: translateY(-2px);
 }
 
 .countdown-unit-label {
-  font-size: 0.72rem;
-  color: rgba(255, 255, 255, 0.35);
-  letter-spacing: 0.06em;
+  font-size: 0.7rem;
+  color: var(--color-text-muted);
+  letter-spacing: 0.12em;
   text-transform: uppercase;
 }
 
 .countdown-sep {
-  color: rgba(196, 149, 106, 0.4);
-  flex-shrink: 0;
-  margin-top: -20px;
+  color: var(--color-border);
+  align-self: center;
+  margin-bottom: 22px;
 }
 
-@media (max-width: 768px) {
-  .countdown-banner {
-    padding: 36px 0;
-  }
-
+@media (max-width: 640px) {
   .countdown-digits {
-    gap: 16px;
+    gap: 10px;
   }
 
   .countdown-num {
     min-width: 56px;
-    padding: 12px 8px;
-    font-size: 1.6rem;
+    padding: 10px 6px;
   }
 }

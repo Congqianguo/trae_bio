@@ -2265,5 +2265,106 @@ function initPractice(target) {
   }
 }
 
+// ============================================================
+// PRD §5-1：答题时自动隐藏 Header（向上滚动隐藏，向下滚动出现）
+// ============================================================
+var _headerAutoHide = { lastScrollY: 0, enabled: false };
+
+function enableHeaderAutoHide() {
+  if (_headerAutoHide.enabled) return;
+  _headerAutoHide.enabled = true;
+  _headerAutoHide.lastScrollY = window.scrollY;
+  window.addEventListener('scroll', _onPracticeScroll, { passive: true });
+}
+
+function disableHeaderAutoHide() {
+  _headerAutoHide.enabled = false;
+  window.removeEventListener('scroll', _onPracticeScroll);
+  var header = document.querySelector('.header');
+  if (header) header.style.transform = '';
+}
+
+function _onPracticeScroll() {
+  if (!_headerAutoHide.enabled) return;
+  var header = document.querySelector('.header');
+  if (!header) return;
+  var currentY = window.scrollY;
+  var diff = currentY - _headerAutoHide.lastScrollY;
+  if (currentY < 64) {
+    header.style.transform = '';
+  } else if (diff > 10) {
+    header.style.transform = 'translateY(-100%)';
+  } else if (diff < -5) {
+    header.style.transform = '';
+  }
+  _headerAutoHide.lastScrollY = currentY;
+}
+
+// ============================================================
+// PRD §5-50：最后一题仪式感
+// ============================================================
+function showLastQuestionEffect(callback) {
+  var progressBar = document.querySelector('.practice-progress-bar-fill, .progress-fill, [class*="progress"]');
+  if (progressBar) {
+    progressBar.style.width = '100%';
+    progressBar.style.boxShadow = '0 0 20px rgba(196,149,106,0.8), 0 0 40px rgba(196,149,106,0.4)';
+    progressBar.style.transition = 'box-shadow 0.5s ease';
+  }
+
+  var banner = document.createElement('div');
+  banner.className = 'last-question-banner';
+  banner.style.cssText = [
+    'position:fixed',
+    'top:0',
+    'left:0',
+    'right:0',
+    'z-index:9999',
+    'background:linear-gradient(135deg,#1a3a2a,#c4956a)',
+    'color:#fff',
+    'text-align:center',
+    'padding:12px 20px',
+    'font-size:1.05rem',
+    'font-weight:700',
+    'animation:lastQSlideDown 0.5s ease',
+    'transform:translateY(0)'
+  ].join(';');
+  banner.textContent = '最后一题完成！';
+
+  // 添加动画 keyframes
+  if (!document.getElementById('last-q-keyframes')) {
+    var style = document.createElement('style');
+    style.id = 'last-q-keyframes';
+    style.textContent = '@keyframes lastQSlideDown { from { transform:translateY(-100%); } to { transform:translateY(0); } }';
+    document.head.appendChild(style);
+  }
+
+  document.body.appendChild(banner);
+
+  setTimeout(function () {
+    if (banner.parentNode) banner.parentNode.removeChild(banner);
+    if (typeof callback === 'function') callback();
+  }, 1200);
+}
+
+// 在 renderQuiz 中启用 header auto-hide
+var _origRenderQuiz = renderQuiz;
+renderQuiz = function () {
+  enableHeaderAutoHide();
+  _origRenderQuiz.apply(this, arguments);
+};
+
+// 在 renderFilterPanel 中禁用 header auto-hide
+var _origShowFilter = renderFilterPanel || showFilterPanel;
+if (typeof showFilterPanel !== 'undefined') {
+  var _origShowFilterPanel = showFilterPanel;
+  showFilterPanel = function () {
+    disableHeaderAutoHide();
+    _origShowFilterPanel.apply(this, arguments);
+  };
+}
+
 // 挂载到 window 对象，供 app.js 调用
 window.initPractice = initPractice;
+window.enableHeaderAutoHide = enableHeaderAutoHide;
+window.disableHeaderAutoHide = disableHeaderAutoHide;
+window.showLastQuestionEffect = showLastQuestionEffect;

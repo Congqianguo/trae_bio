@@ -1917,10 +1917,38 @@ function doRouteRender(route, target) {
 }
 
 /**
- * 主题切换
+ * 主题切换（PRD §5-10：支持多套色彩主题）
  * @param {string} [theme] - 目标主题，不传则在 light/dark 之间切换
+ *   支持: 'light', 'dark', 'amber', 'indigo', 'rose'
  */
 function toggleTheme(theme) {
+  const COLOR_THEMES = ['amber', 'indigo', 'rose'];
+
+  if (theme && COLOR_THEMES.indexOf(theme) >= 0) {
+    // 色彩主题（保留深色模式，仅改变强调色）
+    AppState.theme = theme;
+    document.documentElement.setAttribute('data-theme', theme);
+    if (theme === 'amber') {
+      document.documentElement.style.setProperty('--color-amber', '#c4956a');
+      document.documentElement.style.setProperty('--color-sage', '#5a7d5c');
+      document.documentElement.style.setProperty('--color-accent', '#c4956a');
+    } else if (theme === 'indigo') {
+      document.documentElement.style.setProperty('--color-amber', '#7c8db5');
+      document.documentElement.style.setProperty('--color-sage', '#4a6a8a');
+      document.documentElement.style.setProperty('--color-accent', '#7c8db5');
+    } else if (theme === 'rose') {
+      document.documentElement.style.setProperty('--color-amber', '#c47a8a');
+      document.documentElement.style.setProperty('--color-sage', '#8a5a6a');
+      document.documentElement.style.setProperty('--color-accent', '#c47a8a');
+    }
+    if (typeof saveSetting === 'function') {
+      saveSetting('theme', theme);
+    } else {
+      try { localStorage.setItem('bioquest-theme', theme); } catch (e) {}
+    }
+    return;
+  }
+
   const current = AppState.theme;
   let nextTheme;
 
@@ -5133,6 +5161,147 @@ window.showFeedbackModal = showFeedbackModal;
 window.closeFeedbackModal = closeFeedbackModal;
 window.handleFeedbackSubmit = handleFeedbackSubmit;
 window.showToast = showToast;
+
+// ============================================================
+// PRD §5-25：回到顶部按钮
+// ============================================================
+(function () {
+  var btn = document.createElement('button');
+  btn.id = 'back-to-top-btn';
+  btn.setAttribute('aria-label', '回到顶部');
+  btn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>';
+  btn.style.cssText = [
+    'position:fixed',
+    'bottom:24px',
+    'right:24px',
+    'z-index:9990',
+    'width:44px',
+    'height:44px',
+    'border-radius:50%',
+    'background:var(--color-sage,#5a7d5c)',
+    'color:#fff',
+    'border:none',
+    'cursor:pointer',
+    'display:none',
+    'align-items:center',
+    'justify-content:center',
+    'box-shadow:0 4px 16px rgba(0,0,0,0.2)',
+    'transition:opacity 0.3s ease,transform 0.3s ease',
+    'opacity:0.8'
+  ].join(';');
+
+  btn.addEventListener('mouseenter', function () { btn.style.opacity = '1'; });
+  btn.addEventListener('mouseleave', function () { btn.style.opacity = '0.8'; });
+  btn.addEventListener('click', function () {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  document.body.appendChild(btn);
+
+  var _scrollTimer = null;
+  window.addEventListener('scroll', function () {
+    if (_scrollTimer) cancelAnimationFrame(_scrollTimer);
+    _scrollTimer = requestAnimationFrame(function () {
+      var shouldShow = window.scrollY > window.innerHeight * 2;
+      btn.style.display = shouldShow ? 'flex' : 'none';
+    });
+  }, { passive: true });
+})();
+
+// ============================================================
+// PRD §5-30：网络状态指示器
+// ============================================================
+(function () {
+  var indicator = document.createElement('div');
+  indicator.id = 'network-status-indicator';
+  indicator.style.cssText = [
+    'position:fixed',
+    'top:8px',
+    'right:60px',
+    'z-index:9995',
+    'display:inline-flex',
+    'align-items:center',
+    'gap:4px',
+    'padding:3px 10px',
+    'border-radius:12px',
+    'font-size:0.7rem',
+    'font-weight:500',
+    'transition:all 0.3s ease',
+    'pointer-events:none',
+    'opacity:0'
+  ].join(';');
+
+  function setOnline() {
+    indicator.textContent = '在线';
+    indicator.style.background = 'rgba(90,125,92,0.15)';
+    indicator.style.color = '#5a7d5c';
+    indicator.style.opacity = '0';
+    setTimeout(function () { indicator.style.opacity = '0'; }, 2000);
+  }
+
+  function setOffline() {
+    indicator.textContent = '离线模式';
+    indicator.style.background = 'rgba(196,149,106,0.2)';
+    indicator.style.color = '#c4956a';
+    indicator.style.opacity = '1';
+  }
+
+  window.addEventListener('online', setOnline);
+  window.addEventListener('offline', setOffline);
+
+  if (!navigator.onLine) {
+    setOffline();
+  } else {
+    indicator.textContent = '';
+    indicator.style.opacity = '0';
+  }
+
+  document.body.appendChild(indicator);
+})();
+
+// ============================================================
+// PRD §5-31：Service Worker 更新提示
+// ============================================================
+(function () {
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.ready.then(function (reg) {
+      reg.addEventListener('updatefound', function () {
+        var newWorker = reg.installing;
+        if (!newWorker) return;
+        newWorker.addEventListener('statechange', function () {
+          if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+            // 新版本已安装，提示用户
+            var banner = document.createElement('div');
+            banner.id = 'sw-update-banner';
+            banner.style.cssText = [
+              'position:fixed',
+              'bottom:80px',
+              'left:50%',
+              'transform:translateX(-50%)',
+              'z-index:99999',
+              'background:rgba(26,58,42,0.95)',
+              'color:#fff',
+              'padding:12px 24px',
+              'border-radius:16px',
+              'font-size:0.9rem',
+              'box-shadow:0 4px 20px rgba(0,0,0,0.3)',
+              'border:1px solid rgba(58,140,92,0.3)',
+              'display:flex',
+              'align-items:center',
+              'gap:12px',
+              'max-width:90vw',
+              'animation:toastSlideUp 0.3s ease'
+            ].join(';');
+            banner.innerHTML = '<span>新版本可用</span>' +
+              '<button onclick="location.reload()" style="padding:6px 16px;border-radius:8px;border:none;background:#5a7d5c;color:#fff;cursor:pointer;font-size:0.85rem;font-weight:600;white-space:nowrap;">刷新</button>' +
+              '<button onclick="this.parentNode.remove()" style="padding:6px 10px;border-radius:8px;border:none;background:transparent;color:#999;cursor:pointer;font-size:0.85rem;">✕</button>';
+            document.body.appendChild(banner);
+          }
+        });
+      });
+    });
+  }
+})();
 
 document.addEventListener('DOMContentLoaded', initApp);
 

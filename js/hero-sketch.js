@@ -13,37 +13,30 @@
  * ============================================================
  */
 
-function initHeroSketch(retryCount) {
+var __heroSketch = null;
+
+function initHeroSketch() {
+  if (__heroSketch) return;
   var container = document.getElementById('heroCanvas');
-  if (!container) return;
-  // 容器已有粒子：无需重建（SPA 路由重渲染会清空容器，此时应继续往下重建）
-  if (container.childElementCount > 0) return;
-  // CSS 尚未就绪导致容器不可见：有限次重试
-  if (container.offsetWidth === 0) {
-    var n = retryCount || 0;
-    if (n < 10) setTimeout(function () { initHeroSketch(n + 1); }, 200);
-    return;
-  }
+  if (!container || container.offsetWidth === 0) return;
 
   container.innerHTML = '';
   container.style.position = 'relative';
   container.style.overflow = 'hidden';
 
-  var count = 42;
+  var count = 35;
   for (var i = 0; i < count; i++) {
     var dot = document.createElement('div');
     var size = Math.random() * 5 + 2;
-    /* Field Notes 浅色图版配色：墨绿 / 赭石 / 橄榄 / 一点印章红 */
     var palette = [
-      'rgba(46,89,64,0.38)',      // ink green
-      'rgba(74,124,89,0.32)',     // sage deep
-      'rgba(196,149,106,0.5)',    // ochre
-      'rgba(139,168,136,0.4)',    // olive
-      'rgba(176,65,58,0.3)'       // seal red（少量）
+      'rgba(90,125,92,0.6)',     // sage
+      'rgba(196,149,106,0.6)',   // amber
+      'rgba(139,168,136,0.55)',  // olive
+      'rgba(212,165,116,0.55)'   // amber-light
     ];
     var color = palette[Math.floor(Math.random() * palette.length)];
-    var isLarge = Math.random() > 0.88;
-    if (isLarge) size *= 1.9;
+    var isLarge = Math.random() > 0.85;
+    if (isLarge) size *= 1.8;
     dot.style.cssText = [
       'position:absolute',
       'width:' + size + 'px',
@@ -54,7 +47,8 @@ function initHeroSketch(retryCount) {
       'background:' + color,
       'animation:heroFloat ' + (Math.random() * 7 + 7) + 's ease-in-out infinite',
       'animation-delay:' + (Math.random() * -12) + 's',
-      'pointer-events:none'
+      'pointer-events:none',
+      'box-shadow:0 0 ' + (size * (isLarge ? 4 : 2)) + 'px ' + color
     ].join(';');
     container.appendChild(dot);
   }
@@ -70,6 +64,8 @@ function initHeroSketch(retryCount) {
       '}';
     document.head.appendChild(style);
   }
+
+  __heroSketch = true;
 }
 
 if (document.readyState === 'loading') {

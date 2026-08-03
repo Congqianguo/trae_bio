@@ -93,21 +93,21 @@
   </script>
 
   <!-- 首屏关键 CSS：同步加载 -->
-  <link rel="stylesheet" href="css/globals.css?v=20260726a">
-  <link rel="stylesheet" href="css/layout.css?v=20260726a">
-  <link rel="stylesheet" href="css/header.css?v=20260726a">
-  <link rel="stylesheet" href="css/learning-hub.css?v=20260726a">
-  <link rel="stylesheet" href="css/home.css?v=20260726a">
+  <link rel="stylesheet" href="css/globals.css?v=20260723e">
+  <link rel="stylesheet" href="css/layout.css?v=20260723e">
+  <link rel="stylesheet" href="css/header.css?v=20260723e">
+  <link rel="stylesheet" href="css/learning-hub.css?v=20260723e">
+  <link rel="stylesheet" href="css/home.css?v=20260723e">
   <!-- 非首屏关键 CSS：异步加载，不阻塞首次渲染 -->
-  <link rel="preload" href="css/countdown.css?v=20260726a" as="style" onload="this.rel='stylesheet'">
-  <noscript><link rel="stylesheet" href="css/countdown.css?v=20260726a"></noscript>
+  <link rel="preload" href="css/countdown.css" as="style" onload="this.rel='stylesheet'">
+  <noscript><link rel="stylesheet" href="css/countdown.css"></noscript>
   <!-- debug-fix.css 非首屏关键，异步加载 -->
-  <link rel="preload" href="css/debug-fix.css?v=20260726a" as="style" onload="this.rel='stylesheet'">
-  <noscript><link rel="stylesheet" href="css/debug-fix.css?v=20260726a"></noscript>
+  <link rel="preload" href="css/debug-fix.css?v=20260723e" as="style" onload="this.rel='stylesheet'">
+  <noscript><link rel="stylesheet" href="css/debug-fix.css?v=20260723e"></noscript>
 
   <!-- 非首屏 CSS：异步加载，不阻塞首次渲染 -->
-  <link rel="preload" href="css/practice.css?v=20260726a" as="style" onload="this.rel='stylesheet'">
-  <noscript><link rel="stylesheet" href="css/practice.css?v=20260726a"></noscript>
+  <link rel="preload" href="css/practice.css?v=20260723e" as="style" onload="this.rel='stylesheet'">
+  <noscript><link rel="stylesheet" href="css/practice.css?v=20260723e"></noscript>
   <link rel="preload" href="css/footer.css" as="style" onload="this.rel='stylesheet'">
   <noscript><link rel="stylesheet" href="css/footer.css"></noscript>
   <link rel="preload" href="css/analytics.css" as="style" onload="this.rel='stylesheet'">
@@ -118,8 +118,8 @@
   <noscript><link rel="stylesheet" href="css/cards.css"></noscript>
   <link rel="preload" href="css/announcements.css" as="style" onload="this.rel='stylesheet'">
   <noscript><link rel="stylesheet" href="css/announcements.css"></noscript>
-  <link rel="preload" href="css/habits.css?v=20260726a" as="style" onload="this.rel='stylesheet'">
-  <noscript><link rel="stylesheet" href="css/habits.css?v=20260726a"></noscript>
+  <link rel="preload" href="css/habits.css?v=20260723e" as="style" onload="this.rel='stylesheet'">
+  <noscript><link rel="stylesheet" href="css/habits.css?v=20260723e"></noscript>
   <!-- PhET 互动模拟实验页样式（异步加载，不阻塞首屏） -->
   <link rel="preload" href="css/phet-sims.css?v=20260723a" as="style" onload="this.rel='stylesheet'">
   <noscript><link rel="stylesheet" href="css/phet-sims.css?v=20260723a"></noscript>
@@ -244,41 +244,22 @@
   <main id="app-main">
     <div id="page-content" class="page-content">
       <section class="hero" id="main-content" data-section="hero">
-        <div class="hero-vertical" aria-hidden="true">探索生命的奥秘</div>
+        <div class="hero-bg" id="heroCanvas"></div>
+        <div class="hero-overlay"></div>
+        <div class="hero-gradient-left"></div>
         <div class="hero-content">
-          <div class="hero-copy">
-            <div class="hero-label"><span class="hero-label-mark" aria-hidden="true"></span>CHINA BIOLOGY OLYMPIAD · 2026</div>
-            <h1 class="hero-title">探索生命的奥秘<br><span class="hero-title-accent">从这里开始</span></h1>
-            <p class="hero-subtitle">BioQuest 为每一位热爱生物学的你，提供从高考到竞赛的全链路学习工具</p>
-            <div class="hero-actions">
-              <button class="btn-primary-hero" data-route="/exam">
-                <span>开始模考</span>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-              </button>
-              <button class="btn-outline-hero" data-route="/practice">
-                专项练习
-              </button>
-            </div>
-            <div class="hero-meta" aria-hidden="true">
-              <span>EST. 2024</span>
-              <span>2025 联赛新大纲</span>
-              <span>CC BY-NC-SA 4.0</span>
-            </div>
+          <div class="hero-label">CHINA BIOLOGY OLYMPIAD 2026</div>
+          <h1 class="hero-title">探索生命的奥秘<br><span class="hero-title-accent">从这里开始</span></h1>
+          <p class="hero-subtitle">BioQuest 为每一位热爱生物学的你，提供从高考到竞赛的全链路学习工具</p>
+          <div class="hero-actions">
+            <button class="btn-primary-hero" data-route="/exam">
+              <span>开始模考</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </button>
+            <button class="btn-outline-hero" data-route="/practice">
+              专项练习
+            </button>
           </div>
-          <figure class="hero-plate">
-            <div class="hero-plate-frame">
-              <div class="hero-bg" id="heroCanvas"></div>
-              <i class="plate-tick plate-tick--tl" aria-hidden="true"></i>
-              <i class="plate-tick plate-tick--tr" aria-hidden="true"></i>
-              <i class="plate-tick plate-tick--bl" aria-hidden="true"></i>
-              <i class="plate-tick plate-tick--br" aria-hidden="true"></i>
-              <span class="hero-seal" aria-hidden="true">问道<br>生物</span>
-            </div>
-            <figcaption class="hero-plate-caption">
-              <span>PLATE 01</span>
-              <span>CYTOPLASMIC DRIFT · 细胞质环流</span>
-            </figcaption>
-          </figure>
         </div>
         <div class="hero-scroll-hint">
           <span>向下滚动</span>
@@ -634,10 +615,19 @@
   <script src="js/admin.js?v=20260713a" async></script>
   <script src="js/learning-hub.js?v=20260712n" defer></script>
   <script src="js/daily-billion.js?v=20260725final" defer></script>
-  <script src="js/app.js?v=20260726a" defer></script>
+  <script src="js/app.js?v=20260725final" defer></script>
   <script src="js/classroom.js?v=20260712k" defer></script>
   <script src="js/classroom-player.js?v=20260712k" defer></script>
-  <!-- v3.2 OpenMAIC 范式移植：DSL 类型 + Canvas 渲染器 + Action 执行器（封装在 vendor/ 目录） -->
+  <!-- PRD §5 补全模块 -->
+  <script src="js/micro-details.js?v=20260803a" defer></script>
+  <script src="js/sync-tabs.js?v=20260803a" defer></script>
+  <script src="js/error-recovery.js?v=20260803a" defer></script>
+  <script src="js/cell-loader.js?v=20260803a" defer></script>
+  <script src="js/shortcut-panel.js?v=20260803a" defer></script>
+  <script src="js/soundscape.js?v=20260803a" defer></script>
+  <script src="js/onboarding.js?v=20260803a" defer></script>
+  <script src="js/social-impact.js?v=20260803a" defer></script>
+</head>  <!-- v3.2 OpenMAIC 范式移植：DSL 类型 + Canvas 渲染器 + Action 执行器（封装在 vendor/ 目录） -->
   <script src="vendor/openmaic/openmaic-dsl.js?v=20260712k" defer></script>
   <script src="vendor/openmaic/openmaic-renderer.js?v=20260712k" defer></script>
   <script src="vendor/openmaic/openmaic-actions.js?v=20260712k" defer></script>

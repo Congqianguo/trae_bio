@@ -7,7 +7,7 @@
 
 // 版本号策略：CSS/JS 缓存与页面解耦（剥离 ?v= 参数匹配），
 // 因此每次修改任何 JS/CSS 后必须 bump 此版本号，触发预缓存刷新与旧缓存清理。
-var CACHE_VERSION = 'bioquest-20260726a';
+var CACHE_VERSION = 'bioquest-20260803b';
 var CACHE_NAME = 'bioquest-cache-' + CACHE_VERSION;
 
 // 预缓存核心资源（骨架页面）
@@ -151,7 +151,16 @@ var CORE_ASSETS = [
   './data/knowledge-graph.json',
   './data/logic_questions.json',
   './data/community.json',
-  './data/_version.json'
+  './data/_version.json',
+  // PRD §5 补全模块（v20260803a）
+  './js/micro-details.js',
+  './js/sync-tabs.js',
+  './js/error-recovery.js',
+  './js/cell-loader.js',
+  './js/shortcut-panel.js',
+  './js/soundscape.js',
+  './js/onboarding.js',
+  './js/social-impact.js'
 ];
 
 // ==================== 安装阶段：预缓存核心资源 ====================

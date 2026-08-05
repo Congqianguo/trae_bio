@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="color-scheme" content="light">
+  <title>BioQuest 有丝分裂交互动画预览</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-width: 320px;
+      padding: 40px 20px 52px;
+      background:
+        radial-gradient(ellipse at 18% 24%, rgba(196, 149, 106, .045), transparent 46%),
+        radial-gradient(ellipse at 82% 72%, rgba(74, 124, 89, .04), transparent 50%),
+        #faf8f5;
+      color: #2c3e30;
+      font-family: "LXGW WenKai", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    }
+    @media (max-width: 600px) {
+      body { padding: 12px 8px 28px; }
+    }
+  </style>
+</head>
+<body>
+  <main id="preview"></main>
+  <script src="js/mitosis-visualizer.js"></script>
+  <script>
+    window.initMitosisVisualizer(document.getElementById('preview'));
+    function reportHeight() {
+      window.parent.postMessage({ type: 'bioquest-review-height', height: document.documentElement.scrollHeight }, window.location.origin);
+    }
+    window.addEventListener('load', reportHeight);
+    if (window.ResizeObserver) new ResizeObserver(reportHeight).observe(document.body);
+  </script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+# QA / 截图
+qa-*.png
+review-*.png
+
+# 临时文件
+*.tar.gz
+node_modules/
+.serve/
+
+# 系统文件
+Thumbs.db
+.DS_Store

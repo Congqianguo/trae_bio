@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>BioQuest · 生物过程动画预览</title>
+  <link rel="stylesheet" href="css/globals.css">
+  <style>
+    body { margin: 0; padding: 28px 18px 60px; background: var(--color-bg, #faf8f5); }
+    #preview { max-width: 1240px; margin: 0 auto; }
+    @media (max-width: 640px) {
+      body { padding: 12px 8px 28px; }
+    }
+  </style>
+</head>
+<body>
+  <main id="preview"></main>
+  <script src="js/bio-animation.js"></script>
+  <script>
+    var allowedProcesses = ['meiosis', 'dna', 'transcription', 'photosynthesis', 'respiration', 'membrane'];
+    var requestedProcess = new URLSearchParams(window.location.search).get('process') || 'meiosis';
+    if (allowedProcesses.indexOf(requestedProcess) < 0) requestedProcess = 'meiosis';
+    window.initBioAnimation(document.getElementById('preview'));
+    window.BioAnimationController.setProcessByName(requestedProcess);
+    window.BioAnimationController.gotoStep(0);
+    var nativePicker = document.querySelector('.ba-picker');
+    if (nativePicker) nativePicker.style.display = 'none';
+    function reportHeight() {
+      window.parent.postMessage({ type: 'bioquest-review-height', height: document.documentElement.scrollHeight }, window.location.origin);
+    }
+    window.addEventListener('load', reportHeight);
+    if (window.ResizeObserver) new ResizeObserver(reportHeight).observe(document.body);
+  </script>
+</body>
+</html>

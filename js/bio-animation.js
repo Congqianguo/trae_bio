@@ -2,11 +2,20 @@
  * BioQuest — Canvas 生物过程可视化（严谨审定版）
  * 覆盖：有丝分裂、减数分裂、DNA 复制、转录与翻译、光合作用、细胞呼吸、膜运输与动作电位
  * 每个流程均按生物学教材的步骤拆分，并标注关键分子/结构
+ *
+ * 模块划分：
+ * 1. 数据层：流程定义、教学内容、基础模式内容、高级注释、主题颜色
+ * 2. 状态层：全局状态管理
+ * 3. 样式层：动态 CSS 样式注入
+ * 4. 工具层：通用工具函数
+ * 5. 绘图层：通用绘图组件、各生物过程绘制函数
+ * 6. UI层：导航、图例、面板渲染、事件绑定
+ * 7. 入口层：初始化函数
  */
 (function() {
   'use strict';
 
-  /* ---------- 流程定义 ---------- */
+  /* ========== 数据层：流程定义 ========== */
   var _processes = {
     mitosis: {
       id: 'mitosis', name: '有丝分裂', desc: '真核细胞将间期复制后的染色体精确均分到两个子细胞中，保证遗传物质稳定传递。',
@@ -98,6 +107,8 @@
     nucleus: '#eee9f4',
     chromosomeA: '#e46e9b',
     chromosomeB: '#6f9dcc',
+    paternal: '#d5962b',
+    maternal: '#4f82b8',
     spindle: '#7090c2',
     fluorescent: '#cfff57',
     yellow: '#e6b95a',
@@ -195,14 +206,411 @@
     }
   };
 
-  /* ---------- 全局状态 ---------- */
-  var _state = {
-    process: 'mitosis', step: 0, progress: 0, playing: false, speed: 1,
-    zoom: 1, panX: 0, panY: 0, dragging: false, lastX: 0, lastY: 0,
-    lastTime: 0, animId: null, hotSpots: [], time: 0, completed: false, lastPanelKey: '', fitScale: 1
+  /* ========== 数据层：学习层级配置 ==========
+   * 基础层以《普通高中生物学课程标准（2017 年版 2020 年修订）》的
+   * 核心概念为边界；提升层在同一画面上补充竞赛所需的机制、计量和术语。
+   */
+  var _basicCopy = {
+    mitosis: {},
+    meiosis: {
+      desc: '原始生殖细胞连续分裂两次，染色体复制一次，最终形成染色体数目减半的细胞。',
+      steps: [
+        '同源染色体联会，非姐妹染色单体之间可发生互换。',
+        '成对的同源染色体排列在赤道板两侧，朝向具有随机性。',
+        '同源染色体彼此分离，姐妹染色单体仍连在一起。',
+        '细胞分成两个，染色体数目减半。',
+        '每个细胞中的染色体再次排列在赤道板上。',
+        '着丝粒分裂，姐妹染色单体分开并移向两极。',
+        '形成四个染色体数目减半、遗传组成不完全相同的细胞。'
+      ]
+    },
+    dna: {
+      desc: 'DNA 的两条母链分别作模板，按照碱基互补配对原则合成新链，得到两个相同的 DNA 分子。',
+      steps: [
+        'DNA 双链解开，两条母链分别作为合成新链的模板。',
+        '短引物为新链的延伸提供起点。',
+        '一条新链沿复制叉移动方向连续合成。',
+        '另一条新链分段合成，随后连接成完整链。',
+        '片段连接并完成校对；每个子代 DNA 都含一条母链和一条新链。'
+      ]
+    },
+    transcription: {
+      desc: '遗传信息先由 DNA 转录到 RNA，再由核糖体读取 mRNA 信息合成蛋白质。',
+      steps: [
+        'RNA 聚合酶结合 DNA，局部打开双链并开始合成 RNA。',
+        'RNA 链按碱基互补配对原则不断延长。',
+        '真核细胞的前体 mRNA 经过加工后成为成熟 mRNA。',
+        '核糖体从起始密码子开始读取 mRNA。',
+        'tRNA 运来氨基酸，核糖体依次连接形成多肽链。',
+        '核糖体读到终止密码子，多肽链释放。'
+      ]
+    },
+    photosynthesis: {
+      desc: '叶绿体吸收光能，把水和二氧化碳转变为储存化学能的有机物，并释放氧气。',
+      steps: [
+        '叶绿体中的色素吸收光能，光能被传递到反应中心。',
+        '水分解产生氧气、H⁺ 和电子，电子沿传递链移动。',
+        '光反应生成 ATP 和 NADPH，为碳反应提供能量和还原力。',
+        '在叶绿体基质中，CO₂ 与 C₅ 化合物结合并形成 C₃ 化合物。',
+        'C₃ 化合物在 ATP 和 NADPH 参与下被还原，一部分形成糖类，另一部分再生 C₅ 化合物。'
+      ],
+      actions: [
+        '色素吸收并传递光能',
+        '水分解，释放氧气并补充电子',
+        '生成 ATP 和 NADPH',
+        'CO₂ 被固定形成 C₃ 化合物',
+        'C₃ 被还原并再生 C₅'
+      ],
+      metrics: [
+        [['场所', '类囊体薄膜'], ['输入', '光能'], ['关键结构', '光合色素']],
+        [['原料', 'H₂O'], ['产物', 'O₂、H⁺、e⁻'], ['变化', '光能→电能']],
+        [['能量物质', 'ATP'], ['还原力', 'NADPH'], ['去向', '叶绿体基质']],
+        [['场所', '叶绿体基质'], ['碳源', 'CO₂'], ['最初产物', 'C₃ 化合物']],
+        [['消耗', 'ATP、NADPH'], ['输出', '糖类原料'], ['循环', 'C₅ 再生']]
+      ],
+      observations: [
+        ['叶绿体中的光合色素位于类囊体薄膜', '色素吸收的光能会在反应中心发生转换'],
+        ['光合作用释放的氧气来自水', '水分解同时为后续电子传递提供电子和 H⁺'],
+        ['ATP 和 NADPH 都在光反应中形成', '两者随后进入叶绿体基质参与碳反应'],
+        ['CO₂ 固定不直接产生葡萄糖', 'C₅ 化合物参与反应后还要重新生成'],
+        ['一部分产物离开循环参与糖类合成', '其余部分用于维持循环继续进行']
+      ],
+      exams: [
+        '光合色素位于类囊体薄膜，不位于叶绿体基质。',
+        '光合作用释放的 O₂ 来源于水，而不是 CO₂。',
+        'ATP 和 NADPH 把光反应与碳反应联系起来。',
+        'CO₂ 固定阶段不直接产生葡萄糖。',
+        '“暗反应”不等于只能在黑暗中进行。'
+      ]
+    },
+    respiration: {
+      desc: '细胞逐步分解有机物，把其中的化学能转移到 ATP 中；有氧条件下能量释放更充分。',
+      steps: [
+        '葡萄糖在细胞质基质中分解为丙酮酸，产生少量 ATP 和 NADH。',
+        '丙酮酸进入线粒体，转变为乙酰辅酶 A，并释放 CO₂。',
+        '碳骨架在循环反应中继续氧化，产生 CO₂ 和携带高能电子的物质。',
+        '电子沿线粒体内膜上的传递链移动，推动 H⁺ 在膜两侧形成梯度。',
+        'H⁺ 通过 ATP 合酶回流，驱动大量 ATP 合成。'
+      ]
+    },
+    membrane: {
+      desc: '细胞膜通过不同运输方式控制物质进出；神经细胞还可通过离子流动产生膜电位变化。',
+      steps: [
+        '小分子顺浓度梯度直接穿过磷脂双分子层，不消耗 ATP。',
+        '物质借助通道蛋白或载体蛋白顺梯度运输，不消耗 ATP。',
+        '物质借助载体蛋白逆梯度运输，需要能量。',
+        '静息时膜内相对为负，膜内外离子分布不同。',
+        '受到适宜刺激后，Na⁺ 通道开放，Na⁺ 内流使膜电位迅速上升。',
+        '随后 K⁺ 外流，膜电位逐步恢复到静息状态。'
+      ]
+    }
   };
 
-  /* ---------- 样式 ---------- */
+  Object.assign(_basicCopy.mitosis, {
+    desc: '真核细胞进行有丝分裂，将染色体平均分配到两个子细胞中，保证遗传物质稳定。',
+    note: '有丝分裂包括前、中、后、末四个时期；分裂间期不属于有丝分裂，但为分裂期做好准备。',
+    groups: [{ label: '分裂间期 · 准备', span: 1 }, { label: '分裂期 · 前中后末', span: 4 }],
+    names: ['间期', '前期', '中期', '后期', '末期与胞质分裂'],
+    steps: [
+      'DNA 已完成复制，染色质尚未凝集，核膜核仁完整。',
+      '染色质螺旋化成为可见染色体；核膜核仁逐渐消失；纺锤体形成。',
+      '染色体着丝粒排列在细胞中央的赤道板上，形态稳定、数目清晰。',
+      '着丝粒分裂，姐妹染色单体分开成为独立染色体，分别移向两极。',
+      '染色体解螺旋；核膜核仁重新出现；细胞质分裂形成两个子细胞。'
+    ],
+    cards: [
+      {
+        action: 'DNA 复制完成，进入分裂期前准备',
+        metrics: [['染色体', '4 条'], ['DNA', '已加倍'], ['状态', '染色质']],
+        observations: ['核膜、核仁完整', 'DNA 含量加倍但染色体数不变'],
+        exam: 'DNA 加倍不等于染色体数加倍。'
+      },
+      {
+        action: '染色质凝缩形成染色体',
+        metrics: [['染色体', '4 条'], ['每条含', '两条染色单体'], ['变化', '核膜核仁消失']],
+        observations: ['每条染色体含两条姐妹染色单体', '纺锤体开始形成'],
+        exam: '前期发生凝缩，不发生 DNA 复制。'
+      },
+      {
+        action: '染色体着丝粒排列在赤道板上',
+        metrics: [['染色体', '4 条'], ['位置', '赤道板'], ['特点', '形态清晰']],
+        observations: ['赤道板是假想平面，不是真实结构', '此时最适合观察染色体形态和数目'],
+        exam: '中期是观察染色体的最佳时期。'
+      },
+      {
+        action: '着丝粒分裂，染色单体分开移向两极',
+        metrics: [['染色体', '暂时加倍'], ['分开对象', '姐妹染色单体'], ['方向', '移向两极']],
+        observations: ['姐妹染色单体分开后成为独立染色体', '两极获得相同的一套染色体'],
+        exam: '后期染色体数暂时加倍。'
+      },
+      {
+        action: '染色体解螺旋，细胞质分裂形成两个子细胞',
+        metrics: [['子细胞', '2 个'], ['染色体', '各 4 条'], ['核膜', '重新出现']],
+        observations: ['染色体解螺旋恢复染色质状态', '动物细胞形成分裂沟，植物细胞形成细胞板'],
+        exam: '动物细胞形成分裂沟；高等植物细胞形成细胞板。'
+      }
+    ]
+  });
+
+  /*
+   * 基础层不能回退到提升层数据。这里用"阶段名 + 三张观察卡"的形式，
+   * 把高中课堂需要掌握的对象、变化和结果明确隔离出来。
+   */
+  Object.assign(_basicCopy.meiosis, {
+    note: '减数分裂前染色体复制一次，细胞连续分裂两次：第一次分离同源染色体，第二次分离姐妹染色单体。',
+    groups: [{ label: '减数第一次分裂 · 同源染色体分离', span: 4 }, { label: '减数第二次分裂 · 姐妹染色单体分离', span: 3 }],
+    names: ['前期 I', '中期 I', '后期 I', '末期 I', '中期 II', '后期 II', '末期 II'],
+    cards: [
+      {
+        action: '同源染色体联会，非姐妹染色单体可发生互换',
+        metrics: [['观察对象', '同源染色体'], ['形成结构', '四分体'], ['可能发生', '互换']],
+        observations: ['同源染色体两两配对', '互换发生在非姐妹染色单体之间'],
+        exam: '一个四分体含一对同源染色体、四条染色单体。'
+      },
+      {
+        action: '成对的同源染色体排列在赤道板两侧',
+        metrics: [['排列对象', '同源染色体对'], ['位置', '赤道板两侧'], ['朝向', '随机']],
+        observations: ['每对同源染色体分别朝向细胞两极', '不同同源染色体对的朝向彼此独立'],
+        exam: '中期 I 不是单条染色体的着丝粒排成一列。'
+      },
+      {
+        action: '同源染色体在纺锤丝牵引下移向两极',
+        metrics: [['分离对象', '同源染色体'], ['着丝粒', '不分裂'], ['姐妹染色单体', '不分开']],
+        observations: ['每条染色体的着丝粒区域朝向所属一极', '染色体臂随牵引方向自然拖后'],
+        exam: '后期 I 的标志是同源染色体分离，不是姐妹染色单体分离。'
+      },
+      {
+        action: '形成两个染色体数目减半的细胞',
+        metrics: [['细胞数', '2 个'], ['染色体数', '减半'], ['每条染色体', '仍含两条染色单体']],
+        observations: ['每个细胞只得到每对同源染色体中的一条', '减数第二次分裂前通常不再复制 DNA'],
+        exam: '染色体数已减半，但姐妹染色单体仍相连。'
+      },
+      {
+        action: '染色体分别排列在两个细胞的赤道板上',
+        metrics: [['分裂细胞', '2 个'], ['排列对象', '单条染色体'], ['DNA 复制', '不再发生']],
+        observations: ['每个细胞分别形成纺锤体', '姐妹染色单体分别朝向相反两极'],
+        exam: '中期 II 不再出现同源染色体联会。'
+      },
+      {
+        action: '着丝粒分裂，姐妹染色单体分别移向两极',
+        metrics: [['分离对象', '姐妹染色单体'], ['着丝粒', '分裂'], ['移动方向', '相反两极']],
+        observations: ['分开的姐妹染色单体成为独立染色体', '着丝粒区域先行，染色体臂拖后'],
+        exam: '后期 II 与有丝分裂后期都发生姐妹染色单体分离。'
+      },
+      {
+        action: '形成四个染色体数目减半的子细胞',
+        metrics: [['子细胞', '4 个'], ['染色体数', '亲代的一半'], ['遗传组成', '通常不同']],
+        observations: ['每个子细胞含一套非同源染色体', '互换和非同源染色体的自由组合增加差异'],
+        exam: '减数分裂的直接结果是染色体数目减半。'
+      }
+    ]
+  });
+
+  Object.assign(_basicCopy.dna, {
+    desc: 'DNA 的两条母链分别作为模板，按照碱基互补配对原则合成新链，形成两个子代 DNA 分子。',
+    note: '基础层只强调模板、碱基互补配对和半保留结果；复制方向与相关分子机制在“提升·竞赛”层展开。',
+    groups: [{ label: '母链解开并作为模板', span: 2 }, { label: '新链合成', span: 2 }, { label: '形成子代 DNA', span: 1 }],
+    names: ['DNA 双链解开', '碱基互补配对', '第一条新链延伸', '第二条新链延伸', '半保留复制完成'],
+    steps: [
+      'DNA 双链逐渐解开，两条母链分别作为合成新链的模板。',
+      '游离的脱氧核苷酸按照碱基互补配对原则与模板链配对。',
+      '一条新链沿模板逐渐延伸，母链上的碱基决定新链的碱基顺序。',
+      '另一条新链也按照相同原则合成；动画仅示意两条新链形成。',
+      '形成两个子代 DNA 分子，每个都含一条母链和一条新链。'
+    ],
+    cards: [
+      {
+        action: 'DNA 双链解开，两条母链分别作为模板',
+        metrics: [['模板', '两条母链'], ['断开部位', '两链之间'], ['DNA 骨架', '保持完整']],
+        observations: ['两条母链的碱基顺序不同', '每条母链都能指导一条新链形成'],
+        exam: '复制时两条母链都作为模板。'
+      },
+      {
+        action: '游离脱氧核苷酸与模板链互补配对',
+        metrics: [['配对原则', 'A—T、G—C'], ['原料', '脱氧核苷酸'], ['依据', '模板链顺序']],
+        observations: ['模板链上的每个碱基决定新链对应位置', '配对使遗传信息能够准确传递'],
+        exam: '新链的碱基排列由模板链决定。'
+      },
+      {
+        action: '第一条新链沿模板逐渐延伸',
+        metrics: [['对象', '新合成链'], ['变化', '逐渐延长'], ['原则', '互补配对']],
+        observations: ['已配对的核苷酸连接成新链', '母链本身保留下来'],
+        exam: '新形成的是与模板链互补的链。'
+      },
+      {
+        action: '第二条新链沿另一条模板形成',
+        metrics: [['模板', '另一条母链'], ['变化', '新链形成'], ['最终结构', '完整双链']],
+        observations: ['两条母链分别进入不同的子代 DNA', '两条新链都按互补配对原则形成'],
+        exam: '半保留复制不是只保留一条母链，而是每个子代 DNA 各保留一条。'
+      },
+      {
+        action: '两个子代 DNA 均由一条母链和一条新链组成',
+        metrics: [['子代 DNA', '2 个'], ['每个分子', '1 条母链'], ['同时含有', '1 条新链']],
+        observations: ['两个子代 DNA 的碱基排列相同', '亲代 DNA 的两条链分别被保留'],
+        exam: '“半保留”描述的是每个子代 DNA 的链组成。'
+      }
+    ]
+  });
+
+  Object.assign(_basicCopy.transcription, {
+    note: '基因表达的基本方向是 DNA→RNA→蛋白质；基础层只保留转录和翻译的核心对象与信息流向。',
+    groups: [{ label: '转录 · DNA → mRNA', span: 3 }, { label: '翻译 · mRNA → 多肽', span: 3 }],
+    names: ['转录开始', 'RNA 链延伸', 'mRNA 形成', '翻译开始', '多肽链延伸', '翻译结束'],
+    steps: [
+      'RNA 聚合酶与 DNA 结合，DNA 局部解开，并以其中一条链为模板开始合成 RNA。',
+      '核糖核苷酸按碱基互补配对原则依次连接，RNA 链逐渐延长。',
+      'mRNA 形成后离开细胞核，进入细胞质参与翻译。',
+      '核糖体与 mRNA 结合，从起始密码子开始读取遗传信息。',
+      'tRNA 携带氨基酸进入核糖体，密码子与反密码子配对，氨基酸依次连接。',
+      '核糖体遇到终止密码子，多肽链释放，翻译结束。'
+    ],
+    cards: [
+      {
+        action: 'RNA 聚合酶结合 DNA 并开始转录',
+        metrics: [['模板', 'DNA 的一条链'], ['原料', '核糖核苷酸'], ['产物', 'RNA']],
+        observations: ['DNA 只在转录位置局部解开', '不是整个 DNA 分子都被转录'],
+        exam: '一个基因转录时只以 DNA 的一条链作为模板。'
+      },
+      {
+        action: 'RNA 链按碱基互补配对原则延长',
+        metrics: [['DNA—RNA', 'A—U'], ['共同配对', 'G—C'], ['变化', 'RNA 链延长']],
+        observations: ['RNA 聚合酶向前移动', '已转录区域的 DNA 重新形成双链'],
+        exam: 'RNA 中含 U，不含 T。'
+      },
+      {
+        action: 'mRNA 形成并进入细胞质',
+        metrics: [['信息来源', 'DNA'], ['信息载体', 'mRNA'], ['下一场所', '核糖体']],
+        observations: ['mRNA 携带基因中的遗传信息', '真核细胞的转录和翻译在空间上分开'],
+        exam: 'mRNA 是翻译的直接模板。'
+      },
+      {
+        action: '核糖体与 mRNA 结合并开始翻译',
+        metrics: [['模板', 'mRNA'], ['场所', '核糖体'], ['开始信号', '起始密码子']],
+        observations: ['核糖体沿 mRNA 读取密码子', '携带氨基酸的 tRNA 参与配对'],
+        exam: '密码子位于 mRNA，反密码子位于 tRNA。'
+      },
+      {
+        action: 'tRNA 运送氨基酸，多肽链逐渐延长',
+        metrics: [['配对', '密码子—反密码子'], ['原料', '氨基酸'], ['产物', '多肽链']],
+        observations: ['相邻氨基酸依次连接', 'mRNA 的碱基顺序决定氨基酸顺序'],
+        exam: '遗传信息通过密码子对应到氨基酸顺序。'
+      },
+      {
+        action: '遇到终止密码子，多肽链释放',
+        metrics: [['终止信号', '终止密码子'], ['释放', '多肽链'], ['结果', '翻译结束']],
+        observations: ['终止密码子不编码氨基酸', '核糖体随后可与 mRNA 分开'],
+        exam: '终止密码子没有对应的氨基酸。'
+      }
+    ]
+  });
+
+  Object.assign(_basicCopy.photosynthesis, {
+    note: '光反应为碳反应提供 ATP 和 NADPH；碳反应固定 CO₂ 并形成糖类。基础层强调两个阶段的场所、物质变化和联系。',
+    groups: [{ label: '光反应 · 类囊体薄膜', span: 3 }, { label: '碳反应 · 叶绿体基质', span: 2 }],
+    names: ['色素吸收光能', '水分解并释放氧气', 'ATP 与 NADPH 形成', 'CO₂ 固定', 'C₃ 还原与 C₅ 再生'],
+    cards: [
+      { action: '光合色素吸收并传递光能', metrics: [['场所', '类囊体薄膜'], ['输入', '光能'], ['结构', '光合色素']], observations: ['光合色素吸收光能', '吸收的能量用于推动后续反应'], exam: '光合色素分布在类囊体薄膜上。' },
+      { action: '水分解，释放氧气并提供电子和 H⁺', metrics: [['原料', 'H₂O'], ['释放', 'O₂'], ['同时产生', 'H⁺、电子']], observations: ['释放的氧气来自水', '水分解与光反应相联系'], exam: '光合作用释放的氧气不是来自 CO₂。' },
+      { action: '光反应形成 ATP 和 NADPH', metrics: [['场所', '类囊体薄膜'], ['能量物质', 'ATP'], ['还原力', 'NADPH']], observations: ['ATP 和 NADPH 随后用于碳反应', '光能转变为活跃的化学能'], exam: 'ATP 和 NADPH 联系光反应与碳反应。' },
+      { action: 'CO₂ 与 C₅ 化合物结合形成 C₃ 化合物', metrics: [['场所', '叶绿体基质'], ['碳源', 'CO₂'], ['最初产物', 'C₃ 化合物']], observations: ['CO₂ 被固定到有机物中', '该阶段不直接形成葡萄糖'], exam: 'CO₂ 固定的最初产物是 C₃ 化合物。' },
+      { action: 'C₃ 被还原，一部分形成糖类，一部分再生 C₅', metrics: [['消耗', 'ATP、NADPH'], ['输出', '糖类原料'], ['循环', 'C₅ 再生']], observations: ['C₅ 再生使 CO₂ 固定持续进行', '碳反应依赖光反应提供的物质'], exam: '“暗反应”不等于只能在黑暗中进行。' }
+    ]
+  });
+
+  Object.assign(_basicCopy.respiration, {
+    desc: '有氧呼吸把葡萄糖等有机物中的能量逐步释放并转移到 ATP 中，主要场所是细胞质基质和线粒体。',
+    note: '高中基础层按有氧呼吸三个阶段理解场所、原料和主要产物；更细的分子机制在“提升·竞赛”层展开。',
+    groups: [{ label: '第一阶段 · 细胞质基质', span: 1 }, { label: '进入线粒体', span: 1 }, { label: '第二、三阶段 · 线粒体', span: 3 }],
+    names: ['第一阶段：糖酵解', '丙酮酸进入线粒体', '第二阶段：线粒体基质', '第三阶段：线粒体内膜', '大量 ATP 形成'],
+    steps: [
+      '葡萄糖在细胞质基质中分解为丙酮酸，释放少量能量并形成少量 ATP。',
+      '丙酮酸进入线粒体，为后续有氧呼吸阶段提供物质。',
+      '丙酮酸和水在线粒体基质中继续分解，产生 CO₂，并释放少量能量。',
+      '前两阶段产生的还原性物质把氢和电子交给氧，形成水并释放大量能量。',
+      '第三阶段释放的大量能量用于合成 ATP。'
+    ],
+    cards: [
+      { action: '葡萄糖分解为丙酮酸并形成少量 ATP', metrics: [['场所', '细胞质基质'], ['主要变化', '葡萄糖→丙酮酸'], ['ATP', '少量']], observations: ['这一阶段可在无氧条件下进行', '葡萄糖中的能量只释放一部分'], exam: '有氧呼吸第一阶段不在线粒体内进行。' },
+      { action: '丙酮酸进入线粒体', metrics: [['来自', '细胞质基质'], ['进入', '线粒体'], ['作用', '连接后续阶段']], observations: ['丙酮酸是第一阶段的产物', '进入线粒体后继续分解'], exam: '丙酮酸不是有氧呼吸的最终产物。' },
+      { action: '丙酮酸继续分解并释放 CO₂', metrics: [['场所', '线粒体基质'], ['产生', 'CO₂'], ['ATP', '少量']], observations: ['碳元素以 CO₂ 形式释放', '仍有能量暂存在还原性物质中'], exam: 'CO₂ 主要在线粒体基质阶段产生。' },
+      { action: '氧参与反应形成水并释放大量能量', metrics: [['场所', '线粒体内膜'], ['最终受体', 'O₂'], ['形成', 'H₂O']], observations: ['氧在有氧呼吸第三阶段参与', '这一阶段释放的能量最多'], exam: '氧不直接参与第一阶段的糖酵解。' },
+      { action: '大量能量用于合成 ATP', metrics: [['主要场所', '线粒体内膜'], ['主要产物', 'ATP'], ['能量特点', '大量释放']], observations: ['有氧呼吸的大部分 ATP 在第三阶段形成', '能量是逐步释放的'], exam: '细胞呼吸释放的能量并非全部储存在 ATP 中。' }
+    ]
+  });
+
+  Object.assign(_basicCopy.membrane, {
+    note: '先判断物质是否顺浓度梯度、是否需要膜蛋白、是否消耗能量；动作电位基础层只保留 Na⁺ 内流和 K⁺ 外流的方向。',
+    groups: [{ label: '物质跨膜运输', span: 3 }, { label: '神经细胞膜电位变化', span: 3 }],
+    names: ['自由扩散', '协助扩散', '主动运输', '静息状态', '兴奋：Na⁺ 内流', '恢复：K⁺ 外流'],
+    cards: [
+      { action: '小分子顺浓度梯度直接穿过细胞膜', metrics: [['方向', '高浓度→低浓度'], ['膜蛋白', '不需要'], ['能量', '不消耗']], observations: ['适合 O₂、CO₂ 等小分子', '运输方向由浓度差决定'], exam: '自由扩散不需要载体蛋白。' },
+      { action: '物质借助通道或载体顺梯度运输', metrics: [['方向', '顺梯度'], ['膜蛋白', '需要'], ['能量', '不消耗']], observations: ['通道和载体具有选择性', '仍属于被动运输'], exam: '需要膜蛋白不等于一定消耗 ATP。' },
+      { action: '物质借助载体逆梯度运输', metrics: [['方向', '逆梯度'], ['膜蛋白', '需要'], ['能量', '需要']], observations: ['主动运输可维持膜两侧浓度差', '载体蛋白参与运输'], exam: '主动运输的判断关键是逆梯度并消耗能量。' },
+      { action: '静息时神经细胞膜内相对为负', metrics: [['状态', '未兴奋'], ['膜内外', '离子分布不同'], ['膜内', '相对为负']], observations: ['细胞膜对不同离子的通透性不同', '膜内外保持稳定的电位差'], exam: '静息状态下膜外相对为正、膜内相对为负。' },
+      { action: '受到适宜刺激后 Na⁺ 通道开放，Na⁺ 内流', metrics: [['主要离子', 'Na⁺'], ['流动方向', '细胞外→细胞内'], ['结果', '膜电位上升']], observations: ['Na⁺ 内流使膜内电位迅速升高', '兴奋部位的膜电位发生反转'], exam: '去极化的主要离子流是 Na⁺ 内流。' },
+      { action: 'K⁺ 通道开放，K⁺ 外流，膜电位恢复', metrics: [['主要离子', 'K⁺'], ['流动方向', '细胞内→细胞外'], ['结果', '恢复静息']], observations: ['K⁺ 外流使膜内重新趋于负电', '随后膜电位回到稳定状态'], exam: '复极化的主要离子流是 K⁺ 外流。' }
+    ]
+  });
+
+  var _advancedNotes = {
+    meiosis: [
+      '联会复合体稳定同源染色体配对；交叉互换发生在非姐妹染色单体之间，交换位置可在后期表现为交叉。',
+      '每一对同源染色体在中期 I 的取向彼此独立；若有 n 对同源染色体，仅由自由组合即可产生 2ⁿ 类配子组合。',
+      '着丝粒区的黏连在减数分裂 I 中受到保护，因此同源染色体分离而姐妹染色单体保持连接。',
+      '减数分裂 I 后通常不再发生 S 期；染色体为 n，但每条仍由两条染色单体组成。',
+      '中期 II 的双向附着方式与有丝分裂相似，但细胞已是单倍体。',
+      '着丝粒黏连解除后，姐妹染色单体成为独立染色体；互换可使两条姐妹染色单体并不完全相同。',
+      '配子的遗传差异同时来自交叉互换、同源染色体独立分配及受精时的随机结合。'
+    ],
+    dna: [
+      '复制起点形成复制泡并向两侧推进；解旋酶、单链结合蛋白和拓扑异构酶共同维持复制叉。',
+      '引物酶属于 RNA 聚合酶，可从头合成短 RNA；DNA 聚合酶只能从已有的 3′-OH 延伸。',
+      '聚合酶读取模板的方向为 3′→5′，新链只能 5′→3′ 合成；前导链因此可连续延伸。',
+      '后随链以冈崎片段方式周期性重新起始；真核细胞的片段通常短于原核细胞。',
+      '引物移除、缺口填补、连接酶封口及聚合酶校对共同保证复制的连续性和准确性。'
+    ],
+    transcription: [
+      '真核 RNA 聚合酶 II 与通用转录因子在启动子处组装；增强子可通过 DNA 弯曲远距离调控转录。',
+      '转录泡中约有一小段 RNA-DNA 杂交体；聚合酶后方的 DNA 会重新退火。',
+      '选择性剪接可使同一基因产生多种成熟 mRNA，是蛋白质多样性的重要来源。',
+      '真核翻译起始通常依赖 5′ 帽扫描；原核生物常通过 Shine-Dalgarno 序列定位起始位点。',
+      '肽酰转移酶中心的催化主体是 rRNA，核糖体因此属于核酶。',
+      '释放因子模拟 tRNA 进入 A 位，促进肽酰-tRNA 键水解并回收核糖体亚基。'
+    ],
+    photosynthesis: [
+      '天线复合体以共振能量传递把激发能汇聚到反应中心；PSII 的特殊叶绿素对为 P680，发生电荷分离后成为强氧化剂。',
+      '放氧复合体通过逐步积累氧化当量裂解水；电子经质体醌（PQ）、细胞色素 b₆f 的 Q 循环和质体蓝素（PC）到达 PSI。',
+      'PSI 的 P700 再次激发电子，经铁氧还蛋白和 FNR 还原 NADP⁺；非循环电子流同时建立质子动力势，循环电子流主要补充 ATP。',
+      '每固定 3 个 CO₂，3 个 RuBP 经 Rubisco 羧化形成 6 个 3-PGA；Rubisco 的加氧反应会引发光呼吸并降低净碳固定效率。',
+      '6 个 3-PGA 还原为 6 个 G3P 消耗 6 ATP 和 6 NADPH；其中 5 个 G3P 再生 3 个 RuBP 另耗 3 ATP，净输出 1 个 G3P。'
+    ],
+    respiration: [
+      '糖酵解包含能量投资和能量回收两个阶段；底物水平磷酸化直接生成 ATP，NAD⁺ 接受电子生成 NADH。',
+      '丙酮酸脱氢酶复合体连接糖酵解与 TCA 循环，并受乙酰-CoA、NADH 和能量状态调控。',
+      'TCA 循环既提供还原当量，也为多种合成代谢提供中间产物，属于两用代谢途径。',
+      '复合体 I、III、IV 泵出 H⁺，复合体 II 不泵质子；氧是末端电子受体。',
+      'ATP 合酶利用质子动力势旋转催化；实际 P/O 比受膜泄漏和转运成本影响，并非固定整数。'
+    ],
+    membrane: [
+      '简单扩散速率受膜两侧浓度差、膜面积、厚度及分子的脂溶性共同影响。',
+      '载体介导运输具有饱和性和竞争性；离子通道则具有选择性门控和很高的通量。',
+      'Na⁺-K⁺-ATPase 每水解 1 个 ATP 通常泵出 3 Na⁺、泵入 2 K⁺，具有生电性。',
+      '静息电位接近 K⁺ 平衡电位，但由多种离子的通透性共同决定，可用 Goldman 方程描述。',
+      '动作电位上升支由电压门控 Na⁺ 通道的正反馈开放产生；绝对不应期来自通道失活。',
+      '延迟开放的 K⁺ 通道造成复极化和后超极化；通道关闭后膜电位回到稳态。'
+    ]
+  };
+
+  /* ========== 状态层：全局状态管理 ========== */
+  var _state = {
+    process: 'mitosis', step: 0, progress: 0, playing: false, speed: 1, level: 'basic',
+    zoom: 1, panX: 0, panY: 0, dragging: false, lastX: 0, lastY: 0,
+    lastTime: 0, animId: null, hotSpots: [], time: 0, completed: false, lastPanelKey: '', fitScale: 1,
+    cellType: 'animal',
+    reducedMotion: window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  };
+
+  /* ========== 样式层：动态 CSS 样式注入 ========== */
   function _addStyles() {
     if (document.getElementById('bio-animation-styles')) return;
     var s = document.createElement('style');
@@ -213,6 +621,8 @@
       '.ba-heading{min-width:0}.ba-kicker{display:flex;align-items:center;gap:8px;margin:0 0 8px;color:var(--ba-warm);font:600 11px/1 var(--font-mono,ui-monospace,monospace);letter-spacing:.13em}.ba-kicker:before{width:24px;height:2px;background:var(--ba-warm);content:""}',
       '.ba-title{margin:0;color:var(--ba-text);font:700 clamp(25px,3vw,34px)/1.2 "LXGW WenKai",var(--font-serif,serif);letter-spacing:-.015em}.ba-title strong{color:var(--ba-primary);font-weight:700}.ba-subtitle{margin:8px 0 0;color:var(--ba-secondary);font-size:14px;line-height:1.65}',
       '.ba-picker{flex:0 0 210px;display:grid;gap:7px}.ba-picker label{color:var(--ba-muted);font-size:11px;letter-spacing:.08em}.ba-process-select{width:100%;padding:9px 11px;border:1px solid var(--ba-border);border-radius:9px;background:var(--ba-stage);color:var(--ba-text);font:600 13px "LXGW WenKai",var(--font-sans,sans-serif)}',
+      '.ba-learning{flex:0 0 250px;display:grid;gap:7px}.ba-learning-label{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--ba-muted);font-size:11px;letter-spacing:.08em}.ba-learning-label small{color:var(--ba-primary);font-size:10px;font-weight:700;letter-spacing:0}.ba-level-switch{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border:1px solid var(--ba-border);border-radius:11px;background:var(--ba-stage)}.ba-level-btn{min-height:34px;padding:6px 9px;border:0;border-radius:8px;background:transparent;color:var(--ba-muted);cursor:pointer;font:600 12px/1.2 "LXGW WenKai",var(--font-sans,sans-serif)}.ba-level-btn.is-active{background:var(--ba-surface);color:var(--ba-primary);box-shadow:0 2px 7px rgba(44,62,48,.1)}',
+      '.ba-cell-type{flex:0 0 200px;display:grid;gap:7px}.ba-cell-type-label{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--ba-muted);font-size:11px;letter-spacing:.08em}.ba-cell-type-switch{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border:1px solid var(--ba-border);border-radius:11px;background:var(--ba-stage)}.ba-cell-type-btn{min-height:34px;padding:6px 9px;border:0;border-radius:8px;background:transparent;color:var(--ba-muted);cursor:pointer;font:600 12px/1.2 "LXGW WenKai",var(--font-sans,sans-serif)}.ba-cell-type-btn.is-active{background:var(--ba-surface);color:#78a55f;box-shadow:0 2px 7px rgba(44,62,48,.1)}',
       '.ba-phase-groups{display:grid;gap:4px;padding:8px 18px 0;background:var(--ba-stage);color:var(--ba-muted);font-size:10px;letter-spacing:.05em;text-align:center}.ba-phase-group{padding:4px 5px 5px;border-bottom:1px solid rgba(138,154,142,.28)}.ba-phase-group:first-child{color:var(--ba-primary);border-color:rgba(74,124,89,.34)}',
       '.ba-phase-strip{display:grid;gap:4px;padding:4px 18px 8px;background:var(--ba-stage);border-bottom:1px solid var(--ba-border)}.ba-phase{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:45px;padding:7px 5px;border:0;border-radius:8px;background:transparent;color:var(--ba-muted);cursor:pointer;font:600 12px/1.25 "LXGW WenKai",var(--font-sans,sans-serif);transition:background-color .2s,color .2s,box-shadow .2s}.ba-phase:hover{background:rgba(74,124,89,.07);color:var(--ba-primary)}.ba-phase.is-active{background:var(--ba-surface);color:var(--ba-primary);box-shadow:0 1px 4px rgba(44,62,48,.08),inset 0 -2px 0 var(--ba-warm)}.ba-phase-number{display:grid;place-items:center;flex:0 0 23px;width:23px;height:23px;border:1px solid currentColor;border-radius:50%;font:600 9px/1 var(--font-mono,ui-monospace,monospace)}.ba-phase.is-active .ba-phase-number{background:var(--ba-primary);border-color:var(--ba-primary);color:#fff}.ba-phase-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
       '.ba-main{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(330px,.82fr);min-height:680px}.ba-stage-wrap{position:relative;min-width:0;overflow:hidden;background-color:var(--ba-stage);background-image:radial-gradient(rgba(74,124,89,.13) 1px,transparent 1px);background-size:25px 25px;border-right:1px solid var(--ba-border)}.ba-canvas{display:block;width:100%;height:680px;cursor:grab}.ba-canvas:active{cursor:grabbing}',
@@ -223,22 +633,24 @@
       '.ba-action{display:inline-flex;align-self:flex-start;margin:17px 0 12px;padding:6px 10px;background:rgba(196,149,106,.12);color:#966c47;border-left:3px solid var(--ba-warm);border-radius:3px 8px 8px 3px;font-size:13px;font-weight:600}.ba-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 12px}.ba-metric{padding:7px 8px;background:var(--ba-stage);border:1px solid var(--ba-border);border-radius:8px}.ba-metric span{display:block;margin-bottom:2px;color:var(--ba-muted);font-size:10px}.ba-metric strong{display:block;color:var(--ba-text);font:600 11px/1.3 var(--font-mono,ui-monospace,monospace)}',
       '.ba-knowledge-label{margin:14px 0 6px;color:var(--ba-muted);font-size:11px;font-weight:600;letter-spacing:.08em}.ba-step-desc{margin:0;color:var(--ba-secondary);font-size:13px;line-height:1.75}.ba-process-note{margin:10px 0 2px;padding:9px 11px;border-left:3px solid var(--ba-primary);border-radius:3px 8px 8px 3px;background:rgba(74,124,89,.07);color:var(--ba-secondary);font-size:12px;line-height:1.6}.ba-process-note strong{display:block;margin-bottom:2px;color:var(--ba-primary)}',
       '.ba-observe{display:grid;gap:7px;margin:7px 0 12px;padding:0;list-style:none}.ba-observe li{position:relative;padding-left:19px;color:var(--ba-text);font-size:12px;line-height:1.58}.ba-observe li:before{position:absolute;top:.58em;left:0;width:7px;height:7px;border-radius:50%;background:var(--ba-primary);content:""}.ba-exam{margin:0 0 4px;padding:9px 11px;background:var(--ba-primary-soft);border-radius:8px;color:var(--ba-secondary);font-size:12px;line-height:1.65}.ba-exam strong{display:inline-block;margin-right:6px;color:var(--ba-primary)}',
+      '.ba-detail-toggle{display:none;width:100%;min-height:40px;margin:12px 0 0;padding:8px 12px;border:1px solid var(--ba-border);border-radius:9px;background:var(--ba-stage);color:var(--ba-primary);font:700 12px/1 inherit;cursor:pointer}.ba-detail-body{display:block}.ba-advanced-note{margin:11px 0 3px;padding:11px 12px;border:1px solid rgba(74,124,89,.24);border-radius:10px;background:linear-gradient(135deg,#f4f8f5,#fbfdf6);color:var(--ba-secondary);font-size:12px;line-height:1.7}.ba-advanced-note strong{display:block;margin-bottom:3px;color:var(--ba-primary)}.ba-level-badge{display:inline-flex;align-items:center;gap:5px;margin-left:8px;padding:3px 7px;border-radius:999px;background:var(--ba-primary-soft);color:var(--ba-primary);font-size:10px;font-weight:700;vertical-align:middle}',
       '.ba-hl{box-decoration-break:clone;-webkit-box-decoration-break:clone;padding:0 .1em;border-radius:2px;background:linear-gradient(transparent 44%,rgba(207,255,87,.72) 44%,rgba(207,255,87,.72) 92%,transparent 92%);color:#26372b;font-weight:600}.ba-hl--pink{background:linear-gradient(transparent 44%,rgba(255,139,185,.58) 44%,rgba(255,139,185,.58) 92%,transparent 92%)}.ba-hl--cyan{background:linear-gradient(transparent 44%,rgba(112,232,218,.58) 44%,rgba(112,232,218,.58) 92%,transparent 92%)}.ba-hl--yellow{background:linear-gradient(transparent 44%,rgba(255,226,92,.72) 44%,rgba(255,226,92,.72) 92%,transparent 92%)}',
       '.ba-controls{margin-top:auto;padding-top:17px;border-top:1px solid var(--ba-border)}.ba-actions{display:grid;grid-template-columns:auto 1fr auto;gap:8px}.ba-btn{min-height:40px;padding:8px 11px;border:1px solid var(--ba-border);border-radius:8px;background:var(--ba-surface);color:var(--ba-text);cursor:pointer;font:600 12px "LXGW WenKai",var(--font-sans,sans-serif);transition:background-color .2s,border-color .2s,transform .2s}.ba-btn:hover{background:var(--ba-primary-soft);border-color:rgba(74,124,89,.4);color:var(--ba-primary);transform:translateY(-1px)}.ba-btn--main{background:var(--ba-primary);border-color:var(--ba-primary);color:#fff;box-shadow:0 4px 12px rgba(74,124,89,.16)}.ba-btn--main:hover{background:var(--ba-primary-dark);border-color:var(--ba-primary-dark);color:#fff}.ba-time-head{display:flex;justify-content:space-between;margin:13px 1px 6px;color:var(--ba-muted);font-size:10px}.ba-range{display:block;width:100%;accent-color:var(--ba-warm);cursor:pointer}.ba-speed-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;color:var(--ba-muted);font-size:11px}.ba-speed{min-width:116px;padding:7px 8px;border:1px solid var(--ba-border);border-radius:8px;background:var(--ba-stage);color:var(--ba-text);font-family:inherit}',
       '.ba-footer{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:11px 18px;background:var(--ba-stage);border-top:1px solid var(--ba-border);color:var(--ba-muted);font-size:11px}.ba-legend{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:12px}.ba-legend-item{display:inline-flex;align-items:center;gap:5px}.ba-legend-dot{width:10px;height:10px;border-radius:50%}',
-      '.ba-phase:focus-visible,.ba-btn:focus-visible,.ba-process-select:focus-visible,.ba-range:focus-visible,.ba-speed:focus-visible{outline:2px solid var(--ba-primary);outline-offset:2px}',
+      '.ba-phase:focus-visible,.ba-btn:focus-visible,.ba-process-select:focus-visible,.ba-level-btn:focus-visible,.ba-detail-toggle:focus-visible,.ba-range:focus-visible,.ba-speed:focus-visible{outline:2px solid var(--ba-primary);outline-offset:2px}',
       '@media(max-width:900px){.ba-main{grid-template-columns:1fr}.ba-stage-wrap{border-right:0;border-bottom:1px solid var(--ba-border)}.ba-canvas{height:520px}.ba-panel{min-height:0}}',
-      '@media(max-width:640px){.ba-page{border-radius:12px}.ba-header{display:grid;gap:15px;padding:22px 20px 19px}.ba-picker{width:100%;max-width:none}.ba-phase-groups{padding:7px 7px 0}.ba-phase-strip{grid-template-columns:repeat(3,minmax(0,1fr))!important;padding:4px 7px 7px}.ba-phase-strip.is-dense{grid-template-columns:repeat(4,minmax(0,1fr))!important}.ba-phase{flex-direction:column;gap:3px;min-height:52px;padding-inline:2px}.ba-phase-name{max-width:100%}.ba-canvas{height:420px}.ba-panel{padding:22px 18px}.ba-focus-label{display:none}.ba-footer{align-items:flex-start;flex-direction:column}.ba-legend{justify-content:flex-start}}',
-      '@media(max-width:420px){.ba-canvas{height:365px}.ba-phase-strip.is-dense{grid-template-columns:repeat(3,minmax(0,1fr))!important}.ba-metrics{grid-template-columns:1fr 1fr}.ba-metric:first-child{grid-column:1/-1}.ba-actions{grid-template-columns:1fr 1fr}.ba-btn--main{grid-column:1/-1;grid-row:1}.ba-title{font-size:25px}}',
-      '@media(prefers-reduced-motion:reduce){.ba-live.is-playing .ba-live-dot{animation:none}.ba-btn:hover{transform:none}}'
+      '@media(max-width:640px){.ba-page{border-radius:12px}.ba-header{display:grid;gap:13px;padding:17px 16px 15px}.ba-kicker{margin-bottom:6px;font-size:9px}.ba-title{font-size:23px}.ba-subtitle{margin-top:6px;font-size:12px;line-height:1.55}.ba-picker,.ba-learning,.ba-cell-type{width:100%;max-width:none;flex-basis:auto}.ba-learning{gap:5px}.ba-level-switch{padding:3px}.ba-level-btn{min-height:32px}.ba-cell-type{gap:5px}.ba-cell-type-switch{padding:3px}.ba-cell-type-btn{min-height:32px}.ba-phase-groups{display:none}.ba-phase-strip,.ba-phase-strip.is-dense{display:flex!important;grid-template-columns:none!important;gap:7px;padding:7px 9px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none}.ba-phase-strip::-webkit-scrollbar{display:none}.ba-phase{flex:0 0 auto;min-width:108px;min-height:42px;padding:6px 9px;scroll-snap-align:center}.ba-phase-number{width:21px;height:21px;flex-basis:21px}.ba-phase-name{max-width:78px}.ba-canvas{height:400px;touch-action:none}.ba-live{top:10px;left:10px}.ba-panel{padding:16px 14px 18px}.ba-note-head{padding-bottom:11px}.ba-note-title{font-size:20px}.ba-note-index{font-size:19px}.ba-action{margin:12px 0 9px;font-size:12px}.ba-metrics{margin-bottom:0}.ba-detail-toggle{display:block}.ba-detail-body:not(.is-open){display:none}.ba-detail-body.is-open{display:block}.ba-controls{margin-top:14px;padding-top:14px}.ba-focus-label{display:none}.ba-footer{align-items:flex-start;flex-direction:column;padding:9px 13px}.ba-legend{justify-content:flex-start;gap:8px}}',
+      '@media(max-width:420px){.ba-canvas{height:360px}.ba-metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.ba-metric{padding:6px 5px}.ba-metric span{font-size:9px}.ba-metric strong{font-size:10px}.ba-actions{grid-template-columns:1fr 1fr}.ba-btn--main{grid-column:1/-1;grid-row:1}.ba-title{font-size:22px}.ba-panel{padding-inline:12px}.ba-footer{font-size:10px}.ba-legend{display:none}}',
+      '@media(prefers-reduced-motion:reduce){.ba-live.is-playing .ba-live-dot{animation:none}.ba-btn:hover{transform:none}.ba-phase{transition:none}.ba-phase-strip{scroll-behavior:auto}}'
     ].join('');
     document.head.appendChild(s);
   }
 
-  /* ---------- 工具函数 ---------- */
+  /* ========== 工具层：通用工具函数 ========== */
   function _ease(t) { return t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t; }
   function _clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
   function _lerp(a, b, t) { return a + (b - a) * t; }
+  function _animTime() { return _state.reducedMotion ? 0 : _state.time; }
   var _highlightTerms = [
     '姐妹染色单体', '同源染色体', '半保留复制', '碱基互补配对', '电化学梯度', '氧化磷酸化',
     'ATP 合酶', 'RNA 聚合酶', 'DNA 聚合酶', '冈崎片段', '着丝粒分裂', '交叉互换',
@@ -278,11 +690,24 @@
     };
     return aliases[short] || short;
   }
+  function _isAdvanced() {
+    return _state.level === 'advanced';
+  }
+  function _displayStepName(processId, index) {
+    var basic = _basicCopy[processId];
+    if (!_isAdvanced() && basic && basic.names && basic.names[index]) return basic.names[index];
+    return _processes[processId].steps[index].name;
+  }
+  function _displayGroups(processId) {
+    var basic = _basicCopy[processId];
+    if (!_isAdvanced() && basic && basic.groups) return basic.groups;
+    return _teaching[processId].groups;
+  }
   var _z = function(v) { return v * _state.zoom * _state.fitScale; };
   function _toWorldX(x) { return x - _state.panX; }
   function _toWorldY(y) { return y - _state.panY; }
 
-  /* ---------- 通用绘图 ---------- */
+  /* ========== 绘图层：通用绘图组件 ========== */
   function _chr(ctx, x, y, rot, gap, color, alpha) {
     ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.globalAlpha = alpha === undefined ? 1 : alpha;
     ctx.lineCap = 'round';
@@ -335,6 +760,11 @@
       targets.forEach(function(t) {
         ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(t.x, t.y); ctx.stroke();
       });
+    });
+    // 动粒标记（着丝粒区域的微管连接点）
+    ctx.fillStyle = _theme.fluorescent; ctx.strokeStyle = _theme.ink; ctx.lineWidth = _z(1);
+    targets.forEach(function(t) {
+      ctx.beginPath(); ctx.arc(t.x, t.y, _z(3.5), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     });
   }
 
@@ -466,10 +896,10 @@
   function _drawTeachingFocus(ctx, canvas) {
     var focus = _state.hotSpots.length ? _state.hotSpots[_state.hotSpots.length - 1] : null;
     var label = document.getElementById('ba-focus-label');
-    if (label) label.textContent = focus ? '重点观察 · ' + focus.title : '重点观察 · ' + _processes[_state.process].steps[_state.step].name;
+    if (label) label.textContent = focus ? '重点观察 · ' + focus.title : '重点观察 · ' + _displayStepName(_state.process, _state.step);
     if (!focus) return;
 
-    var pulse = 0.5 + 0.5 * Math.sin(_state.time * 4);
+    var pulse = 0.5 + 0.5 * Math.sin(_animTime() * 4);
     var radius = _clamp(focus.r, _z(22), _z(76));
     ctx.save();
     ctx.translate(_state.panX, _state.panY);
@@ -490,21 +920,23 @@
   }
 
   function _drawStageCaption(ctx, canvas) {
-    var process = _processes[_state.process];
-    var text = String(_state.step + 1).padStart(2, '0') + '  ' + _shortStepName(process.steps[_state.step].name);
+    var text = String(_state.step + 1).padStart(2, '0') + '  ' + _shortStepName(_displayStepName(_state.process, _state.step));
     ctx.save();
-    ctx.font = '600 12px "LXGW WenKai",sans-serif';
-    var width = ctx.measureText(text).width + 26;
+    ctx.font = '600 ' + Math.max(10, _z(12)) + 'px "LXGW WenKai",sans-serif';
+    var padding = _z(13);
+    var width = ctx.measureText(text).width + padding * 2;
     var x = canvas.width / 2 - width / 2;
-    var y = canvas.height - 50;
+    var y = canvas.height - _z(50);
+    var height = _z(32);
+    var radius = _z(16);
     ctx.fillStyle = _theme.surface;
     ctx.strokeStyle = _theme.ink;
-    ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.roundRect(x, y, width, 32, 16); ctx.fill(); ctx.stroke();
+    ctx.lineWidth = _z(2);
+    ctx.beginPath(); ctx.roundRect(x, y, width, height, radius); ctx.fill(); ctx.stroke();
     ctx.fillStyle = _theme.ink;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(text, canvas.width / 2, y + 16);
+    ctx.fillText(text, canvas.width / 2, y + height / 2);
     ctx.restore();
   }
 
@@ -512,6 +944,7 @@
   function _drawMitosis(ctx, canvas) {
     var cx = canvas.width / 2, cy = canvas.height / 2;
     var step = _state.step, t = _ease(_state.progress);
+    var advanced = _isAdvanced();
     var rx = _z(190), ry = _z(130);
     ctx.save(); ctx.translate(_state.panX, _state.panY);
     _state.hotSpots = [];
@@ -529,7 +962,7 @@
         ctx.beginPath(); ctx.arc(cx + _z(20), cy - _z(15), _z(12), 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = 'rgba(167,139,250,0.5)';
         ctx.beginPath(); ctx.arc(cx + _z(20), cy - _z(15), _z(6), 0, Math.PI * 2); ctx.fill();
-        _state.hotSpots.push({ x: cx + _z(20), y: cy - _z(15), r: _z(16), title: '核仁', text: '间期核仁明显，负责核糖体RNA的合成和核糖体亚基的组装。前期核仁消失。' });
+        _state.hotSpots.push({ x: cx + _z(20), y: cy - _z(15), r: _z(16), title: '核仁', text: advanced ? '间期核仁明显，负责核糖体 RNA 的合成和核糖体亚基的组装。前期核仁消失。' : '间期核仁明显，与核糖体的形成有关。前期核仁消失。' });
       }
       if (step === 0) _state.hotSpots.push({ x: cx, y: cy, r: _z(80), title: '核膜', text: '间期核膜完整，染色质在核内。前期核膜开始解体。' });
     }
@@ -605,7 +1038,7 @@
         sx = _lerp(chr.x, cx + (i - 1.5) * _z(38), t);
         sy = _lerp(chr.y, cy, t);  // 着丝粒精确对齐赤道板
         rot = _lerp(Math.PI / 8 * (i % 2 ? 1 : -1), 0, t);
-        _state.hotSpots.push({ x: cx + (i - 1.5) * _z(38), y: cy, r: _z(28), title: '中期染色体', text: '所有染色体的着丝粒精确排列在赤道板（细胞中央假想平面）上，动粒微管张力平衡。' });
+        _state.hotSpots.push({ x: cx + (i - 1.5) * _z(38), y: cy, r: _z(28), title: '中期染色体', text: advanced ? '所有染色体的着丝粒精确排列在赤道板（细胞中央假想平面）上，动粒微管张力平衡。' : '所有染色体的着丝粒排列在赤道板（细胞中央的假想平面）上，形态稳定。' });
       } else if (step === 3) {
         sx = cx + (i - 1.5) * _z(38); sy = cy;
         gap = _lerp(_z(10), _z(65), t);
@@ -622,10 +1055,36 @@
 
     if (step >= 1 && step <= 3) _spindle(ctx, [poleL, poleR], targets);
 
-    // 分裂沟
-    if (step === 4 && t > 0.5) {
-      ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = _z(2);
-      ctx.beginPath(); ctx.moveTo(cx, cy - ry * 0.5); ctx.lineTo(cx, cy + ry * 0.5); ctx.stroke();
+    // 末期胞质分裂
+    if (step === 4) {
+      var isPlant = _state.cellType === 'plant';
+      if (isPlant) {
+        // 植物细胞：细胞板
+        var plateT = _clamp((t - 0.3) / 0.7, 0, 1);
+        var plateHeight = _lerp(0, ry * 0.85, plateT);
+        ctx.strokeStyle = '#78a55f'; ctx.lineWidth = _z(6); ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(cx, cy - plateHeight); ctx.lineTo(cx, cy + plateHeight); ctx.stroke();
+        ctx.strokeStyle = '#527a5a'; ctx.lineWidth = _z(2);
+        ctx.beginPath(); ctx.moveTo(cx - _z(6), cy - plateHeight); ctx.lineTo(cx - _z(6), cy + plateHeight); ctx.moveTo(cx + _z(6), cy - plateHeight); ctx.lineTo(cx + _z(6), cy + plateHeight); ctx.stroke();
+        // 囊泡
+        if (plateT > 0.2) {
+          ctx.fillStyle = _theme.yellow; ctx.strokeStyle = _theme.ink; ctx.lineWidth = _z(1.2);
+          for (var v = -2; v <= 2; v++) {
+            var vesicleY = cy + v * _lerp(_z(15), plateHeight * 0.2, plateT);
+            if (Math.abs(vesicleY - cy) > plateHeight + _z(5)) continue;
+            var offset = (v % 2 ? _z(16) : _z(12)) * (1 - plateT * 0.5);
+            ctx.beginPath(); ctx.arc(cx - offset, vesicleY, _z(4), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.beginPath(); ctx.arc(cx + offset, vesicleY, _z(4), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          }
+        }
+      } else {
+        // 动物细胞：分裂沟
+        if (t > 0.5) {
+          var furrowT = _clamp((t - 0.5) / 0.5, 0, 1);
+          ctx.strokeStyle = 'rgba(255,255,255,0.5 + furrowT * 0.3)'; ctx.lineWidth = _z(3); ctx.setLineDash([_z(6), _z(4)]);
+          ctx.beginPath(); ctx.moveTo(cx, cy - ry * 0.5); ctx.lineTo(cx, cy + ry * 0.5); ctx.stroke(); ctx.setLineDash([]);
+        }
+      }
     }
 
     ctx.restore();
@@ -634,56 +1093,135 @@
   /* ========== 2. 减数分裂 ========== */
   function _drawMeiosis(ctx, canvas) {
     var cx = canvas.width / 2, cy = canvas.height / 2;
-    var step = _state.step, t = _ease(_state.progress);
+    var step = _state.step;
+    var t = _ease(_state.progress);
+    var moveT = _ease(_clamp((_state.progress - .1) / .72, 0, 1));
+    var advanced = _isAdvanced();
     var rx = _z(180), ry = _z(126);
     ctx.save(); ctx.translate(_state.panX, _state.panY);
     _state.hotSpots = [];
 
-    var paternal = _theme.yellow;
-    var maternal = _theme.chromosomeB;
+    var paternal = _theme.paternal || '#d5962b';
+    var maternal = _theme.maternal || '#4f82b8';
+    var centromere = _theme.fluorescent;
 
-    function drawX(x, y, color, scale, rotation, tipColor) {
+    function drawX(x, y, color, scale, rotation, tipColor, alpha) {
       ctx.save(); ctx.translate(x, y); ctx.rotate(rotation || 0); ctx.lineCap = 'round';
+      ctx.globalAlpha = alpha === undefined ? 1 : alpha;
       var arm = _z(28 * scale), gap = _z(8 * scale), curve = _z(5 * scale);
       [-1, 1].forEach(function(side) {
         ctx.beginPath();
         ctx.moveTo(side * gap, -arm);
         ctx.quadraticCurveTo(side * (gap + curve), 0, side * gap, arm);
-        ctx.strokeStyle = _theme.ink; ctx.lineWidth = _z(9 * scale); ctx.stroke();
-        ctx.strokeStyle = color; ctx.lineWidth = _z(5 * scale); ctx.stroke();
+        ctx.strokeStyle = _theme.ink; ctx.lineWidth = _z(10 * scale); ctx.stroke();
+        ctx.strokeStyle = color; ctx.lineWidth = _z(6 * scale); ctx.stroke();
       });
-      ctx.fillStyle = _theme.yellow; ctx.strokeStyle = _theme.ink; ctx.lineWidth = _z(1.6);
-      ctx.beginPath(); ctx.arc(0, 0, _z(5 * scale), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = centromere; ctx.strokeStyle = _theme.ink; ctx.lineWidth = _z(1.8);
+      ctx.beginPath(); ctx.arc(0, 0, _z(5.4 * scale), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       if (tipColor) {
-        ctx.strokeStyle = _theme.ink; ctx.lineWidth = _z(7 * scale);
+        ctx.strokeStyle = _theme.ink; ctx.lineWidth = _z(8 * scale);
         ctx.beginPath(); ctx.moveTo(-gap, -arm + _z(3 * scale)); ctx.lineTo(-gap, -arm + _z(11 * scale)); ctx.stroke();
-        ctx.strokeStyle = tipColor; ctx.lineWidth = _z(4 * scale); ctx.stroke();
+        ctx.strokeStyle = tipColor; ctx.lineWidth = _z(5 * scale); ctx.stroke();
       }
       ctx.restore();
     }
 
-    function drawChromatid(x, y, color, scale, direction, tipColor) {
-      ctx.save(); ctx.translate(x, y); ctx.lineCap = 'round';
-      var side = direction || 1;
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.quadraticCurveTo(side * _z(12 * scale), -_z(12 * scale), side * _z(16 * scale), -_z(25 * scale));
-      ctx.moveTo(0, 0);
-      ctx.quadraticCurveTo(side * _z(12 * scale), _z(12 * scale), side * _z(16 * scale), _z(25 * scale));
-      ctx.strokeStyle = _theme.ink; ctx.lineWidth = _z(8 * scale); ctx.stroke();
-      ctx.strokeStyle = color; ctx.lineWidth = _z(4.5 * scale); ctx.stroke();
-      ctx.fillStyle = _theme.yellow; ctx.strokeStyle = _theme.ink; ctx.lineWidth = _z(1.5);
-      ctx.beginPath(); ctx.arc(0, 0, _z(4.5 * scale), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      if (tipColor) {
-        ctx.strokeStyle = tipColor; ctx.lineWidth = _z(4 * scale);
-        ctx.beginPath(); ctx.moveTo(side * _z(13 * scale), -_z(18 * scale)); ctx.lineTo(side * _z(16 * scale), -_z(25 * scale)); ctx.stroke();
-      }
+    function strokeChromosomePath(path, color, scale, alpha) {
+      ctx.save();
+      ctx.globalAlpha = alpha === undefined ? 1 : alpha;
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.strokeStyle = _theme.ink; ctx.lineWidth = _z(9 * scale); ctx.stroke(path);
+      ctx.strokeStyle = color; ctx.lineWidth = _z(5.2 * scale); ctx.stroke(path);
       ctx.restore();
+    }
+
+    // 减 I 后期：姐妹染色单体仍相连，着丝粒区域朝所属一极，染色体臂拖后。
+    function drawDyadTowardPole(x, y, color, scale, poleDirection, tipColor) {
+      var trail = _z(30 * scale);
+      var spread = _z(23 * scale);
+      var sisterGap = _z(4.2 * scale);
+      [-1, 1].forEach(function(sister) {
+        var startY = y + sister * sisterGap;
+        var trailX = x - poleDirection * trail;
+        var path = new Path2D();
+        path.moveTo(x, startY);
+        path.quadraticCurveTo(x - poleDirection * trail * .42, startY - spread * .35, trailX, startY - spread);
+        path.moveTo(x, startY);
+        path.quadraticCurveTo(x - poleDirection * trail * .42, startY + spread * .35, trailX, startY + spread);
+        strokeChromosomePath(path, color, scale, 1);
+      });
+      if (tipColor) {
+        ctx.save(); ctx.strokeStyle = tipColor; ctx.lineWidth = _z(4.8 * scale); ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(x - poleDirection * trail * .72, y - spread * .72);
+        ctx.lineTo(x - poleDirection * trail, y - spread);
+        ctx.stroke(); ctx.restore();
+      }
+      ctx.fillStyle = centromere; ctx.strokeStyle = _theme.ink; ctx.lineWidth = _z(1.8);
+      ctx.beginPath(); ctx.arc(x, y, _z(5.5 * scale), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+
+    // 减 II 后期：着丝粒分裂后，每条子染色体沿竖直纺锤轴移动。
+    function drawSingleTowardPole(x, y, color, scale, poleDirection, tipColor) {
+      var trail = _z(31 * scale);
+      var spread = _z(17 * scale);
+      var trailY = y - poleDirection * trail;
+      var path = new Path2D();
+      path.moveTo(x, y);
+      path.quadraticCurveTo(x - spread * .35, y - poleDirection * trail * .4, x - spread, trailY);
+      path.moveTo(x, y);
+      path.quadraticCurveTo(x + spread * .35, y - poleDirection * trail * .4, x + spread, trailY);
+      strokeChromosomePath(path, color, scale, 1);
+      if (tipColor) {
+        ctx.save(); ctx.strokeStyle = tipColor; ctx.lineWidth = _z(4.6 * scale); ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(x - spread * .72, y - poleDirection * trail * .76);
+        ctx.lineTo(x - spread, trailY);
+        ctx.stroke(); ctx.restore();
+      }
+      ctx.fillStyle = centromere; ctx.strokeStyle = _theme.ink; ctx.lineWidth = _z(1.7);
+      ctx.beginPath(); ctx.arc(x, y, _z(4.9 * scale), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     }
 
     function drawPole(x, y) {
-      ctx.fillStyle = _theme.warm; ctx.strokeStyle = _theme.ink; ctx.lineWidth = _z(1.5);
-      ctx.beginPath(); ctx.arc(x, y, _z(6), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.save();
+      ctx.strokeStyle = _theme.warm; ctx.lineWidth = _z(2);
+      for (var ray = 0; ray < 8; ray++) {
+        var angle = ray * Math.PI / 4;
+        ctx.beginPath();
+        ctx.moveTo(x + Math.cos(angle) * _z(8), y + Math.sin(angle) * _z(8));
+        ctx.lineTo(x + Math.cos(angle) * _z(15), y + Math.sin(angle) * _z(15));
+        ctx.stroke();
+      }
+      ctx.fillStyle = _theme.warm; ctx.strokeStyle = _theme.ink; ctx.lineWidth = _z(1.6);
+      ctx.beginPath(); ctx.arc(x, y, _z(6.5), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawFiber(poleX, poleY, targetX, targetY, alpha) {
+      ctx.save();
+      ctx.globalAlpha = alpha === undefined ? 1 : alpha;
+      ctx.strokeStyle = 'rgba(79,121,177,.82)';
+      ctx.lineWidth = _z(2.2);
+      ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(poleX, poleY); ctx.lineTo(targetX, targetY); ctx.stroke();
+      ctx.fillStyle = _theme.spindle; ctx.strokeStyle = _theme.ink; ctx.lineWidth = _z(1);
+      ctx.beginPath(); ctx.arc(targetX, targetY, _z(3.5), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawEquator(x1, y1, x2, y2) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(196,149,106,.72)'; ctx.lineWidth = _z(2);
+      ctx.setLineDash([_z(6), _z(6)]);
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawMotionArrow(x1, y1, x2, y2) {
+      ctx.save(); ctx.globalAlpha = .9;
+      _arrow(ctx, x1, y1, x2, y2, _theme.primary);
+      ctx.restore();
     }
 
     if (step <= 2) {
@@ -702,7 +1240,7 @@
           _cell(
             ctx,
             cx + horizontal * _z(112),
-            cy + vertical * _lerp(0, _z(76), secondSplit),
+            cy + vertical * _lerp(_z(28), _z(76), secondSplit),
             _lerp(_z(104), _z(88), secondSplit),
             _lerp(_z(98), _z(58), secondSplit),
             '', '', 0
@@ -725,16 +1263,19 @@
         ctx.beginPath(); ctx.moveTo(pair.x - _z(7), pair.y - _z(7)); ctx.lineTo(pair.x + _z(7), pair.y + _z(7)); ctx.stroke(); ctx.setLineDash([]);
         if (index === 1) _lbl(ctx, pair.x, pair.y + _z(52), '四分体', _theme.fluorescent);
       });
-      _callout(ctx, cx - _z(75), cy - _z(18), cx - _z(232), cy - _z(103), '非姐妹染色单体交叉互换', _theme.yellowSoft, canvas.width, 1);
-      _state.hotSpots.push({ x: cx + _z(62), y: cy, r: _z(39), title: '四分体（联会复合体）', text: '一对同源染色体联会形成一个四分体，非姐妹染色单体之间可发生交叉互换。' });
+      _callout(ctx, cx - _z(75), cy - _z(18), cx - _z(232), cy - _z(103), advanced ? '非姐妹染色单体发生交叉互换' : '非姐妹染色单体可发生互换', _theme.yellowSoft, canvas.width, 1);
+      _state.hotSpots.push({
+        x: cx + _z(62), y: cy, r: _z(39),
+        title: advanced ? '四分体与联会' : '同源染色体联会',
+        text: advanced ? '一对同源染色体联会形成一个四分体，非姐妹染色单体之间可发生交叉互换。' : '同源染色体两两配对形成四分体，非姐妹染色单体之间可发生互换。'
+      });
     }
 
     if (step === 1 || step === 2) {
       var leftPole = cx - _z(150), rightPole = cx + _z(150);
       drawPole(leftPole, cy); drawPole(rightPole, cy);
-      ctx.strokeStyle = _theme.warm; ctx.lineWidth = _z(2); ctx.setLineDash([_z(6), _z(6)]);
-      ctx.beginPath(); ctx.moveTo(cx, cy - _z(92)); ctx.lineTo(cx, cy + _z(92)); ctx.stroke(); ctx.setLineDash([]);
-      var separation = step === 2 ? _lerp(_z(16), _z(92), t) : _z(16);
+      drawEquator(cx, cy - _z(92), cx, cy + _z(92));
+      var separation = step === 2 ? _lerp(_z(18), _z(106), moveT) : _z(18);
       var positions = [
         { y: cy - _z(36), scale: 1, pSide: -1 },
         { y: cy + _z(36), scale: 0.74, pSide: 1 }
@@ -742,16 +1283,44 @@
       positions.forEach(function(pair, index) {
         var pX = cx + pair.pSide * separation;
         var mX = cx - pair.pSide * separation;
-        drawX(pX, pair.y, paternal, pair.scale, 0, index === 0 ? maternal : null);
-        drawX(mX, pair.y, maternal, pair.scale, 0, index === 0 ? paternal : null);
-        _spindle(ctx, [{ x: leftPole, y: cy }, { x: rightPole, y: cy }], [{ x: pX, y: pair.y }, { x: mX, y: pair.y }]);
+        var pPoleX = pair.pSide < 0 ? leftPole : rightPole;
+        var mPoleX = pair.pSide < 0 ? rightPole : leftPole;
+        drawFiber(pPoleX, cy, pX, pair.y, 1);
+        drawFiber(mPoleX, cy, mX, pair.y, 1);
+        if (step === 1) {
+          drawX(pX, pair.y, paternal, pair.scale, 0, index === 0 ? maternal : null);
+          drawX(mX, pair.y, maternal, pair.scale, 0, index === 0 ? paternal : null);
+        } else {
+          drawDyadTowardPole(pX, pair.y, paternal, pair.scale, pair.pSide, index === 0 ? maternal : null);
+          drawDyadTowardPole(mX, pair.y, maternal, pair.scale, -pair.pSide, index === 0 ? paternal : null);
+          if (moveT > .12 && moveT < .92) {
+            drawMotionArrow(pX - pair.pSide * _z(35), pair.y - _z(20), pX + pair.pSide * _z(13), pair.y - _z(20));
+            drawMotionArrow(mX + pair.pSide * _z(35), pair.y + _z(20), mX - pair.pSide * _z(13), pair.y + _z(20));
+          }
+        }
       });
-      _callout(ctx, cx, cy - _z(36), cx - _z(235), cy - _z(115), step === 1 ? '同源染色体对位于赤道板两侧' : '同源染色体移向两极', _theme.blueSoft, canvas.width, 1);
-      _state.hotSpots.push({ x: cx, y: cy, r: _z(47), title: step === 1 ? '同源染色体对排列' : '同源染色体分离', text: step === 1 ? '中期 I：同源染色体成对排列在赤道板两侧，朝向具有随机性。' : '后期 I：同源染色体分离，姐妹染色单体仍由着丝粒相连。' });
+      _callout(
+        ctx,
+        step === 1 ? cx : cx - _z(70),
+        cy - _z(36),
+        cx - _z(235),
+        cy - _z(115),
+        step === 1 ? '同源染色体对排列在赤道板两侧' : '着丝粒区域先行，染色体臂随动',
+        _theme.blueSoft,
+        canvas.width,
+        1
+      );
+      _state.hotSpots.push({
+        x: step === 1 ? cx : cx - _z(78), y: cy, r: _z(51),
+        title: step === 1 ? '同源染色体对排列' : '同源染色体沿纺锤轴分离',
+        text: step === 1
+          ? (advanced ? '中期 I：同一条染色体的姐妹动粒共同朝向一极，两个同源染色体分别连接相反两极。' : '中期 I：成对的同源染色体排列在赤道板两侧，并分别朝向相反两极。')
+          : (advanced ? '后期 I：姐妹动粒保持同向附着，同源染色体的着丝粒区域沿各自动粒微管移向相反两极。' : '后期 I：同源染色体分别移向两极，着丝粒不分裂，姐妹染色单体仍相连。')
+      });
     }
 
     if (step === 3) {
-      var move = _lerp(_z(92), _z(112), t);
+      var move = _lerp(_z(102), _z(112), t);
       var yLong = _lerp(cy - _z(36), cy - _z(24), t);
       var yShort = _lerp(cy + _z(36), cy + _z(24), t);
       drawX(cx - move, yLong, paternal, 1, 0, maternal);
@@ -760,7 +1329,7 @@
       drawX(cx + move, yShort, paternal, 0.74, 0, null);
       _nuke(ctx, cx - move, cy, _z(70), _z(68), t);
       _nuke(ctx, cx + move, cy, _z(70), _z(68), t);
-      _callout(ctx, cx - move, cy - _z(5), cx - _z(250), cy - _z(118), '每个子细胞：n＝2，DNA＝2C', _theme.greenSoft, canvas.width, 1);
+      _callout(ctx, cx - move, cy - _z(5), cx - _z(250), cy - _z(118), advanced ? '每个子细胞：n＝2，DNA＝2C' : '两个子细胞的染色体数均减半', _theme.greenSoft, canvas.width, 1);
       _state.hotSpots.push({ x: cx - move, y: cy, r: _z(66), title: '染色体数减半', text: '每个子细胞得到每对同源染色体中的一条，因此由 2n 变为 n；染色体仍含两条姐妹染色单体。' });
     }
 
@@ -775,19 +1344,37 @@
         var shortColor = side < 0 ? maternal : paternal;
         var longTip = side < 0 ? maternal : paternal;
         if (step === 4) {
-          drawX(cellX - _z(25), cy, longColor, 0.86, Math.PI / 2, longTip);
-          drawX(cellX + _z(25), cy, shortColor, 0.66, Math.PI / 2, null);
-          _spindle(ctx, [{ x: cellX, y: topPole }, { x: cellX, y: bottomPole }], [{ x: cellX - _z(25), y: cy }, { x: cellX + _z(25), y: cy }]);
+          drawFiber(cellX, topPole, cellX - _z(25), cy - _z(4), 1);
+          drawFiber(cellX, bottomPole, cellX - _z(25), cy + _z(4), 1);
+          drawFiber(cellX, topPole, cellX + _z(25), cy - _z(4), 1);
+          drawFiber(cellX, bottomPole, cellX + _z(25), cy + _z(4), 1);
+          drawX(cellX - _z(25), cy, longColor, 0.86, 0, longTip);
+          drawX(cellX + _z(25), cy, shortColor, 0.66, 0, null);
         } else {
-          var chromatidSeparation = _lerp(0, _z(55), t);
+          var chromatidSeparation = _lerp(_z(5), _z(58), moveT);
           [-1, 1].forEach(function(direction) {
-            drawChromatid(cellX - _z(25), cy + direction * chromatidSeparation, longColor, 0.78, direction, direction < 0 ? longTip : null);
-            drawChromatid(cellX + _z(25), cy + direction * chromatidSeparation, shortColor, 0.62, direction, null);
+            var poleY = direction < 0 ? topPole : bottomPole;
+            var longY = cy + direction * chromatidSeparation;
+            var shortY = cy + direction * chromatidSeparation;
+            drawFiber(cellX, poleY, cellX - _z(25), longY, 1);
+            drawFiber(cellX, poleY, cellX + _z(25), shortY, 1);
+            drawSingleTowardPole(cellX - _z(25), longY, longColor, 0.78, direction, direction < 0 ? longTip : null);
+            drawSingleTowardPole(cellX + _z(25), shortY, shortColor, 0.62, direction, null);
           });
+          if (moveT > .12 && moveT < .92) {
+            drawMotionArrow(cellX + _z(51), cy - _z(17), cellX + _z(51), cy - _z(55));
+            drawMotionArrow(cellX - _z(51), cy + _z(17), cellX - _z(51), cy + _z(55));
+          }
         }
       });
-      _callout(ctx, cx + _z(87), cy, cx + _z(146), cy - _z(122), step === 4 ? '单条染色体在赤道板排列' : '着丝粒分裂，姐妹染色单体分开', _theme.violetSoft, canvas.width, 1);
-      _state.hotSpots.push({ x: cx + _z(112), y: cy, r: _z(58), title: step === 4 ? '中期 II' : '姐妹染色单体分离', text: step === 4 ? '染色体在两个细胞的赤道板上分别排列，DNA 不再复制。' : '后期 II 着丝粒分裂，姐妹染色单体成为独立染色体并移向两极。' });
+      _callout(ctx, cx + _z(87), cy, cx + _z(146), cy - _z(122), step === 4 ? '姐妹染色单体分别朝向相反两极' : '着丝粒分裂，子染色体沿纺锤轴移动', _theme.violetSoft, canvas.width, 1);
+      _state.hotSpots.push({
+        x: cx + _z(112), y: cy, r: _z(58),
+        title: step === 4 ? '中期 II' : '姐妹染色单体分离',
+        text: step === 4
+          ? '染色体分别排列在两个细胞的赤道板上，姐妹染色单体朝向相反两极，DNA 不再复制。'
+          : '后期 II 着丝粒分裂，姐妹染色单体成为独立染色体；着丝粒区域先行、染色体臂拖后移向两极。'
+      });
     }
 
     if (step === 6) {
@@ -797,13 +1384,13 @@
           var childY = cy + vertical * _lerp(_z(55), _z(76), t);
           var longColor = horizontal < 0 ? paternal : maternal;
           var shortColor = horizontal < 0 ? maternal : paternal;
-          drawChromatid(childX - _z(18), childY, longColor, 0.62, vertical, vertical < 0 ? (horizontal < 0 ? maternal : paternal) : null);
-          drawChromatid(childX + _z(18), childY, shortColor, 0.5, vertical, null);
-          _lbl(ctx, childX, childY + _z(42), 'n＝2 · 1C', _theme.primary);
+          drawSingleTowardPole(childX - _z(18), childY, longColor, 0.56, vertical, vertical < 0 ? (horizontal < 0 ? maternal : paternal) : null);
+          drawSingleTowardPole(childX + _z(18), childY, shortColor, 0.44, vertical, null);
+          _lbl(ctx, childX, childY + _z(42), advanced ? 'n＝2 · 1C' : 'n＝2', _theme.primary);
         });
       });
       _callout(ctx, cx + _z(112), cy + _z(76), cx + _z(154), cy - _z(129), '4 个单倍体子细胞', _theme.greenSoft, canvas.width, 1);
-      _state.hotSpots.push({ x: cx + _z(112), y: cy + _z(76), r: _z(48), title: '四个单倍体子细胞', text: '每个子细胞含一套非同源染色体。交叉互换和自由组合使其遗传组成产生差异。' });
+      _state.hotSpots.push({ x: cx + _z(112), y: cy + _z(76), r: _z(48), title: '四个染色体数目减半的子细胞', text: '每个子细胞含一套非同源染色体。互换和非同源染色体的自由组合使其遗传组成通常不同。' });
     }
     ctx.restore();
   }
@@ -811,7 +1398,7 @@
   /* ========== 3. DNA 半保留复制 ========== */
   function _drawDNA(ctx, canvas) {
     var cx = canvas.width / 2, cy = canvas.height / 2 - _z(4);
-    var step = _state.step, t = _ease(_state.progress);
+    var step = _state.step, t = _ease(_state.progress), advanced = _isAdvanced();
     ctx.save(); ctx.translate(_state.panX, _state.panY);
     _state.hotSpots = [];
 
@@ -851,35 +1438,52 @@
     strand([{ x: xLeft, y: bottomY }, { x: forkX, y: cy + _z(8) }], _theme.chromosomeB, _z(5));
     drawParentDuplex(1);
 
-    _lbl(ctx, xLeft - _z(18), topY, "5'", _theme.yellow);
-    _lbl(ctx, xLeft - _z(18), bottomY, "3'", _theme.chromosomeB);
-    _lbl(ctx, xRight + _z(18), cy - _z(8), "3'", _theme.yellow);
-    _lbl(ctx, xRight + _z(18), cy + _z(8), "5'", _theme.chromosomeB);
+    if (advanced) {
+      _lbl(ctx, xLeft - _z(18), topY, "5'", _theme.yellow);
+      _lbl(ctx, xLeft - _z(18), bottomY, "3'", _theme.chromosomeB);
+      _lbl(ctx, xRight + _z(18), cy - _z(8), "3'", _theme.yellow);
+      _lbl(ctx, xRight + _z(18), cy + _z(8), "5'", _theme.chromosomeB);
+    }
 
-    _particle(ctx, forkX, cy, _z(23), _theme.yellowSoft, '解旋酶');
+    _particle(ctx, forkX, cy, _z(23), _theme.yellowSoft, advanced ? '解旋酶' : '解旋');
     _arrow(ctx, forkX + _z(28), cy - _z(37), forkX + _z(83), cy - _z(37), _theme.warm);
-    _lbl(ctx, forkX + _z(55), cy - _z(55), '复制叉移动方向', _theme.warm);
+    _lbl(ctx, forkX + _z(55), cy - _z(55), advanced ? '复制叉移动方向' : '双链逐渐解开', _theme.warm);
 
-    for (var s = 0; s < 5; s++) {
-      var ssbX = xLeft + _z(74 + s * 57);
-      var fraction = (ssbX - xLeft) / (forkX - xLeft);
-      _particle(ctx, ssbX, _lerp(topY, cy - _z(8), fraction) + _z(13), _z(5), _theme.violetSoft, '');
-      _particle(ctx, ssbX, _lerp(bottomY, cy + _z(8), fraction) - _z(13), _z(5), _theme.violetSoft, '');
+    if (advanced) {
+      for (var s = 0; s < 5; s++) {
+        var ssbX = xLeft + _z(74 + s * 57);
+        var fraction = (ssbX - xLeft) / (forkX - xLeft);
+        _particle(ctx, ssbX, _lerp(topY, cy - _z(8), fraction) + _z(13), _z(5), _theme.violetSoft, '');
+        _particle(ctx, ssbX, _lerp(bottomY, cy + _z(8), fraction) - _z(13), _z(5), _theme.violetSoft, '');
+      }
     }
 
     var primerAlpha = step === 0 ? 0 : (step === 1 ? t : 1);
-    ctx.save(); ctx.globalAlpha = primerAlpha;
-    strand([{ x: xLeft + _z(10), y: bottomY - _z(15) }, { x: xLeft + _z(44), y: bottomY - _z(15) }], _theme.rose, _z(6));
     var fragmentStarts = [xLeft + _z(112), xLeft + _z(215), xLeft + _z(318)];
-    fragmentStarts.forEach(function(start) {
-      var frac = (start - xLeft) / (forkX - xLeft);
-      var y = _lerp(topY, cy - _z(8), frac) + _z(15);
-      strand([{ x: start + _z(58), y: y }, { x: start + _z(78), y: y }], _theme.rose, _z(6));
-    });
-    ctx.restore();
+    if (advanced) {
+      ctx.save(); ctx.globalAlpha = primerAlpha;
+      strand([{ x: xLeft + _z(10), y: bottomY - _z(15) }, { x: xLeft + _z(44), y: bottomY - _z(15) }], _theme.rose, _z(6));
+      fragmentStarts.forEach(function(start) {
+        var frac = (start - xLeft) / (forkX - xLeft);
+        var y = _lerp(topY, cy - _z(8), frac) + _z(15);
+        strand([{ x: start + _z(58), y: y }, { x: start + _z(78), y: y }], _theme.rose, _z(6));
+      });
+      ctx.restore();
+    } else if (step === 1) {
+      var baseLabels = ['A', 'T', 'G', 'C', 'A', 'G'];
+      baseLabels.forEach(function(label, index) {
+        var baseProgress = _clamp(t * 1.7 - index * .12, 0, 1);
+        var baseX = xLeft + _z(62 + index * 54);
+        var baseFraction = (baseX - xLeft) / (forkX - xLeft);
+        var targetY = index % 2
+          ? _lerp(bottomY, cy + _z(8), baseFraction) - _z(15)
+          : _lerp(topY, cy - _z(8), baseFraction) + _z(15);
+        _particle(ctx, baseX, _lerp(cy, targetY, baseProgress), _z(10), index % 2 ? _theme.cyan : _theme.violetSoft, label);
+      });
+    }
 
     if (step === 1) {
-      _callout(ctx, xLeft + _z(28), bottomY - _z(15), xLeft + _z(9), cy + _z(126), 'RNA 引物提供 3′-OH', _theme.yellowSoft, canvas.width, primerAlpha);
+      _callout(ctx, xLeft + _z(132), cy, xLeft + _z(9), cy + _z(126), advanced ? 'RNA 引物提供 3′-OH' : '游离脱氧核苷酸按互补原则配对', _theme.yellowSoft, canvas.width, primerAlpha);
     }
 
     if (step >= 2) {
@@ -889,51 +1493,79 @@
       var leadEndFraction = (leadEnd - xLeft) / (forkX - xLeft);
       var leadEndY = _lerp(bottomY, cy + _z(8), leadEndFraction) - _z(15);
       strand([{ x: xLeft + _z(42), y: leadStartY }, { x: leadEnd, y: leadEndY }], _theme.primary, _z(6));
-      _particle(ctx, leadEnd, leadEndY, _z(16), _theme.greenSoft, 'Pol');
-      _arrow(ctx, leadEnd - _z(52), leadEndY + _z(22), leadEnd - _z(8), leadEndY + _z(22), _theme.primary);
-      _lbl(ctx, xLeft + _z(142), bottomY + _z(31), '前导链 · 连续合成 5′→3′', _theme.primary);
+      _particle(ctx, leadEnd, leadEndY, _z(16), _theme.greenSoft, advanced ? 'Pol' : '新链');
+      if (advanced) _arrow(ctx, leadEnd - _z(52), leadEndY + _z(22), leadEnd - _z(8), leadEndY + _z(22), _theme.primary);
+      _lbl(ctx, xLeft + _z(142), bottomY + _z(31), advanced ? '前导链 · 连续合成 5′→3′' : '第一条新链逐渐延伸', _theme.primary);
       if (step === 2) {
-        _callout(ctx, leadEnd, leadEndY, xLeft + _z(82), cy - _z(143), 'DNA 聚合酶向复制叉连续延伸', _theme.greenSoft, canvas.width, 1);
-        _state.hotSpots.push({ x: leadEnd, y: leadEndY, r: _z(29), title: '前导链连续合成', text: 'DNA 聚合酶始终沿 5′→3′ 方向延伸新链，方向与复制叉推进方向一致。' });
+        _callout(ctx, leadEnd, leadEndY, xLeft + _z(82), cy - _z(143), advanced ? 'DNA 聚合酶向复制叉连续延伸' : '模板链决定新链的碱基顺序', _theme.greenSoft, canvas.width, 1);
+        _state.hotSpots.push({
+          x: leadEnd, y: leadEndY, r: _z(29),
+          title: advanced ? '前导链连续合成' : '第一条新链形成',
+          text: advanced ? 'DNA 聚合酶始终沿 5′→3′ 方向延伸新链，方向与复制叉推进方向一致。' : '已互补配对的脱氧核苷酸依次连接成新链，母链本身被保留下来。'
+        });
       }
     }
 
     if (step >= 3) {
       var fragmentProgress = step === 3 ? t : 1;
-      fragmentStarts.forEach(function(start, index) {
-        var local = _clamp(fragmentProgress * 3 - index, 0, 1);
-        if (!local) return;
-        var right = start + _z(58);
-        var left = _lerp(right, start, local);
-        var frac = (right - xLeft) / (forkX - xLeft);
-        var y = _lerp(topY, cy - _z(8), frac) + _z(15);
-        strand([{ x: right, y: y }, { x: left, y: y }], _theme.cyan, _z(6));
-        _arrow(ctx, right - _z(4), y + _z(20), left + _z(4), y + _z(20), _theme.cyan);
-      });
-      _lbl(ctx, xLeft + _z(195), topY - _z(28), '后随链 · 冈崎片段 5′→3′', _theme.cyan);
+      if (advanced) {
+        fragmentStarts.forEach(function(start, index) {
+          var local = _clamp(fragmentProgress * 3 - index, 0, 1);
+          if (!local) return;
+          var right = start + _z(58);
+          var left = _lerp(right, start, local);
+          var frac = (right - xLeft) / (forkX - xLeft);
+          var y = _lerp(topY, cy - _z(8), frac) + _z(15);
+          strand([{ x: right, y: y }, { x: left, y: y }], _theme.cyan, _z(6));
+          _arrow(ctx, right - _z(4), y + _z(20), left + _z(4), y + _z(20), _theme.cyan);
+        });
+      } else {
+        var secondEnd = _lerp(xLeft + _z(30), forkX - _z(24), fragmentProgress);
+        var secondFraction = (secondEnd - xLeft) / (forkX - xLeft);
+        strand(
+          [{ x: xLeft + _z(30), y: topY + _z(15) }, { x: secondEnd, y: _lerp(topY, cy - _z(8), secondFraction) + _z(15) }],
+          _theme.cyan,
+          _z(6)
+        );
+      }
+      _lbl(ctx, xLeft + _z(195), topY - _z(28), advanced ? '后随链 · 冈崎片段 5′→3′' : '第二条新链逐渐延伸', _theme.cyan);
       if (step === 3) {
         var lastX = fragmentStarts[2] + _z(29);
         var lastFrac = (lastX - xLeft) / (forkX - xLeft);
         var lastY = _lerp(topY, cy - _z(8), lastFrac) + _z(15);
-        _callout(ctx, lastX, lastY, xLeft + _z(23), cy - _z(143), '片段背离复制叉延伸', _theme.blueSoft, canvas.width, 1);
-        _state.hotSpots.push({ x: lastX, y: lastY, r: _z(31), title: '冈崎片段', text: '后随链必须分段合成；每个片段先有 RNA 引物，随后由连接酶把相邻片段连成完整新链。' });
+        _callout(ctx, lastX, lastY, xLeft + _z(23), cy - _z(143), advanced ? '片段背离复制叉延伸' : '另一条母链也指导新链形成', _theme.blueSoft, canvas.width, 1);
+        _state.hotSpots.push({
+          x: lastX, y: lastY, r: _z(31),
+          title: advanced ? '冈崎片段' : '第二条新链形成',
+          text: advanced ? '后随链必须分段合成；每个片段先有 RNA 引物，随后由连接酶把相邻片段连成完整新链。' : '另一条母链同样作为模板，按照碱基互补配对原则形成新链。'
+        });
       }
     }
 
     if (step === 0) {
-      _callout(ctx, forkX, cy, forkX + _z(42), cy + _z(74), '氢键断开，磷酸二酯键保持', _theme.yellowSoft, canvas.width, 1);
-      _state.hotSpots.push({ x: forkX, y: cy, r: _z(33), title: '复制叉与解旋酶', text: '解旋酶破坏两条母链之间的氢键；单链结合蛋白稳定已分开的模板链。' });
+      _callout(ctx, forkX, cy, forkX + _z(42), cy + _z(74), advanced ? '氢键断开，磷酸二酯键保持' : '双链解开，两条母链分别作模板', _theme.yellowSoft, canvas.width, 1);
+      _state.hotSpots.push({
+        x: forkX, y: cy, r: _z(33),
+        title: advanced ? '复制叉与解旋酶' : 'DNA 双链解开',
+        text: advanced ? '解旋酶破坏两条母链之间的氢键；单链结合蛋白稳定已分开的模板链。' : 'DNA 双链在局部逐渐解开，两条母链分别作为新链合成的模板。'
+      });
     } else if (step === 1) {
-      _state.hotSpots.push({ x: xLeft + _z(28), y: bottomY - _z(15), r: _z(25), title: 'RNA 引物', text: '引物酶合成短 RNA 引物，为 DNA 聚合酶提供可延伸的 3′-OH。' });
+      _state.hotSpots.push({
+        x: xLeft + _z(132), y: cy, r: _z(35),
+        title: advanced ? 'RNA 引物' : '碱基互补配对',
+        text: advanced ? '引物酶合成短 RNA 引物，为 DNA 聚合酶提供可延伸的 3′-OH。' : '游离脱氧核苷酸与模板链上的碱基互补配对，新链的顺序由模板链决定。'
+      });
     }
 
     if (step === 4 && finish < .7) {
-      fragmentStarts.forEach(function(start) {
-        var frac = (start + _z(56) - xLeft) / (forkX - xLeft);
-        var y = _lerp(topY, cy - _z(8), frac) + _z(15);
-        _particle(ctx, start + _z(56), y, _z(13), _theme.yellowSoft, 'Lig');
-      });
-      _callout(ctx, xLeft + _z(271), cy - _z(22), xLeft + _z(38), cy - _z(143), '去除引物、补齐 DNA、连接缺口', _theme.yellowSoft, canvas.width, 1 - finish);
+      if (advanced) {
+        fragmentStarts.forEach(function(start) {
+          var frac = (start + _z(56) - xLeft) / (forkX - xLeft);
+          var y = _lerp(topY, cy - _z(8), frac) + _z(15);
+          _particle(ctx, start + _z(56), y, _z(13), _theme.yellowSoft, 'Lig');
+        });
+      }
+      _callout(ctx, xLeft + _z(271), cy - _z(22), xLeft + _z(38), cy - _z(143), advanced ? '去除引物、补齐 DNA、连接缺口' : '两条新链完成，形成两个子代 DNA', _theme.yellowSoft, canvas.width, 1 - finish);
     }
     ctx.restore();
 
@@ -964,7 +1596,7 @@
   /* ========== 4. 转录与翻译 ========== */
   function _drawTranscription(ctx, canvas) {
     var cx = canvas.width / 2, cy = canvas.height / 2 - _z(4);
-    var step = _state.step, t = _ease(_state.progress);
+    var step = _state.step, t = _ease(_state.progress), advanced = _isAdvanced();
     ctx.save(); ctx.translate(_state.panX, _state.panY);
     _state.hotSpots = [];
 
@@ -1018,60 +1650,76 @@
       var baseX = _lerp(geneX0 + _z(9), geneX1 - _z(9), i / 17);
       line(baseX, dnaY + _z(4), baseX, dnaY + _z(16), i % 2 ? _theme.cyan : _theme.violet, _z(1.5), later ? .48 : .86);
     }
-    _lbl(ctx, geneX0 - _z(18), dnaY, "5′", _theme.yellow);
-    _lbl(ctx, geneX0 - _z(18), dnaY + _z(20), "3′", _theme.chromosomeB);
-    _lbl(ctx, geneX1 + _z(18), dnaY, "3′", _theme.yellow);
-    _lbl(ctx, geneX1 + _z(18), dnaY + _z(20), "5′", _theme.chromosomeB);
+    if (advanced) {
+      _lbl(ctx, geneX0 - _z(18), dnaY, "5′", _theme.yellow);
+      _lbl(ctx, geneX0 - _z(18), dnaY + _z(20), "3′", _theme.chromosomeB);
+      _lbl(ctx, geneX1 + _z(18), dnaY, "3′", _theme.yellow);
+      _lbl(ctx, geneX1 + _z(18), dnaY + _z(20), "5′", _theme.chromosomeB);
+    }
 
     var promoterX = geneX0 + _z(55), terminatorX = geneX1 - _z(45);
-    line(promoterX, dnaY - _z(21), promoterX, dnaY + _z(37), _theme.primary, _z(3), later ? .42 : 1, [_z(4), _z(3)]);
-    _lbl(ctx, promoterX, dnaY - _z(35), '启动子', _theme.greenSoft);
-    line(terminatorX, dnaY - _z(13), terminatorX, dnaY + _z(31), _theme.rose, _z(2), later ? .42 : .8, [_z(4), _z(3)]);
+    if (advanced) {
+      line(promoterX, dnaY - _z(21), promoterX, dnaY + _z(37), _theme.primary, _z(3), later ? .42 : 1, [_z(4), _z(3)]);
+      _lbl(ctx, promoterX, dnaY - _z(35), '启动子', _theme.greenSoft);
+      line(terminatorX, dnaY - _z(13), terminatorX, dnaY + _z(31), _theme.rose, _z(2), later ? .42 : .8, [_z(4), _z(3)]);
+    }
 
     if (step <= 1) {
       var polStart = promoterX + _z(10);
       var polEnd = step === 0 ? _lerp(polStart, polStart + _z(48), t) : _lerp(polStart + _z(48), terminatorX, t);
-      _particle(ctx, polEnd, dnaY + _z(10), _z(24), _theme.yellowSoft, 'Pol II');
+      _particle(ctx, polEnd, dnaY + _z(10), _z(24), _theme.yellowSoft, advanced ? 'Pol II' : 'RNA 聚合酶');
       var transcriptStart = promoterX + _z(18);
       var transcriptEnd = Math.max(transcriptStart, polEnd - _z(8));
       if (step === 1 || t > .35) {
         line(transcriptStart, dnaY + _z(54), transcriptEnd, dnaY + _z(54), _theme.rose, _z(6), step === 0 ? _clamp((t - .35) / .65, 0, 1) : 1);
-        _lbl(ctx, transcriptStart - _z(16), dnaY + _z(54), '5′', _theme.rose);
+        if (advanced) _lbl(ctx, transcriptStart - _z(16), dnaY + _z(54), '5′', _theme.rose);
         line(transcriptEnd, dnaY + _z(50), polEnd, dnaY + _z(24), _theme.rose, _z(3));
       }
       _arrow(ctx, polEnd + _z(30), dnaY - _z(24), polEnd + _z(72), dnaY - _z(24), _theme.warm);
       if (step === 0) {
-        _callout(ctx, polEnd, dnaY + _z(10), geneX0 + _z(8), cy - _z(31), '聚合酶识别启动子并局部解链', _theme.yellowSoft, canvas.width, 1);
-        _state.hotSpots.push({ x: polEnd, y: dnaY + _z(10), r: _z(34), title: '转录起始复合体', text: 'RNA 聚合酶结合启动子，局部打开 DNA；以模板链为模板开始合成 RNA。' });
+        _callout(ctx, polEnd, dnaY + _z(10), geneX0 + _z(8), cy - _z(31), advanced ? '聚合酶识别启动子并局部解链' : 'DNA 局部解开，转录开始', _theme.yellowSoft, canvas.width, 1);
+        _state.hotSpots.push({ x: polEnd, y: dnaY + _z(10), r: _z(34), title: advanced ? '转录起始复合体' : '转录开始', text: advanced ? 'RNA 聚合酶结合启动子，局部打开 DNA；以模板链为模板开始合成 RNA。' : 'RNA 聚合酶与 DNA 结合，DNA 局部解开，并以其中一条链作为模板开始合成 RNA。' });
       } else {
-        _callout(ctx, polEnd, dnaY + _z(10), geneX0 + _z(21), cy - _z(31), '模板链按 3′→5′ 方向被读取', _theme.blueSoft, canvas.width, 1);
-        _state.hotSpots.push({ x: polEnd, y: dnaY + _z(10), r: _z(35), title: '转录泡', text: 'RNA 聚合酶读取 DNA 模板链 3′→5′，使 RNA 链沿 5′→3′ 方向延长；后方 DNA 重新闭合。' });
+        _callout(ctx, polEnd, dnaY + _z(10), geneX0 + _z(21), cy - _z(31), advanced ? '模板链按 3′→5′ 方向被读取' : 'RNA 链按互补配对原则延长', _theme.blueSoft, canvas.width, 1);
+        _state.hotSpots.push({ x: polEnd, y: dnaY + _z(10), r: _z(35), title: advanced ? '转录泡' : 'RNA 链延伸', text: advanced ? 'RNA 聚合酶读取 DNA 模板链 3′→5′，使 RNA 链沿 5′→3′ 方向延长；后方 DNA 重新闭合。' : '核糖核苷酸按碱基互补配对原则依次连接，RNA 链逐渐延长，已转录区域的 DNA 重新闭合。' });
       }
     }
 
     if (step === 2) {
-      var splice = t;
-      var exonWidth = _z(92), gap = _z(_lerp(64, 8, splice));
-      var totalWidth = exonWidth * 3 + gap * 2;
-      var exonStart = cx - totalWidth / 2;
-      var exonColors = [_theme.orange, _theme.cyan, _theme.violet];
-      var exonLabels = ['外显子 1', '外显子 2', '外显子 3'];
-      for (var e = 0; e < 3; e++) {
-        var ex = exonStart + e * (exonWidth + gap);
-        ctx.fillStyle = exonColors[e]; ctx.strokeStyle = _theme.ink; ctx.lineWidth = _z(1.7);
-        ctx.beginPath(); ctx.roundRect(ex, processingY - _z(9), exonWidth, _z(18), _z(7)); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = _theme.ink; ctx.font = '700 ' + Math.max(9, _z(10)) + 'px "LXGW WenKai",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(exonLabels[e], ex + exonWidth / 2, processingY);
-        if (e < 2 && splice < .92) {
-          var nextX = ex + exonWidth + gap;
-          ctx.strokeStyle = _theme.rose; ctx.lineWidth = _z(3); ctx.setLineDash([_z(5), _z(4)]);
-          ctx.beginPath(); ctx.moveTo(ex + exonWidth, processingY); ctx.quadraticCurveTo((ex + exonWidth + nextX) / 2, processingY + _z(45 * (1 - splice)), nextX, processingY); ctx.stroke(); ctx.setLineDash([]);
+      if (advanced) {
+        var splice = t;
+        var exonWidth = _z(92), gap = _z(_lerp(64, 8, splice));
+        var totalWidth = exonWidth * 3 + gap * 2;
+        var exonStart = cx - totalWidth / 2;
+        var exonColors = [_theme.orange, _theme.cyan, _theme.violet];
+        var exonLabels = ['外显子 1', '外显子 2', '外显子 3'];
+        for (var e = 0; e < 3; e++) {
+          var ex = exonStart + e * (exonWidth + gap);
+          ctx.fillStyle = exonColors[e]; ctx.strokeStyle = _theme.ink; ctx.lineWidth = _z(1.7);
+          ctx.beginPath(); ctx.roundRect(ex, processingY - _z(9), exonWidth, _z(18), _z(7)); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = _theme.ink; ctx.font = '700 ' + Math.max(9, _z(10)) + 'px "LXGW WenKai",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(exonLabels[e], ex + exonWidth / 2, processingY);
+          if (e < 2 && splice < .92) {
+            var nextX = ex + exonWidth + gap;
+            ctx.strokeStyle = _theme.rose; ctx.lineWidth = _z(3); ctx.setLineDash([_z(5), _z(4)]);
+            ctx.beginPath(); ctx.moveTo(ex + exonWidth, processingY); ctx.quadraticCurveTo((ex + exonWidth + nextX) / 2, processingY + _z(45 * (1 - splice)), nextX, processingY); ctx.stroke(); ctx.setLineDash([]);
+          }
         }
+        _particle(ctx, exonStart - _z(18), processingY, _z(9), _theme.yellowSoft, '帽');
+        for (var a = 0; a < 5; a++) _particle(ctx, exonStart + totalWidth + _z(14 + a * 12), processingY, _z(5), _theme.rose, 'A');
+        _callout(ctx, cx, processingY, geneX0 + _z(26), cy + _z(39), '剪除内含子，连接外显子', _theme.violetSoft, canvas.width, 1);
+        _state.hotSpots.push({ x: cx, y: processingY, r: _z(56), title: '真核 mRNA 加工', text: '前体 mRNA 加 5′ 帽、3′ poly(A) 尾，并由剪接体去除内含子、连接外显子。' });
+      } else {
+        var basicMStart = cx - _z(178), basicMEnd = cx + _z(178);
+        var basicMY = _lerp(dnaY + _z(58), processingY + _z(28), t);
+        line(basicMStart, basicMY, basicMEnd, basicMY, _theme.rose, _z(7));
+        for (var basicBase = 0; basicBase < 10; basicBase++) {
+          _particle(ctx, _lerp(basicMStart + _z(13), basicMEnd - _z(13), basicBase / 9), basicMY, _z(5), basicBase % 2 ? _theme.cyan : _theme.orange, '');
+        }
+        _arrow(ctx, basicMEnd + _z(18), basicMY, basicMEnd + _z(74), basicMY + _z(42), _theme.primary);
+        _lbl(ctx, cx, basicMY + _z(36), 'mRNA 携带遗传信息进入细胞质', _theme.greenSoft);
+        _state.hotSpots.push({ x: cx, y: basicMY, r: _z(62), title: 'mRNA 形成', text: 'mRNA 携带从 DNA 转录来的遗传信息，随后进入细胞质并作为翻译的直接模板。' });
       }
-      _particle(ctx, exonStart - _z(18), processingY, _z(9), _theme.yellowSoft, '帽');
-      for (var a = 0; a < 5; a++) _particle(ctx, exonStart + totalWidth + _z(14 + a * 12), processingY, _z(5), _theme.rose, 'A');
-      _callout(ctx, cx, processingY, geneX0 + _z(26), cy + _z(39), '剪除内含子，连接外显子', _theme.violetSoft, canvas.width, 1);
-      _state.hotSpots.push({ x: cx, y: processingY, r: _z(56), title: '真核 mRNA 加工', text: '前体 mRNA 加 5′ 帽、3′ poly(A) 尾，并由剪接体去除内含子、连接外显子。' });
     }
 
     if (step >= 3) {
@@ -1079,9 +1727,13 @@
       var mStart = geneX0 + _z(53), mEnd = geneX1 - _z(36);
       var matureY = _lerp(processingY, ribY, exportProgress);
       line(mStart, matureY, mEnd, matureY, _theme.rose, _z(6));
-      _particle(ctx, mStart - _z(13), matureY, _z(9), _theme.yellowSoft, '帽');
-      for (var tail = 0; tail < 5; tail++) _particle(ctx, mEnd + _z(10 + tail * 11), matureY, _z(4.8), _theme.rose, 'A');
-      _lbl(ctx, mStart - _z(29), matureY, '5′', _theme.rose); _lbl(ctx, mEnd + _z(68), matureY, '3′', _theme.rose);
+      if (advanced) {
+        _particle(ctx, mStart - _z(13), matureY, _z(9), _theme.yellowSoft, '帽');
+        for (var tail = 0; tail < 5; tail++) _particle(ctx, mEnd + _z(10 + tail * 11), matureY, _z(4.8), _theme.rose, 'A');
+        _lbl(ctx, mStart - _z(29), matureY, '5′', _theme.rose); _lbl(ctx, mEnd + _z(68), matureY, '3′', _theme.rose);
+      } else {
+        _lbl(ctx, mStart - _z(28), matureY, 'mRNA', _theme.rose);
+      }
 
       if (exportProgress > .72 || step > 3) {
         var codonAlpha = _clamp((exportProgress - .72) / .28, 0, 1);
@@ -1105,9 +1757,9 @@
       drawRibosome(ribX, ribY, step === 3 ? _clamp((t - .42) / .4, 0, 1) : 1, release * _z(18));
 
       if (step === 3) {
-        drawTRNA(ribX, ribY - _z(48), _theme.cyan, 'Met', _clamp((t - .55) / .35, 0, 1));
-        _callout(ctx, ribX, ribY, geneX0 + _z(17), cy + _z(28), '小亚基定位 AUG，大亚基随后结合', _theme.greenSoft, canvas.width, 1);
-        _state.hotSpots.push({ x: ribX, y: ribY, r: _z(48), title: '翻译起始复合体', text: '核糖体小亚基定位起始密码子 AUG，起始 tRNA 携带甲硫氨酸进入 P 位，大亚基结合。' });
+        drawTRNA(ribX, ribY - _z(48), _theme.cyan, advanced ? 'Met' : '氨基酸', _clamp((t - .55) / .35, 0, 1));
+        _callout(ctx, ribX, ribY, geneX0 + _z(17), cy + _z(28), advanced ? '小亚基定位 AUG，大亚基随后结合' : '核糖体从起始密码子开始读取 mRNA', _theme.greenSoft, canvas.width, 1);
+        _state.hotSpots.push({ x: ribX, y: ribY, r: _z(48), title: advanced ? '翻译起始复合体' : '翻译开始', text: advanced ? '核糖体小亚基定位起始密码子 AUG，起始 tRNA 携带甲硫氨酸进入 P 位，大亚基结合。' : '核糖体与 mRNA 结合，从起始密码子开始读取遗传信息，tRNA 携带氨基酸参与翻译。' });
       }
 
       if (step === 4 || step === 5) {
@@ -1123,19 +1775,21 @@
 
         if (step === 4) {
           drawTRNA(ribX + _z(17), ribY - _z(1), _theme.cyan, aaNames[Math.min(3, aaCount)], 1);
-          ctx.fillStyle = _theme.ink; ctx.font = '700 ' + Math.max(8, _z(9)) + 'px monospace'; ctx.textAlign = 'center';
-          ctx.fillText('E', ribX - _z(23), ribY + _z(2)); ctx.fillText('P', ribX, ribY + _z(2)); ctx.fillText('A', ribX + _z(23), ribY + _z(2));
+          if (advanced) {
+            ctx.fillStyle = _theme.ink; ctx.font = '700 ' + Math.max(8, _z(9)) + 'px monospace'; ctx.textAlign = 'center';
+            ctx.fillText('E', ribX - _z(23), ribY + _z(2)); ctx.fillText('P', ribX, ribY + _z(2)); ctx.fillText('A', ribX + _z(23), ribY + _z(2));
+          }
           _arrow(ctx, ribX + _z(50), ribY - _z(50), ribX + _z(92), ribY - _z(50), _theme.warm);
           _callout(ctx, ribX + _z(17), ribY - _z(1), geneX0 + _z(4), cy + _z(23), '密码子—反密码子配对决定氨基酸', _theme.blueSoft, canvas.width, 1);
-          _state.hotSpots.push({ x: ribX + _z(17), y: ribY - _z(1), r: _z(31), title: 'tRNA 与密码子配对', text: '氨酰-tRNA 的反密码子与 mRNA 密码子互补配对；核糖体催化肽键形成并沿 5′→3′ 移位。' });
+          _state.hotSpots.push({ x: ribX + _z(17), y: ribY - _z(1), r: _z(31), title: 'tRNA 与密码子配对', text: advanced ? '氨酰-tRNA 的反密码子与 mRNA 密码子互补配对；核糖体催化肽键形成并沿 5′→3′ 移位。' : 'tRNA 的反密码子与 mRNA 密码子互补配对，携带的氨基酸依次连接，多肽链逐渐延长。' });
         } else {
           var releasedY = ribY - _z(78 + 48 * t);
           ctx.save(); ctx.globalAlpha = t;
-          _particle(ctx, ribX + _z(4), ribY - _z(4), _z(17), _theme.yellowSoft, 'RF');
+          if (advanced) _particle(ctx, ribX + _z(4), ribY - _z(4), _z(17), _theme.yellowSoft, 'RF');
           _arrow(ctx, ribX - _z(4), ribY - _z(56), ribX - _z(4), releasedY, _theme.primary);
           ctx.restore();
-          _callout(ctx, ribX + _z(4), ribY - _z(4), geneX0 + _z(33), cy + _z(26), '释放因子识别终止密码子', _theme.yellowSoft, canvas.width, 1);
-          _state.hotSpots.push({ x: ribX, y: ribY - _z(28), r: _z(48), title: '翻译终止', text: '终止密码子没有对应 tRNA；释放因子促使多肽链水解释放，核糖体大小亚基随后解离。' });
+          _callout(ctx, ribX + _z(4), ribY - _z(4), geneX0 + _z(33), cy + _z(26), advanced ? '释放因子识别终止密码子' : '遇到终止密码子，多肽链释放', _theme.yellowSoft, canvas.width, 1);
+          _state.hotSpots.push({ x: ribX, y: ribY - _z(28), r: _z(48), title: '翻译终止', text: advanced ? '终止密码子没有对应 tRNA；释放因子促使多肽链水解释放，核糖体大小亚基随后解离。' : '核糖体遇到终止密码子后停止读取，多肽链释放，翻译结束。' });
         }
       }
     }
@@ -1146,7 +1800,7 @@
   /* ========== 5. 光合作用 ========== */
   function _drawPhotosynthesis(ctx, canvas) {
     var cx = canvas.width / 2, cy = canvas.height / 2 - _z(3);
-    var step = _state.step, t = _ease(_state.progress);
+    var step = _state.step, t = _ease(_state.progress), advanced = _isAdvanced();
     ctx.save(); ctx.translate(_state.panX, _state.panY);
     _state.hotSpots = [];
 
@@ -1163,12 +1817,12 @@
     ctx.beginPath(); ctx.roundRect(left, memY - _z(24), right - left, _z(48), _z(22)); ctx.fill(); ctx.stroke();
     ctx.strokeStyle = 'rgba(196,149,106,.55)'; ctx.lineWidth = _z(2);
     ctx.beginPath(); ctx.moveTo(left + _z(13), memY - _z(11)); ctx.lineTo(right - _z(13), memY - _z(11)); ctx.moveTo(left + _z(13), memY + _z(11)); ctx.lineTo(right - _z(13), memY + _z(11)); ctx.stroke();
-    _lbl(ctx, cx - _z(188), memY + _z(43), '类囊体腔（H⁺ 积累）', _theme.yellowSoft);
+    _lbl(ctx, cx - _z(188), memY + _z(43), advanced ? '类囊体腔（H⁺ 积累）' : '类囊体薄膜', _theme.yellowSoft);
 
     var ps2x = cx - _z(173), b6x = cx - _z(55), ps1x = cx + _z(62), atpX = cx + _z(181);
-    _particle(ctx, ps2x, memY, _z(30), _theme.yellow, 'PSII');
-    _particle(ctx, b6x, memY, _z(24), _theme.rose, 'b6f');
-    _particle(ctx, ps1x, memY, _z(30), _theme.cyan, 'PSI');
+    _particle(ctx, ps2x, memY, _z(30), _theme.yellow, advanced ? 'PSII' : '光合色素');
+    _particle(ctx, b6x, memY, _z(24), _theme.rose, advanced ? 'b6f' : '传递');
+    _particle(ctx, ps1x, memY, _z(30), _theme.cyan, advanced ? 'PSI' : '光合色素');
 
     ctx.save(); ctx.fillStyle = _theme.violetSoft; ctx.strokeStyle = _theme.ink; ctx.lineWidth = _z(2);
     ctx.beginPath(); ctx.roundRect(atpX - _z(16), memY - _z(31), _z(32), _z(50), _z(10)); ctx.fill(); ctx.stroke();
@@ -1183,7 +1837,10 @@
     ];
     ctx.strokeStyle = _theme.warm; ctx.lineWidth = _z(2.5); ctx.setLineDash([_z(6), _z(5)]); ctx.beginPath();
     electronPath.forEach(function(point, index) { if (index) ctx.lineTo(point.x, point.y); else ctx.moveTo(point.x, point.y); }); ctx.stroke(); ctx.setLineDash([]);
-    _lbl(ctx, ps2x + _z(57), memY - _z(55), 'PQ', _theme.yellowSoft); _lbl(ctx, ps1x - _z(57), memY - _z(55), 'PC', _theme.blueSoft);
+    if (advanced) {
+      _lbl(ctx, ps2x + _z(57), memY - _z(55), 'PQ', _theme.yellowSoft);
+      _lbl(ctx, ps1x - _z(57), memY - _z(55), 'PC', _theme.blueSoft);
+    }
 
     var lightAlpha = step <= 2 ? 1 : .35;
     [ps2x, ps1x].forEach(function(x, systemIndex) {
@@ -1201,23 +1858,23 @@
     }
 
     if (step === 0) {
-      _callout(ctx, ps2x, memY, cx - _z(275), cy - _z(165), 'P680 受光激发，电子跃迁', _theme.yellowSoft, canvas.width, 1);
-      _state.hotSpots.push({ x: ps2x, y: memY, r: _z(42), title: '光能吸收与电荷分离', text: '天线色素把光能传给反应中心；P680 和 P700 的电子被激发到较高能级并交给初级电子受体。' });
+      _callout(ctx, ps2x, memY, cx - _z(275), cy - _z(165), advanced ? 'P680 受光激发，电子跃迁' : '光合色素吸收并传递光能', _theme.yellowSoft, canvas.width, 1);
+      _state.hotSpots.push({ x: ps2x, y: memY, r: _z(42), title: advanced ? '光能吸收与电荷分离' : '光能吸收', text: advanced ? '天线色素把光能传给反应中心；P680 和 P700 的电子被激发到较高能级并交给初级电子受体。' : '类囊体薄膜上的光合色素吸收光能，吸收的能量推动后续光反应。' });
     }
 
     if (step >= 1) {
       var waterX = ps2x - _z(66), waterY = memY + _z(74);
       _particle(ctx, waterX, waterY, _z(20), _theme.blueSoft, 'H₂O');
       _arrow(ctx, waterX + _z(20), waterY - _z(6), ps2x - _z(21), memY + _z(18), _theme.spindle);
-      var oxygenY = waterY + Math.sin(_state.time * 2) * _z(8);
+      var oxygenY = waterY + Math.sin(_animTime() * 2) * _z(8);
       _particle(ctx, waterX - _z(43), oxygenY, _z(13), _theme.cyan, 'O₂');
       for (var hp = 0; hp < 6; hp++) {
         var hx = cx - _z(132) + hp * _z(44);
-        _particle(ctx, hx, memY + _z(5 + Math.sin(_state.time * 2 + hp) * 5), _z(6), _theme.cyan, 'H⁺');
+        _particle(ctx, hx, memY + _z(5 + Math.sin(_animTime() * 2 + hp) * 5), _z(6), _theme.cyan, 'H⁺');
       }
       if (step === 1) {
         _callout(ctx, waterX, waterY, cx - _z(284), cy + _z(116), '水光解补充电子并释放 O₂', _theme.blueSoft, canvas.width, 1);
-        _state.hotSpots.push({ x: waterX, y: waterY, r: _z(34), title: '水的光解', text: '放氧复合体氧化水，产生电子、H⁺ 和 O₂；电子补给 P680，H⁺ 有助于形成跨膜质子梯度。' });
+        _state.hotSpots.push({ x: waterX, y: waterY, r: _z(34), title: '水的光解', text: advanced ? '放氧复合体氧化水，产生电子、H⁺ 和 O₂；电子补给 P680，H⁺ 有助于形成跨膜质子梯度。' : '水在光反应中分解，产生氧气、H⁺ 和电子；光合作用释放的氧气来自水。' });
       }
     }
 
@@ -1227,27 +1884,27 @@
       }
       _arrow(ctx, atpX + _z(33), memY + _z(46), atpX + _z(88), memY + _z(70), _theme.primary);
       _lbl(ctx, atpX + _z(104), memY + _z(74), 'ATP', _theme.greenSoft);
-      _particle(ctx, ps1x + _z(58), memY - _z(61), _z(13), _theme.yellowSoft, 'Fd');
-      _arrow(ctx, ps1x + _z(72), memY - _z(61), ps1x + _z(118), memY - _z(61), _theme.primary);
+      if (advanced) _particle(ctx, ps1x + _z(58), memY - _z(61), _z(13), _theme.yellowSoft, 'Fd');
+      _arrow(ctx, ps1x + _z(advanced ? 72 : 43), memY - _z(61), ps1x + _z(118), memY - _z(61), _theme.primary);
       _lbl(ctx, ps1x + _z(145), memY - _z(61), 'NADPH', _theme.greenSoft);
-      _callout(ctx, atpX, memY + _z(39), cx + _z(74), cy + _z(116), 'H⁺ 顺梯度回流驱动 ATP 合成', _theme.greenSoft, canvas.width, 1);
-      if (step === 2) _state.hotSpots.push({ x: atpX, y: memY + _z(39), r: _z(43), title: '光合磷酸化', text: '类囊体腔内的 H⁺ 经 ATP 合酶回流至基质，驱动 ATP 生成；PSI 的电子最终用于还原 NADP⁺ 形成 NADPH。' });
+      _callout(ctx, atpX, memY + _z(39), cx + _z(74), cy + _z(116), advanced ? 'H⁺ 顺梯度回流驱动 ATP 合成' : '光反应形成 ATP 和 NADPH', _theme.greenSoft, canvas.width, 1);
+      if (step === 2) _state.hotSpots.push({ x: atpX, y: memY + _z(39), r: _z(43), title: advanced ? '光合磷酸化' : 'ATP 和 NADPH 形成', text: advanced ? '类囊体腔内的 H⁺ 经 ATP 合酶回流至基质，驱动 ATP 生成；PSI 的电子最终用于还原 NADP⁺ 形成 NADPH。' : '光反应把吸收的光能转移到 ATP 和 NADPH 中，两者随后进入叶绿体基质参与碳反应。' });
     }
 
     var calvinX = cx + _z(42), calvinY = cy + _z(101);
     ctx.save(); ctx.globalAlpha = step >= 3 ? 1 : .32;
     ctx.strokeStyle = _theme.primary; ctx.lineWidth = _z(4); ctx.beginPath(); ctx.ellipse(calvinX, calvinY, _z(111), _z(66), 0, .2, Math.PI * 1.83); ctx.stroke();
     var cycleNodes = [
-      { x: calvinX - _z(86), y: calvinY - _z(27), label: 'RuBP\n5C', color: _theme.yellowSoft },
-      { x: calvinX + _z(42), y: calvinY - _z(55), label: '3-PGA\n3C', color: _theme.blueSoft },
-      { x: calvinX + _z(76), y: calvinY + _z(35), label: 'G3P\n3C', color: _theme.greenSoft }
+      { x: calvinX - _z(86), y: calvinY - _z(27), label: advanced ? 'RuBP\n5C' : 'C₅\n化合物', color: _theme.yellowSoft },
+      { x: calvinX + _z(42), y: calvinY - _z(55), label: advanced ? '3-PGA\n3C' : 'C₃\n化合物', color: _theme.blueSoft },
+      { x: calvinX + _z(76), y: calvinY + _z(35), label: advanced ? 'G3P\n3C' : 'C₃\n还原产物', color: _theme.greenSoft }
     ];
     cycleNodes.forEach(function(node) {
       ctx.fillStyle = node.color; ctx.strokeStyle = _theme.ink; ctx.lineWidth = _z(1.7); ctx.beginPath(); ctx.ellipse(node.x, node.y, _z(31), _z(22), 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.fillStyle = _theme.ink; ctx.font = '700 ' + Math.max(8, _z(9)) + 'px "LXGW WenKai",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       node.label.split('\n').forEach(function(part, index) { ctx.fillText(part, node.x, node.y + _z((index - .5) * 12)); });
     });
-    _lbl(ctx, calvinX - _z(20), calvinY + _z(72), '卡尔文循环 · 叶绿体基质', _theme.greenSoft);
+    _lbl(ctx, calvinX - _z(20), calvinY + _z(72), advanced ? '卡尔文循环 · 叶绿体基质' : '碳反应 · 叶绿体基质', _theme.greenSoft);
     ctx.restore();
 
     if (step >= 3) {
@@ -1256,10 +1913,10 @@
         var co2Progress = step === 3 ? _clamp(t * 1.5 - c * .18, 0, 1) : 1;
         _particle(ctx, _lerp(co2X + c * _z(24), calvinX - _z(98), co2Progress), _lerp(co2Y, calvinY - _z(36), co2Progress), _z(11), _theme.rose, 'CO₂');
       }
-      _lbl(ctx, calvinX - _z(111), calvinY - _z(2), 'Rubisco', _theme.yellowSoft);
+      if (advanced) _lbl(ctx, calvinX - _z(111), calvinY - _z(2), 'Rubisco', _theme.yellowSoft);
       if (step === 3) {
-        _callout(ctx, calvinX - _z(86), calvinY - _z(27), cx - _z(279), cy + _z(115), 'Rubisco 催化 CO₂ 与 RuBP 结合', _theme.yellowSoft, canvas.width, 1);
-        _state.hotSpots.push({ x: calvinX - _z(86), y: calvinY - _z(27), r: _z(39), title: 'CO₂ 固定', text: 'Rubisco 催化 CO₂ 与 RuBP 结合，不稳定的六碳中间体随即形成两分子 3-PGA。' });
+        _callout(ctx, calvinX - _z(86), calvinY - _z(27), cx - _z(279), cy + _z(115), advanced ? 'Rubisco 催化 CO₂ 与 RuBP 结合' : 'CO₂ 与 C₅ 结合形成 C₃', _theme.yellowSoft, canvas.width, 1);
+        _state.hotSpots.push({ x: calvinX - _z(86), y: calvinY - _z(27), r: _z(39), title: 'CO₂ 固定', text: advanced ? 'Rubisco 催化 CO₂ 与 RuBP 结合，不稳定的六碳中间体随即形成两分子 3-PGA。' : '在叶绿体基质中，CO₂ 与 C₅ 化合物结合并形成 C₃ 化合物，CO₂ 由此进入有机物。' });
       }
     }
 
@@ -1271,10 +1928,10 @@
         _arrow(ctx, energyX, calvinY - _z(84), energyX, calvinY - _z(55), _theme.primary);
       }
       _arrow(ctx, calvinX + _z(98), calvinY + _z(36), calvinX + _z(172), calvinY + _z(60), _theme.primary);
-      _lbl(ctx, calvinX + _z(205), calvinY + _z(66), 'G3P 输出', _theme.greenSoft);
+      _lbl(ctx, calvinX + _z(205), calvinY + _z(66), advanced ? 'G3P 输出' : '糖类原料', _theme.greenSoft);
       _flowDot(ctx, [{ x: calvinX - _z(86), y: calvinY - _z(27) }, { x: calvinX + _z(42), y: calvinY - _z(55) }, { x: calvinX + _z(76), y: calvinY + _z(35) }, { x: calvinX - _z(86), y: calvinY - _z(27) }], (_state.time * .18) % 1, _theme.fluorescent, _z(5));
-      _callout(ctx, calvinX + _z(76), calvinY + _z(35), cx + _z(113), cy - _z(175), '多数 G3P 再生 RuBP，少量输出', _theme.greenSoft, canvas.width, 1);
-      _state.hotSpots.push({ x: calvinX + _z(76), y: calvinY + _z(35), r: _z(42), title: '还原与 RuBP 再生', text: 'ATP 和 NADPH 驱动 3-PGA 还原为 G3P；多数 G3P 用于再生 RuBP，少量净输出用于合成糖类等有机物。' });
+      _callout(ctx, calvinX + _z(76), calvinY + _z(35), cx + _z(113), cy - _z(175), advanced ? '多数 G3P 再生 RuBP，少量输出' : 'C₃ 被还原：一部分形成糖类，一部分再生 C₅', _theme.greenSoft, canvas.width, 1);
+      _state.hotSpots.push({ x: calvinX + _z(76), y: calvinY + _z(35), r: _z(42), title: advanced ? '还原与 RuBP 再生' : 'C₃ 还原与 C₅ 再生', text: advanced ? 'ATP 和 NADPH 驱动 3-PGA 还原为 G3P；多数 G3P 用于再生 RuBP，少量净输出用于合成糖类等有机物。' : 'ATP 和 NADPH 参与 C₃ 化合物的还原；一部分产物形成糖类，另一部分用于再生 C₅ 化合物。' });
     }
 
     ctx.restore();
@@ -1283,7 +1940,7 @@
   /* ========== 6. 细胞呼吸 ========== */
   function _drawRespiration(ctx, canvas) {
     var cx = canvas.width / 2, cy = canvas.height / 2 - _z(2);
-    var step = _state.step, t = _ease(_state.progress);
+    var step = _state.step, t = _ease(_state.progress), advanced = _isAdvanced();
     ctx.save(); ctx.translate(_state.panX, _state.panY);
     _state.hotSpots = [];
 
@@ -1337,14 +1994,14 @@
       _arrow(ctx, entryStart.x, entryStart.y, entryEnd.x, entryEnd.y, _theme.orange);
       _particle(ctx, _lerp(entryStart.x, entryEnd.x, entry), _lerp(entryStart.y, entryEnd.y, entry), _z(14), _theme.orange, '3C');
       if (entry > .48) {
-        _particle(ctx, entryEnd.x + _z(34), entryEnd.y, _z(18), _theme.yellowSoft, '2C');
-        _lbl(ctx, entryEnd.x + _z(34), entryEnd.y + _z(31), '乙酰-CoA', _theme.yellowSoft);
+        _particle(ctx, entryEnd.x + _z(34), entryEnd.y, _z(18), _theme.yellowSoft, advanced ? '2C' : '丙酮酸');
+        _lbl(ctx, entryEnd.x + _z(34), entryEnd.y + _z(31), advanced ? '乙酰-CoA' : '进入线粒体', _theme.yellowSoft);
         _particle(ctx, entryEnd.x + _z(4), entryEnd.y - _z(45), _z(11), _theme.rose, 'CO₂');
-        _lbl(ctx, entryEnd.x + _z(88), entryEnd.y - _z(42), 'NADH', _theme.greenSoft);
+        if (advanced) _lbl(ctx, entryEnd.x + _z(88), entryEnd.y - _z(42), 'NADH', _theme.greenSoft);
       }
       if (step === 1) {
-        _callout(ctx, entryEnd.x + _z(34), entryEnd.y, cx - _z(307), cy + _z(116), '丙酮酸氧化脱羧形成乙酰-CoA', _theme.yellowSoft, canvas.width, 1);
-        _state.hotSpots.push({ x: entryEnd.x + _z(34), y: entryEnd.y, r: _z(36), title: '丙酮酸氧化', text: '丙酮酸进入线粒体基质后氧化脱羧，形成乙酰-CoA，同时产生 CO₂ 和 NADH。' });
+        _callout(ctx, entryEnd.x + _z(34), entryEnd.y, cx - _z(307), cy + _z(116), advanced ? '丙酮酸氧化脱羧形成乙酰-CoA' : '丙酮酸进入线粒体继续分解', _theme.yellowSoft, canvas.width, 1);
+        _state.hotSpots.push({ x: entryEnd.x + _z(34), y: entryEnd.y, r: _z(36), title: advanced ? '丙酮酸氧化' : '进入线粒体', text: advanced ? '丙酮酸进入线粒体基质后氧化脱羧，形成乙酰-CoA，同时产生 CO₂ 和 NADH。' : '第一阶段形成的丙酮酸进入线粒体，在后续有氧呼吸阶段中继续分解。' });
       }
     }
 
@@ -1352,25 +2009,26 @@
     ctx.save(); ctx.globalAlpha = step >= 2 ? 1 : .26;
     ctx.strokeStyle = _theme.violet; ctx.lineWidth = _z(4); ctx.beginPath(); ctx.ellipse(tcaX, tcaY, _z(91), _z(60), 0, .2, Math.PI * 1.86); ctx.stroke();
     var tcaNodes = [
-      { x: tcaX - _z(72), y: tcaY - _z(31), label: '柠檬酸\n6C' },
-      { x: tcaX + _z(61), y: tcaY - _z(37), label: '氧化脱羧' },
-      { x: tcaX + _z(42), y: tcaY + _z(44), label: '草酰乙酸\n4C' }
+      { x: tcaX - _z(72), y: tcaY - _z(31), label: advanced ? '柠檬酸\n6C' : '丙酮酸\n继续分解' },
+      { x: tcaX + _z(61), y: tcaY - _z(37), label: advanced ? '氧化脱羧' : '产生\nCO₂' },
+      { x: tcaX + _z(42), y: tcaY + _z(44), label: advanced ? '草酰乙酸\n4C' : '释放\n少量能量' }
     ];
     tcaNodes.forEach(function(node, index) {
       ctx.fillStyle = index === 1 ? _theme.blueSoft : _theme.violetSoft; ctx.strokeStyle = _theme.ink; ctx.lineWidth = _z(1.5); ctx.beginPath(); ctx.ellipse(node.x, node.y, _z(31), _z(20), 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.fillStyle = _theme.ink; ctx.font = '700 ' + Math.max(8, _z(8.7)) + 'px "LXGW WenKai",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; node.label.split('\n').forEach(function(part, index2) { ctx.fillText(part, node.x, node.y + _z((index2 - .5) * 11)); });
     });
-    _lbl(ctx, tcaX - _z(7), tcaY + _z(76), '三羧酸循环（TCA）', _theme.violetSoft);
+    _lbl(ctx, tcaX - _z(7), tcaY + _z(76), advanced ? '三羧酸循环（TCA）' : '第二阶段 · 线粒体基质', _theme.violetSoft);
     ctx.restore();
 
     if (step >= 2) {
       _flowDot(ctx, [{ x: tcaX - _z(72), y: tcaY - _z(31) }, { x: tcaX + _z(61), y: tcaY - _z(37) }, { x: tcaX + _z(42), y: tcaY + _z(44) }, { x: tcaX - _z(72), y: tcaY - _z(31) }], (_state.time * .16) % 1, _theme.fluorescent, _z(5));
+      var respirationProducts = advanced ? ['NADH', 'FADH₂', 'CO₂'] : ['CO₂', '[H]', '少量 ATP'];
       for (var product = 0; product < 3; product++) {
-        _lbl(ctx, tcaX + _z(112), tcaY - _z(60) + product * _z(32), ['NADH', 'FADH₂', 'CO₂'][product], product === 2 ? _theme.rose : _theme.greenSoft);
+        _lbl(ctx, tcaX + _z(112), tcaY - _z(60) + product * _z(32), respirationProducts[product], product === (advanced ? 2 : 0) ? _theme.rose : _theme.greenSoft);
       }
       if (step === 2) {
-        _callout(ctx, tcaX, tcaY, cx + _z(102), cy - _z(151), '乙酰基被逐步氧化，载氢辅酶积累', _theme.violetSoft, canvas.width, 1);
-        _state.hotSpots.push({ x: tcaX, y: tcaY, r: _z(55), title: '三羧酸循环', text: '乙酰-CoA 的乙酰基被彻底氧化为 CO₂；循环再生草酰乙酸，并把能量转移到 NADH、FADH₂ 和少量 ATP/GTP 中。' });
+        _callout(ctx, tcaX, tcaY, cx + _z(102), cy - _z(151), advanced ? '乙酰基被逐步氧化，载氢辅酶积累' : '丙酮酸继续分解，产生 CO₂ 和少量 ATP', _theme.violetSoft, canvas.width, 1);
+        _state.hotSpots.push({ x: tcaX, y: tcaY, r: _z(55), title: advanced ? '三羧酸循环' : '有氧呼吸第二阶段', text: advanced ? '乙酰-CoA 的乙酰基被彻底氧化为 CO₂；循环再生草酰乙酸，并把能量转移到 NADH、FADH₂ 和少量 ATP/GTP 中。' : '丙酮酸和水在线粒体基质中继续分解，产生 CO₂、少量 ATP，并形成还原性物质。' });
       }
     }
 
@@ -1380,26 +2038,31 @@
     complexX.forEach(function(x, index) {
       ctx.fillStyle = index % 2 ? _theme.blueSoft : _theme.greenSoft; ctx.strokeStyle = _theme.ink; ctx.lineWidth = _z(1.7);
       ctx.beginPath(); ctx.roundRect(x - _z(19), membraneY - _z(26), _z(38), _z(52), _z(10)); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = _theme.ink; ctx.font = '700 ' + Math.max(9, _z(10)) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(['I', 'II', 'III', 'IV'][index], x, membraneY);
+      ctx.fillStyle = _theme.ink; ctx.font = '700 ' + Math.max(9, _z(10)) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(advanced ? ['I', 'II', 'III', 'IV'][index] : (index === 1 ? '电子' : '→'), x, membraneY);
       electronPath.push({ x: x, y: membraneY - _z(38) });
     });
     ctx.strokeStyle = _theme.warm; ctx.lineWidth = _z(2.5); ctx.setLineDash([_z(6), _z(5)]); ctx.beginPath(); electronPath.forEach(function(point, index) { if (index) ctx.lineTo(point.x, point.y); else ctx.moveTo(point.x, point.y); }); ctx.stroke(); ctx.setLineDash([]);
-    _lbl(ctx, (complexX[0] + complexX[2]) / 2, membraneY - _z(51), 'Q', _theme.yellowSoft); _lbl(ctx, (complexX[2] + complexX[3]) / 2, membraneY - _z(51), 'Cyt c', _theme.yellowSoft);
+    if (advanced) {
+      _lbl(ctx, (complexX[0] + complexX[2]) / 2, membraneY - _z(51), 'Q', _theme.yellowSoft);
+      _lbl(ctx, (complexX[2] + complexX[3]) / 2, membraneY - _z(51), 'Cyt c', _theme.yellowSoft);
+    }
     ctx.restore();
 
     if (step >= 3) {
       for (var electron = 0; electron < 3; electron++) _flowDot(ctx, electronPath, (_state.time * .2 + electron / 3) % 1, _theme.fluorescent, _z(4));
-      _lbl(ctx, complexX[0] - _z(52), membraneY - _z(39), 'NADH', _theme.greenSoft); _arrow(ctx, complexX[0] - _z(34), membraneY - _z(39), complexX[0] - _z(7), membraneY - _z(39), _theme.primary);
+      _lbl(ctx, complexX[0] - _z(52), membraneY - _z(39), advanced ? 'NADH' : '[H]', _theme.greenSoft); _arrow(ctx, complexX[0] - _z(34), membraneY - _z(39), complexX[0] - _z(7), membraneY - _z(39), _theme.primary);
       _particle(ctx, complexX[3] + _z(55), membraneY - _z(36), _z(15), _theme.cyan, 'O₂');
       _arrow(ctx, complexX[3] + _z(18), membraneY - _z(36), complexX[3] + _z(40), membraneY - _z(36), _theme.spindle);
       _lbl(ctx, complexX[3] + _z(82), membraneY - _z(5), 'H₂O', _theme.blueSoft);
-      for (var proton = 0; proton < 8; proton++) {
-        var protonX = mx - _z(144) + proton * _z(39);
-        _particle(ctx, protonX, membraneY - _z(79 + Math.sin(_state.time * 2 + proton) * 5), _z(6), _theme.cyan, 'H⁺');
+      if (advanced) {
+        for (var proton = 0; proton < 8; proton++) {
+          var protonX = mx - _z(144) + proton * _z(39);
+          _particle(ctx, protonX, membraneY - _z(79 + Math.sin(_animTime() * 2 + proton) * 5), _z(6), _theme.cyan, 'H⁺');
+        }
       }
       if (step === 3) {
-        _callout(ctx, complexX[2], membraneY, cx + _z(87), cy - _z(163), '电子传递释放能量并泵出 H⁺', _theme.blueSoft, canvas.width, 1);
-        _state.hotSpots.push({ x: complexX[2], y: membraneY, r: _z(49), title: '电子传递链', text: 'NADH 和 FADH₂ 提供高能电子；电子依次传递，释放的能量驱动 H⁺ 泵入膜间隙，O₂ 是最终电子受体并形成水。' });
+        _callout(ctx, complexX[2], membraneY, cx + _z(87), cy - _z(163), advanced ? '电子传递释放能量并泵出 H⁺' : '[H] 与 O₂ 反应形成水并释放大量能量', _theme.blueSoft, canvas.width, 1);
+        _state.hotSpots.push({ x: complexX[2], y: membraneY, r: _z(49), title: advanced ? '电子传递链' : '有氧呼吸第三阶段', text: advanced ? 'NADH 和 FADH₂ 提供高能电子；电子依次传递，释放的能量驱动 H⁺ 泵入膜间隙，O₂ 是最终电子受体并形成水。' : '前两个阶段产生的还原性物质把氢和电子交给氧，形成水；这一阶段释放的能量最多。' });
       }
     }
 
@@ -1409,18 +2072,18 @@
     ctx.beginPath(); ctx.roundRect(synthaseX - _z(14), membraneY - _z(27), _z(28), _z(47), _z(9)); ctx.fill(); ctx.stroke();
     ctx.beginPath(); ctx.ellipse(synthaseX, membraneY + _z(42), _z(27), _z(19), 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(synthaseX, membraneY + _z(19)); ctx.lineTo(synthaseX, membraneY + _z(26)); ctx.stroke();
-    ctx.fillStyle = _theme.ink; ctx.font = '700 ' + Math.max(8, _z(9)) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('ATP', synthaseX, membraneY + _z(46)); ctx.restore();
+    ctx.fillStyle = _theme.ink; ctx.font = '700 ' + Math.max(8, _z(9)) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(advanced ? 'ATP' : 'ATP 形成', synthaseX, membraneY + _z(46)); ctx.restore();
 
     if (step === 4) {
-      for (var returnH = 0; returnH < 4; returnH++) _flowDot(ctx, [{ x: synthaseX + _z((returnH - 1.5) * 5), y: membraneY - _z(81) }, { x: synthaseX, y: membraneY + _z(68) }], (_state.time * .38 + returnH * .23) % 1, _theme.cyan, _z(5));
+      for (var returnH = 0; returnH < 4; returnH++) _flowDot(ctx, [{ x: synthaseX + _z((returnH - 1.5) * 5), y: membraneY - _z(81) }, { x: synthaseX, y: membraneY + _z(68) }], (_state.time * .38 + returnH * .23) % 1, advanced ? _theme.cyan : _theme.fluorescent, _z(5));
       for (var atp = 0; atp < 5; atp++) {
         var angle = atp * .75 - .8;
         var atpX = synthaseX + _z(65 + atp * 10);
         var atpY = membraneY + _z(38 + Math.sin(angle + _state.time) * 34);
         _particle(ctx, atpX, atpY, _z(12), _theme.greenSoft, 'ATP');
       }
-      _callout(ctx, synthaseX, membraneY + _z(42), cx + _z(81), cy + _z(118), 'H⁺ 回流驱动 ATP 大量合成', _theme.greenSoft, canvas.width, 1);
-      _state.hotSpots.push({ x: synthaseX, y: membraneY + _z(42), r: _z(45), title: '氧化磷酸化', text: 'H⁺ 顺电化学梯度通过 ATP 合酶回流到基质，驱动 ADP 与 Pi 合成 ATP；有氧呼吸的大部分 ATP 在此阶段形成。' });
+      _callout(ctx, synthaseX, membraneY + _z(42), cx + _z(81), cy + _z(118), advanced ? 'H⁺ 回流驱动 ATP 大量合成' : '第三阶段释放的能量用于合成大量 ATP', _theme.greenSoft, canvas.width, 1);
+      _state.hotSpots.push({ x: synthaseX, y: membraneY + _z(42), r: _z(45), title: advanced ? '氧化磷酸化' : '大量 ATP 形成', text: advanced ? 'H⁺ 顺电化学梯度通过 ATP 合酶回流到基质，驱动 ADP 与 Pi 合成 ATP；有氧呼吸的大部分 ATP 在此阶段形成。' : '有氧呼吸第三阶段释放的大量能量用于合成 ATP，因此有氧呼吸的大部分 ATP 在这一阶段形成。' });
     }
 
     ctx.restore();
@@ -1429,7 +2092,7 @@
   /* ========== 7. 膜运输与动作电位 ========== */
   function _drawMembrane(ctx, canvas) {
     var cx = canvas.width / 2, cy = canvas.height / 2 - _z(2);
-    var step = _state.step, t = _ease(_state.progress);
+    var step = _state.step, t = _ease(_state.progress), advanced = _isAdvanced();
     ctx.save(); ctx.translate(_state.panX, _state.panY);
     _state.hotSpots = [];
 
@@ -1476,8 +2139,8 @@
 
     if (step === 1) {
       var carrierX = cx - _z(104), channelX = cx + _z(104);
-      drawProtein(carrierX, _theme.greenSoft, '载体\nGLUT', false, false);
-      drawProtein(channelX, _theme.blueSoft, '离子\n通道', true, false);
+      drawProtein(carrierX, _theme.greenSoft, advanced ? '载体\nGLUT' : '载体\n蛋白', false, false);
+      drawProtein(channelX, _theme.blueSoft, advanced ? '离子\n通道' : '通道\n蛋白', true, false);
       var glucoseY = _lerp(memY - _z(79), memY + _z(79), t);
       ctx.save(); ctx.translate(carrierX, glucoseY); ctx.fillStyle = _theme.yellowSoft; ctx.strokeStyle = _theme.ink; ctx.lineWidth = _z(1.5); ctx.beginPath();
       for (var g = 0; g < 6; g++) { var ga = g * Math.PI / 3 - Math.PI / 6; var gx = Math.cos(ga) * _z(12), gy = Math.sin(ga) * _z(12); if (g) ctx.lineTo(gx, gy); else ctx.moveTo(gx, gy); }
@@ -1487,26 +2150,35 @@
         _particle(ctx, channelX, _lerp(memY - _z(79), memY + _z(79), ionProgress), _z(8), _theme.cyan, 'K⁺');
       }
       _callout(ctx, carrierX, memY, cx - _z(282), cy + _z(41), '特异性膜蛋白帮助极性物质通过', _theme.blueSoft, canvas.width, 1);
-      _state.hotSpots.push({ x: carrierX, y: memY, r: _z(39), title: '协助扩散', text: '载体蛋白可通过构象变化转运葡萄糖；通道蛋白形成亲水通道。两者都顺浓度或电化学梯度运输，不消耗 ATP。' });
+      _state.hotSpots.push({ x: carrierX, y: memY, r: _z(39), title: '协助扩散', text: advanced ? '载体蛋白可通过构象变化转运葡萄糖；通道蛋白形成亲水通道。两者都顺浓度或电化学梯度运输，不消耗 ATP。' : '物质借助载体蛋白或通道蛋白顺浓度梯度运输，不消耗能量，仍属于被动运输。' });
     }
 
     if (step === 2) {
       var pumpX = cx;
-      drawProtein(pumpX, _theme.yellowSoft, 'Na⁺/K⁺\n泵', true, false);
-      for (var na = 0; na < 3; na++) {
-        var naProgress = (_state.time * .31 + na * .27) % 1;
-        _particle(ctx, pumpX + _z(14 + na * 14), _lerp(memY + _z(82), memY - _z(82), naProgress), _z(9), _theme.rose, 'Na⁺');
-      }
-      for (var k = 0; k < 2; k++) {
-        var kProgress = (_state.time * .31 + k * .36) % 1;
-        _particle(ctx, pumpX - _z(22 + k * 15), _lerp(memY - _z(82), memY + _z(82), kProgress), _z(9), _theme.cyan, 'K⁺');
+      drawProtein(pumpX, _theme.yellowSoft, advanced ? 'Na⁺/K⁺\n泵' : '载体\n蛋白', true, false);
+      if (advanced) {
+        for (var na = 0; na < 3; na++) {
+          var naProgress = (_state.time * .31 + na * .27) % 1;
+          _particle(ctx, pumpX + _z(14 + na * 14), _lerp(memY + _z(82), memY - _z(82), naProgress), _z(9), _theme.rose, 'Na⁺');
+        }
+        for (var k = 0; k < 2; k++) {
+          var kProgress = (_state.time * .31 + k * .36) % 1;
+          _particle(ctx, pumpX - _z(22 + k * 15), _lerp(memY - _z(82), memY + _z(82), kProgress), _z(9), _theme.cyan, 'K⁺');
+        }
+      } else {
+        for (var activeParticle = 0; activeParticle < 3; activeParticle++) {
+          var activeProgress = (_state.time * .3 + activeParticle * .27) % 1;
+          _particle(ctx, pumpX + _z((activeParticle - 1) * 20), _lerp(memY + _z(82), memY - _z(82), activeProgress), _z(9), _theme.violetSoft, '物质');
+        }
       }
       _particle(ctx, pumpX + _z(83), memY + _z(64), _z(16), _theme.greenSoft, 'ATP');
       _arrow(ctx, pumpX + _z(66), memY + _z(54), pumpX + _z(28), memY + _z(25), _theme.primary);
-      _lbl(ctx, pumpX + _z(102), memY - _z(72), '3 Na⁺ 泵出', _theme.violetSoft);
-      _lbl(ctx, pumpX - _z(104), memY + _z(72), '2 K⁺ 泵入', _theme.blueSoft);
-      _callout(ctx, pumpX, memY, cx - _z(277), cy + _z(43), '逆电化学梯度运输，直接消耗 ATP', _theme.yellowSoft, canvas.width, 1);
-      _state.hotSpots.push({ x: pumpX, y: memY, r: _z(45), title: '钠钾泵', text: 'Na⁺-K⁺-ATPase 每水解 1 个 ATP，泵出 3 个 Na⁺、泵入 2 个 K⁺，维持胞外高 Na⁺、胞内高 K⁺。' });
+      if (advanced) {
+        _lbl(ctx, pumpX + _z(102), memY - _z(72), '3 Na⁺ 泵出', _theme.violetSoft);
+        _lbl(ctx, pumpX - _z(104), memY + _z(72), '2 K⁺ 泵入', _theme.blueSoft);
+      }
+      _callout(ctx, pumpX, memY, cx - _z(277), cy + _z(43), advanced ? '逆电化学梯度运输，直接消耗 ATP' : '逆浓度梯度运输，需要能量', _theme.yellowSoft, canvas.width, 1);
+      _state.hotSpots.push({ x: pumpX, y: memY, r: _z(45), title: advanced ? '钠钾泵' : '主动运输', text: advanced ? 'Na⁺-K⁺-ATPase 每水解 1 个 ATP，泵出 3 个 Na⁺、泵入 2 个 K⁺，维持胞外高 Na⁺、胞内高 K⁺。' : '物质借助载体蛋白逆浓度梯度运输，需要消耗能量；主动运输可维持膜两侧的浓度差。' });
     }
 
     if (step >= 3) {
@@ -1568,10 +2240,14 @@
       }
 
       ctx.strokeStyle = 'rgba(44,62,48,.42)'; ctx.lineWidth = _z(1.6); ctx.beginPath(); ctx.moveTo(chartX0, chartTop); ctx.lineTo(chartX0, chartBottom); ctx.lineTo(chartX1, chartBottom); ctx.stroke();
-      [-70, -55, 0, 35].forEach(function(voltage) {
-        var y = voltageY(voltage); ctx.strokeStyle = voltage === -55 ? 'rgba(228,110,155,.3)' : 'rgba(44,62,48,.13)'; ctx.lineWidth = _z(1); ctx.setLineDash([_z(4), _z(4)]); ctx.beginPath(); ctx.moveTo(chartX0, y); ctx.lineTo(chartX1, y); ctx.stroke(); ctx.setLineDash([]);
-        _lbl(ctx, chartX0 - _z(29), y, (voltage > 0 ? '+' : '') + voltage + ' mV', voltage === -55 ? _theme.violetSoft : _theme.blueSoft);
-      });
+      if (advanced) {
+        [-70, -55, 0, 35].forEach(function(voltage) {
+          var y = voltageY(voltage); ctx.strokeStyle = voltage === -55 ? 'rgba(228,110,155,.3)' : 'rgba(44,62,48,.13)'; ctx.lineWidth = _z(1); ctx.setLineDash([_z(4), _z(4)]); ctx.beginPath(); ctx.moveTo(chartX0, y); ctx.lineTo(chartX1, y); ctx.stroke(); ctx.setLineDash([]);
+          _lbl(ctx, chartX0 - _z(29), y, (voltage > 0 ? '+' : '') + voltage + ' mV', voltage === -55 ? _theme.violetSoft : _theme.blueSoft);
+        });
+      } else {
+        _lbl(ctx, chartX0 - _z(12), chartTop + _z(16), '膜电位', _theme.blueSoft);
+      }
       drawWave(1, _theme.faint, _z(2), .33, [_z(5), _z(5)]);
       var currentU = step === 3 ? _lerp(.02, .26, t) : (step === 4 ? _lerp(.26, .38, t) : _lerp(.38, 1, t));
       drawWave(currentU, _theme.rose, _z(4), 1);
@@ -1580,21 +2256,21 @@
       _lbl(ctx, chartX1 - _z(35), chartBottom + _z(24), '时间 →', _theme.greenSoft);
 
       if (step === 3) {
-        _callout(ctx, kChannelX, memY, cx + _z(135), cy - _z(183), 'K⁺ 漏通道参与维持约 −70 mV', _theme.blueSoft, canvas.width, 1);
-        _state.hotSpots.push({ x: markerX, y: markerY, r: _z(35), title: '静息电位', text: '静息时膜对 K⁺ 的通透性较高；K⁺ 漏出与胞内负电荷共同建立约 −70 mV 的静息电位。' });
+        _callout(ctx, kChannelX, memY, cx + _z(135), cy - _z(183), advanced ? 'K⁺ 漏通道参与维持约 −70 mV' : '静息时膜外相对为正、膜内相对为负', _theme.blueSoft, canvas.width, 1);
+        _state.hotSpots.push({ x: markerX, y: markerY, r: _z(35), title: '静息电位', text: advanced ? '静息时膜对 K⁺ 的通透性较高；K⁺ 漏出与胞内负电荷共同建立约 −70 mV 的静息电位。' : '神经细胞未兴奋时，膜内外离子分布不同，细胞膜外相对为正、膜内相对为负。' });
       } else if (step === 4) {
         _callout(ctx, naChannelX, memY, cx - _z(289), cy - _z(185), 'Na⁺ 通道开放，膜电位快速上升', _theme.violetSoft, canvas.width, 1);
-        _state.hotSpots.push({ x: naChannelX, y: memY, r: _z(45), title: '去极化与反极化', text: '达到阈电位后，电压门控 Na⁺ 通道大量开放，Na⁺ 快速内流；膜电位越过 0 mV 并达到正值。' });
+        _state.hotSpots.push({ x: naChannelX, y: memY, r: _z(45), title: advanced ? '去极化与反极化' : 'Na⁺ 内流', text: advanced ? '达到阈电位后，电压门控 Na⁺ 通道大量开放，Na⁺ 快速内流；膜电位越过 0 mV 并达到正值。' : '受到适宜刺激后，Na⁺ 通道开放，Na⁺ 快速内流，使膜内电位迅速升高。' });
       } else {
-        _callout(ctx, kChannelX, memY, cx + _z(126), cy - _z(185), 'Na⁺ 通道失活，K⁺ 外流促使复极化', _theme.blueSoft, canvas.width, 1);
-        _state.hotSpots.push({ x: kChannelX, y: memY, r: _z(45), title: '复极化与后超极化', text: 'Na⁺ 通道失活，电压门控 K⁺ 通道开放使 K⁺ 外流；通道关闭较慢会造成短暂后超极化，随后恢复静息。' });
+        _callout(ctx, kChannelX, memY, cx + _z(126), cy - _z(185), advanced ? 'Na⁺ 通道失活，K⁺ 外流促使复极化' : 'K⁺ 外流使膜电位逐步恢复', _theme.blueSoft, canvas.width, 1);
+        _state.hotSpots.push({ x: kChannelX, y: memY, r: _z(45), title: advanced ? '复极化与后超极化' : 'K⁺ 外流', text: advanced ? 'Na⁺ 通道失活，电压门控 K⁺ 通道开放使 K⁺ 外流；通道关闭较慢会造成短暂后超极化，随后恢复静息。' : '随后 K⁺ 通道开放，K⁺ 外流使膜内重新趋于负电，膜电位逐步恢复到静息状态。' });
       }
     }
 
     ctx.restore();
   }
 
-  /* ---------- 渲染循环 ---------- */
+  /* ========== 绘图层：渲染循环 ========== */
   function _drawProcessFrame(ctx, view) {
     switch (_state.process) {
       case 'mitosis': _drawMitosis(ctx, view); break;
@@ -1669,26 +2345,47 @@
     _state.animId = requestAnimationFrame(_loop);
   }
 
-  /* ---------- UI ---------- */
+  /* ========== UI层：用户界面组件 ========== */
   var _legendMap = {
-    mitosis: [[_theme.chromosomeA, '染色体'], [_theme.spindle, '纺锤丝'], [_theme.yellow, '着丝粒']],
-    meiosis: [[_theme.yellow, '父方同源染色体'], [_theme.chromosomeB, '母方同源染色体'], [_theme.chromosomeA, '互换片段']],
-    dna: [[_theme.yellow, '亲代链'], [_theme.chromosomeB, '互补亲代链'], [_theme.primary, '新合成链'], [_theme.chromosomeA, '酶']],
-    transcription: [[_theme.yellow, 'DNA'], [_theme.chromosomeA, 'mRNA'], [_theme.cyan, 'tRNA'], [_theme.primary, '多肽链']],
-    photosynthesis: [[_theme.yellow, '光能/电子'], [_theme.cyan, 'H⁺'], [_theme.primary, 'ATP/NADPH'], [_theme.chromosomeA, 'CO₂']],
-    respiration: [[_theme.yellow, '碳骨架'], [_theme.chromosomeA, 'NADH/FADH₂'], [_theme.cyan, 'H⁺'], [_theme.primary, 'ATP']],
-    membrane: [[_theme.chromosomeA, 'Na⁺'], [_theme.cyan, 'K⁺'], [_theme.spindle, '膜蛋白'], [_theme.yellow, 'ATP']]
+    mitosis: {
+      basic: [[_theme.chromosomeA, '染色体'], [_theme.spindle, '纺锤丝'], [_theme.yellow, '着丝粒']],
+      advanced: [[_theme.chromosomeA, '染色体'], [_theme.spindle, '纺锤丝'], [_theme.yellow, '着丝粒'], [_theme.fluorescent, '动粒']]
+    },
+    meiosis: {
+      basic: [[_theme.paternal, '父方染色体'], [_theme.maternal, '母方染色体'], [_theme.chromosomeA, '姐妹染色单体']],
+      advanced: [[_theme.paternal, '父方同源染色体'], [_theme.maternal, '母方同源染色体'], [_theme.chromosomeA, '互换片段'], [_theme.fluorescent, '着丝粒区域']]
+    },
+    dna: {
+      basic: [[_theme.yellow, '母链'], [_theme.chromosomeB, '互补母链'], [_theme.primary, '新链'], [_theme.greenSoft, '新链合成']],
+      advanced: [[_theme.yellow, '亲代链'], [_theme.chromosomeB, '互补亲代链'], [_theme.primary, '新合成链'], [_theme.chromosomeA, '酶']]
+    },
+    transcription: {
+      basic: [[_theme.yellow, 'DNA'], [_theme.chromosomeA, 'mRNA'], [_theme.cyan, 'tRNA'], [_theme.primary, '多肽链']],
+      advanced: [[_theme.yellow, 'DNA'], [_theme.chromosomeA, 'mRNA'], [_theme.cyan, 'tRNA'], [_theme.primary, '多肽链']]
+    },
+    photosynthesis: {
+      basic: [[_theme.yellow, '光能'], [_theme.cyan, 'H⁺'], [_theme.primary, 'ATP/NADPH'], [_theme.chromosomeA, 'CO₂']],
+      advanced: [[_theme.yellow, '光能/电子'], [_theme.cyan, 'H⁺'], [_theme.primary, 'ATP/NADPH'], [_theme.chromosomeA, 'CO₂']]
+    },
+    respiration: {
+      basic: [[_theme.yellow, '葡萄糖'], [_theme.chromosomeA, '[H]'], [_theme.cyan, 'O₂'], [_theme.primary, 'ATP']],
+      advanced: [[_theme.yellow, '碳骨架'], [_theme.chromosomeA, 'NADH/FADH₂'], [_theme.cyan, 'H⁺'], [_theme.primary, 'ATP']]
+    },
+    membrane: {
+      basic: [[_theme.chromosomeA, 'Na⁺'], [_theme.cyan, 'K⁺'], [_theme.spindle, '膜蛋白'], [_theme.yellow, 'ATP']],
+      advanced: [[_theme.chromosomeA, 'Na⁺'], [_theme.cyan, 'K⁺'], [_theme.spindle, '膜蛋白'], [_theme.yellow, 'ATP']]
+    }
   };
 
   function _renderNavigation() {
     var process = _processes[_state.process];
-    var teaching = _teaching[_state.process];
+    var visibleGroups = _displayGroups(_state.process);
     var groups = document.getElementById('ba-phase-groups');
     var strip = document.getElementById('ba-phase-strip');
     if (!groups || !strip) return;
 
     groups.style.gridTemplateColumns = 'repeat(' + process.steps.length + ',minmax(0,1fr))';
-    groups.innerHTML = teaching.groups.map(function(group) {
+    groups.innerHTML = visibleGroups.map(function(group) {
       return '<span class="ba-phase-group" style="grid-column:span ' + group.span + '">' + group.label + '</span>';
     }).join('');
 
@@ -1696,7 +2393,8 @@
     strip.classList.toggle('is-dense', process.steps.length > 6);
     strip.innerHTML = process.steps.map(function(step, index) {
       var number = String(index + 1).padStart(2, '0');
-      return '<button class="ba-phase" type="button" data-step="' + index + '" aria-label="' + step.name + '" aria-pressed="false"><span class="ba-phase-number">' + number + '</span><span class="ba-phase-name">' + _shortStepName(step.name) + '</span></button>';
+      var visibleName = _displayStepName(_state.process, index);
+      return '<button class="ba-phase" type="button" data-step="' + index + '" aria-label="' + visibleName + '" aria-pressed="false"><span class="ba-phase-number">' + number + '</span><span class="ba-phase-name">' + _shortStepName(visibleName) + '</span></button>';
     }).join('');
 
     Array.prototype.forEach.call(strip.querySelectorAll('.ba-phase'), function(button) {
@@ -1709,13 +2407,15 @@
     var model = document.getElementById('ba-model-note');
     if (model) model.textContent = '教学模型：' + _processes[_state.process].name + ' · 可拖动时间轴逐帧观察';
     if (!legend) return;
-    legend.innerHTML = (_legendMap[_state.process] || []).map(function(item) {
+    var legendData = _legendMap[_state.process];
+    var items = legendData && legendData[_state.level] ? legendData[_state.level] : (legendData || []);
+    legend.innerHTML = items.map(function(item) {
       return '<span class="ba-legend-item"><i class="ba-legend-dot" style="background:' + item[0] + '"></i>' + item[1] + '</span>';
     }).join('');
   }
 
   function _renderPanel(force) {
-    var key = _state.process + ':' + _state.step;
+    var key = _state.process + ':' + _state.step + ':' + _state.level;
     if (!force && key === _state.lastPanelKey) return;
     _state.lastPanelKey = key;
 
@@ -1723,33 +2423,92 @@
     var step = process.steps[_state.step];
     var teaching = _teaching[_state.process];
     var detail = teaching.steps[_state.step];
+    var basic = _basicCopy[_state.process];
+    var advanced = _state.level === 'advanced';
+    var basicCard = !advanced && basic && basic.cards && basic.cards[_state.step] ? basic.cards[_state.step] : null;
+    var displayedProcessDesc = !advanced && basic && basic.desc ? basic.desc : process.desc;
+    var displayedStepDesc = !advanced && basic && basic.steps && basic.steps[_state.step] ? basic.steps[_state.step] : step.desc;
+    var displayedAction = basicCard ? basicCard.action : (!advanced && basic && basic.actions && basic.actions[_state.step] ? basic.actions[_state.step] : detail.action);
+    var displayedMetrics = basicCard ? basicCard.metrics : (!advanced && basic && basic.metrics && basic.metrics[_state.step] ? basic.metrics[_state.step] : detail.metrics);
+    var displayedObservations = basicCard ? basicCard.observations : (!advanced && basic && basic.observations && basic.observations[_state.step] ? basic.observations[_state.step] : detail.observations);
+    var displayedExam = basicCard ? basicCard.exam : (!advanced && basic && basic.exams && basic.exams[_state.step] ? basic.exams[_state.step] : detail.exam);
+    var displayedNote = !advanced && basic && basic.note ? basic.note : teaching.note;
+    var displayedStepName = _displayStepName(_state.process, _state.step);
     var total = process.steps.length;
     var title = document.getElementById('ba-note-title');
     if (!title) return;
 
     document.getElementById('ba-process-title').textContent = process.name;
-    document.getElementById('ba-process-desc').textContent = process.desc;
-    title.textContent = step.name;
+    document.getElementById('ba-process-desc').textContent = displayedProcessDesc;
+    title.textContent = displayedStepName;
     document.getElementById('ba-note-index').textContent = String(_state.step + 1).padStart(2, '0');
     document.getElementById('ba-note-total').textContent = ' / ' + String(total).padStart(2, '0');
-    document.getElementById('ba-action').textContent = detail.action;
-    document.getElementById('ba-metrics').innerHTML = detail.metrics.map(function(metric) {
+    document.getElementById('ba-level-badge').textContent = advanced ? '提升 · 竞赛' : '基础 · 高中';
+    document.getElementById('ba-level-caption').textContent = advanced ? '机制、计量与拓展' : '课标核心概念';
+    document.getElementById('ba-action').textContent = displayedAction;
+    document.getElementById('ba-metrics').innerHTML = displayedMetrics.map(function(metric) {
       return '<div class="ba-metric"><span>' + metric[0] + '</span><strong>' + metric[1] + '</strong></div>';
     }).join('');
-    document.getElementById('ba-step-desc').innerHTML = _highlightText(step.desc);
-    document.getElementById('ba-process-note').innerHTML = '<strong>本过程关键关系</strong>' + _highlightText(teaching.note);
-    document.getElementById('ba-observe').innerHTML = detail.observations.map(function(item) {
+    document.getElementById('ba-step-desc').innerHTML = _highlightText(displayedStepDesc);
+    document.getElementById('ba-process-note').innerHTML = '<strong>本过程关键关系</strong>' + _highlightText(displayedNote);
+    document.getElementById('ba-observe').innerHTML = displayedObservations.map(function(item) {
       return '<li>' + _highlightText(item) + '</li>';
     }).join('');
-    document.getElementById('ba-exam').innerHTML = '<strong>重点提醒</strong>' + _highlightText(detail.exam);
+    document.getElementById('ba-exam').innerHTML = '<strong>重点提醒</strong>' + _highlightText(displayedExam);
+    var advancedNote = document.getElementById('ba-advanced-note');
+    var advancedText = (_advancedNotes[_state.process] || [])[_state.step] || step.desc;
+    advancedNote.hidden = !advanced;
+    advancedNote.innerHTML = advanced ? '<strong>竞赛延伸 · 机制与定量</strong>' + _highlightText(advancedText) : '';
 
     var canvas = document.getElementById('bio-animation-canvas');
-    if (canvas) canvas.setAttribute('aria-label', process.name + '，' + step.name + '：' + detail.action);
+    if (canvas) canvas.setAttribute('aria-label', process.name + '，' + displayedStepName + '：' + displayedAction);
+    var activeButton = null;
     Array.prototype.forEach.call(document.querySelectorAll('#ba-phase-strip .ba-phase'), function(button, index) {
       var active = index === _state.step;
       button.classList.toggle('is-active', active);
       button.setAttribute('aria-pressed', active ? 'true' : 'false');
+      if (active) activeButton = button;
     });
+    var strip = document.getElementById('ba-phase-strip');
+    if (activeButton && strip && window.matchMedia && window.matchMedia('(max-width:640px)').matches) {
+      var targetLeft = activeButton.offsetLeft - (strip.clientWidth - activeButton.clientWidth) / 2;
+      strip.scrollTo({ left: Math.max(0, targetLeft), behavior: window.matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+    }
+  }
+
+  function _updateLevelControl() {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-ba-level]'), function(button) {
+      var active = button.getAttribute('data-ba-level') === _state.level;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+  }
+
+  function _setLevel(level) {
+    _state.level = level === 'advanced' ? 'advanced' : 'basic';
+    try { window.localStorage.setItem('bioquest-animation-level', _state.level); } catch (ignore) {}
+    _state.lastPanelKey = '';
+    _updateLevelControl();
+    _renderNavigation();
+    _renderLegend();
+    _renderPanel(true);
+    _drawFrame(document.getElementById('bio-animation-canvas'));
+    return true;
+  }
+
+  function _updateCellTypeControl() {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-ba-cell-type]'), function(button) {
+      var active = button.getAttribute('data-ba-cell-type') === _state.cellType;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+  }
+
+  function _setCellType(cellType) {
+    _state.cellType = cellType === 'plant' ? 'plant' : 'animal';
+    _updateCellTypeControl();
+    _drawFrame(document.getElementById('bio-animation-canvas'));
+    return true;
   }
 
   function _updatePlayingState() {
@@ -1814,6 +2573,28 @@
     }).join('');
     processSelect.value = _state.process;
     processSelect.addEventListener('change', function(event) { _setProcess(event.target.value, false); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-ba-level]'), function(button) {
+      button.addEventListener('click', function() { _setLevel(button.getAttribute('data-ba-level')); });
+    });
+    _updateLevelControl();
+
+    Array.prototype.forEach.call(document.querySelectorAll('[data-ba-cell-type]'), function(button) {
+      button.addEventListener('click', function() { _setCellType(button.getAttribute('data-ba-cell-type')); });
+    });
+    _updateCellTypeControl();
+
+    var detailToggle = document.getElementById('ba-detail-toggle');
+    var detailBody = document.getElementById('ba-detail-body');
+    if (detailToggle && detailBody) {
+      var detailOpen = !(window.matchMedia && window.matchMedia('(max-width:640px)').matches);
+      function updateDetails() {
+        detailBody.classList.toggle('is-open', detailOpen);
+        detailToggle.setAttribute('aria-expanded', detailOpen ? 'true' : 'false');
+        detailToggle.textContent = detailOpen ? '收起详细讲解 ↑' : '展开详细讲解与考点 ↓';
+      }
+      detailToggle.addEventListener('click', function() { detailOpen = !detailOpen; updateDetails(); });
+      updateDetails();
+    }
 
     document.getElementById('ba-play').addEventListener('click', function() {
       if (_state.completed && !_state.playing) {
@@ -1867,6 +2648,11 @@
     _addStyles();
     var pageTarget = target || document.getElementById('page-content');
     if (!pageTarget) return;
+    var requestedLevel = '';
+    try {
+      requestedLevel = new URLSearchParams(window.location.search).get('level') || window.localStorage.getItem('bioquest-animation-level') || '';
+    } catch (ignore) {}
+    _state.level = requestedLevel === 'advanced' ? 'advanced' : 'basic';
     pageTarget.innerHTML = [
       '<section class="ba-page" aria-label="生物过程交互动画">',
         '<header class="ba-header">',
@@ -1876,6 +2662,20 @@
             '<p class="ba-subtitle" id="ba-process-desc"></p>',
           '</div>',
           '<div class="ba-picker"><label for="ba-process-select">选择观察过程</label><select class="ba-process-select" id="ba-process-select"></select></div>',
+          '<div class="ba-learning">',
+            '<div class="ba-learning-label"><span>知识层级</span><small id="ba-level-caption">课标核心概念</small></div>',
+            '<div class="ba-level-switch" role="group" aria-label="知识层级">',
+              '<button class="ba-level-btn" type="button" data-ba-level="basic" aria-pressed="true">基础 · 高中</button>',
+              '<button class="ba-level-btn" type="button" data-ba-level="advanced" aria-pressed="false">提升 · 竞赛</button>',
+            '</div>',
+          '</div>',
+          '<div class="ba-cell-type">',
+            '<div class="ba-cell-type-label"><span>细胞类型</span></div>',
+            '<div class="ba-cell-type-switch" role="group" aria-label="细胞类型">',
+              '<button class="ba-cell-type-btn" type="button" data-ba-cell-type="animal" aria-pressed="true">动物细胞</button>',
+              '<button class="ba-cell-type-btn" type="button" data-ba-cell-type="plant" aria-pressed="false">植物细胞</button>',
+            '</div>',
+          '</div>',
         '</header>',
         '<div class="ba-phase-groups" id="ba-phase-groups" aria-hidden="true"></div>',
         '<nav class="ba-phase-strip" id="ba-phase-strip" aria-label="过程阶段"></nav>',
@@ -1888,17 +2688,21 @@
           '</div>',
           '<aside class="ba-panel" aria-live="polite">',
             '<div class="ba-note-head">',
-              '<div><p class="ba-note-label">当前阶段</p><h2 class="ba-note-title" id="ba-note-title"></h2></div>',
+              '<div><p class="ba-note-label">当前阶段<span class="ba-level-badge" id="ba-level-badge">基础 · 高中</span></p><h2 class="ba-note-title" id="ba-note-title"></h2></div>',
               '<div class="ba-note-index"><span id="ba-note-index">01</span><small id="ba-note-total"></small></div>',
             '</div>',
             '<div class="ba-action" id="ba-action"></div>',
             '<div class="ba-metrics" id="ba-metrics"></div>',
-            '<p class="ba-knowledge-label">过程解释</p>',
-            '<p class="ba-step-desc" id="ba-step-desc"></p>',
-            '<div class="ba-process-note" id="ba-process-note"></div>',
-            '<p class="ba-knowledge-label">观察与考点</p>',
-            '<ul class="ba-observe" id="ba-observe"></ul>',
-            '<div class="ba-exam" id="ba-exam"></div>',
+            '<button class="ba-detail-toggle" id="ba-detail-toggle" type="button" aria-controls="ba-detail-body" aria-expanded="false">展开详细讲解与考点 ↓</button>',
+            '<div class="ba-detail-body" id="ba-detail-body">',
+              '<p class="ba-knowledge-label">过程解释</p>',
+              '<p class="ba-step-desc" id="ba-step-desc"></p>',
+              '<div class="ba-process-note" id="ba-process-note"></div>',
+              '<div class="ba-advanced-note" id="ba-advanced-note" hidden></div>',
+              '<p class="ba-knowledge-label">观察与考点</p>',
+              '<ul class="ba-observe" id="ba-observe"></ul>',
+              '<div class="ba-exam" id="ba-exam"></div>',
+            '</div>',
             '<div class="ba-controls">',
               '<div class="ba-actions">',
                 '<button class="ba-btn" id="ba-prev" type="button" aria-label="上一个阶段">← 上一步</button>',
@@ -1924,6 +2728,14 @@
     _setupCanvas(document.getElementById('bio-animation-canvas'));
     if (_state.animId) cancelAnimationFrame(_state.animId);
     _state.lastTime = 0; _state.animId = requestAnimationFrame(_loop);
+
+    // 添加窗口 resize 监听，确保 Canvas 尺寸正确
+    window.addEventListener('resize', function() {
+      _state.lastPanelKey = '';
+      _renderNavigation();
+      _renderLegend();
+      _renderPanel(true);
+    });
   }
 
   function renderBioAnimationPage(target) { initBioAnimation(target); }
@@ -1968,7 +2780,8 @@
   // v3.1 课堂动作控制
   window.BioAnimationController = {
     setProcessByName: setProcessByName,
+    setLevel: _setLevel,
     gotoStep: gotoStep,
-    getState: function () { return { process: _state.process, step: _state.step, total: _processes[_state.process] ? _processes[_state.process].steps.length : 0 }; }
+    getState: function () { return { process: _state.process, step: _state.step, level: _state.level, total: _processes[_state.process] ? _processes[_state.process].steps.length : 0 }; }
   };
 })();
